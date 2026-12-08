@@ -5,9 +5,7 @@ export function validateEmail(email) {
 }
 
 export function validatePassword(password) {
-  // At least 8 chars, 1 uppercase, 1 lowercase, 1 number
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-  return passwordRegex.test(password);
+  return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password);
 }
 
 export function validateName(name) {

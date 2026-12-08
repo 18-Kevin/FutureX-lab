@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verify email · FutureX Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/account.css?v=3" />
+</head>
+<body>
+  <nav class="acc-nav">
+    <a class="acc-brand" href="/" aria-label="FutureX Lab home">
+      <span class="acc-mark" aria-hidden="true"><i></i></span>
+      <span>Future<em>X</em></span>
+    </a>
+    <div class="acc-links"><a class="acc-link" href="/">Home</a><a class="acc-link" href="/dashboard">Dashboard</a></div>
+  </nav>
+
+  <main class="auth-page">
+    <div class="auth-card">
+      <div class="auth-icon" id="verifyIcon">⌁</div>
+      <p class="eyebrow">Email verification</p>
+      <h1 id="verifyTitle">Checking your link…</h1>
+      <p id="verifyText">Please wait while we confirm your email address.</p>
+      <p class="form-error" id="verifyError" role="alert"></p>
+      <div class="auth-links" id="verifyLinks" hidden>
+        <a href="/dashboard">Go to dashboard</a>
+        <a href="/">Back to FutureX</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/verify.js?v=2"></script>
+</body>
+</html>

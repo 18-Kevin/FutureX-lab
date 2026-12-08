@@ -1,26 +1,30 @@
 {
-  "name": "futurex",
-  "version": "2.0.0",
+  "name": "futurex-lab",
+  "version": "2.1.0",
   "private": true,
+  "description": "FutureX Lab — privacy, terms, platform, website and media provenance analysis with accounts and a free AI assistant.",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.mjs",
-    "dev": "nodemon server.mjs"
+    "dev": "node --watch server.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
-    "express": "^4.18.2",
+    "express": "^4.22.3",
     "express-rate-limit": "^7.1.5",
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongodb": "^6.3.0",
-    "nodemailer": "^6.9.7",
+    "nodemailer": "^10.6.4",
     "validator": "^13.11.0"
   },
-  "devDependencies": {
-    "json-server": "^1.0.0-beta.15",
-    "nodemon": "^3.0.2"
+  "overrides": {
+    "body-parser": "^1.20.9",
+    "qs": "^6.16.1"
   }
 }

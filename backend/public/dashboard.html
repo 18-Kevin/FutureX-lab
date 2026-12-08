@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard · FutureX Lab</title>
+  <meta name="description" content="Your FutureX Lab account: analysis history, profile details, verification and security." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/account.css?v=3" />
+</head>
+<body>
+  <nav class="acc-nav">
+    <a class="acc-brand" href="/" aria-label="FutureX Lab home">
+      <span class="acc-mark" aria-hidden="true"><i></i></span>
+      <span>Future<em>X</em></span>
+    </a>
+    <div class="acc-links">
+      <a class="acc-link" href="/#trust">Tools</a>
+      <a class="acc-link" href="/#ai-detect">Detection</a>
+      <a class="acc-link active" href="/dashboard">Dashboard</a>
+    </div>
+    <div class="acc-user" id="navUser" hidden>
+      <span class="avatar" id="navAvatar">?</span>
+      <div><strong id="navName"></strong><small id="navEmail"></small></div>
+      <button class="btn small" id="navLogout" type="button">Log out</button>
+    </div>
+  </nav>
+
+  <div class="wrap" id="loadingWrap">
+    <div class="loading">Loading your account…</div>
+  </div>
+
+  <div class="wrap" id="gateWrap" hidden>
+    <div class="gate">
+      <div class="auth-icon">⌁</div>
+      <p class="eyebrow">Account required</p>
+      <h1>Your trust workspace.</h1>
+      <p class="lede">Sign in to see saved analyses, manage your profile and control your account data.</p>
+      <form id="gateForm">
+        <label>Email<input id="gateEmail" type="email" autocomplete="email" required /></label>
+        <label>Password<input id="gatePassword" type="password" autocomplete="current-password" required /></label>
+        <p class="form-error" id="gateError" role="alert"></p>
+        <div class="form-actions">
+          <button class="btn primary" id="gateSubmit" type="submit">Sign in</button>
+        </div>
+      </form>
+      <div class="gate-links">
+        <a href="/?auth=register">Create an account</a>
+        <a href="/reset-password">Forgot password?</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap" id="dashApp" hidden>
+    <div class="hero-row">
+      <div>
+        <p class="eyebrow">Account / Dashboard</p>
+        <h1>Welcome back, <em id="firstName">there</em>.</h1>
+        <p class="lede">Every analysis is saved here automatically. Review your history, export your data, or tighten your account security.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn primary" href="/#trust">Run an analysis</a>
+        <button class="btn" id="exportButton" type="button">Export my data</button>
+      </div>
+    </div>
+
+    <section class="stat-grid" aria-label="Account statistics">
+      <div class="stat-card"><span>Total analyses</span><strong id="statTotal">0</strong><small>Saved reports</small></div>
+      <div class="stat-card"><span>Last 30 days</span><strong id="statRecent">0</strong><small>Recent activity</small></div>
+      <div class="stat-card"><span>Average score</span><strong id="statAverage">-</strong><small>Across scored reports</small></div>
+      <div class="stat-card"><span>AI conversations</span><strong id="statChats">0</strong><small>Messages to the assistant</small></div>
+    </section>
+
+    <div class="layout">
+      <div>
+        <section class="panel" aria-labelledby="historyHeading">
+          <div class="panel-head">
+            <h2 id="historyHeading">Analysis history</h2>
+            <select id="historyFilter" aria-label="Filter history by type">
+              <option value="all">All types</option>
+              <option value="privacy">Privacy policy</option>
+              <option value="terms">Terms &amp; conditions</option>
+              <option value="platform">App / platform</option>
+              <option value="website">Website trust</option>
+              <option value="text">Text provenance</option>
+              <option value="document">Document provenance</option>
+              <option value="image">Image provenance</option>
+              <option value="video">Video provenance</option>
+              <option value="refine">Writing refinement</option>
+            </select>
+          </div>
+          <div id="historyList"><div class="loading">Loading history…</div></div>
+          <div class="pager">
+            <button class="btn small" id="historyPrev" type="button" disabled>Previous</button>
+            <span id="historyPageLabel">Page 1</span>
+            <button class="btn small" id="historyNext" type="button" disabled>Next</button>
+          </div>
+          <button class="danger-link" id="clearHistory" type="button">Clear all history</button>
+        </section>
+
+        <section class="panel" id="profilePanel" aria-labelledby="profileHeading">
+          <div class="panel-head">
+            <h2 id="profileHeading">Profile details</h2>
+            <span class="badge" id="profileBadge">Private to you</span>
+          </div>
+          <p>These details appear only in your account. They are never shown publicly.</p>
+          <form id="profileForm">
+            <div class="form-grid">
+              <label>Name<input id="profileName" type="text" required minlength="2" maxlength="80" autocomplete="name" /></label>
+              <label>Role<input id="profileRole" type="text" maxlength="80" placeholder="Founder, researcher, student…" /></label>
+              <label>Company / school<input id="profileCompany" type="text" maxlength="120" /></label>
+              <label>Location<input id="profileLocation" type="text" maxlength="120" placeholder="City, country" /></label>
+              <label>Website<input id="profileWebsite" type="text" maxlength="300" placeholder="https://example.com" /></label>
+              <label>Timezone<input id="profileTimezone" type="text" maxlength="80" placeholder="UTC+05:30" /></label>
+              <label>Avatar colour<input id="profileColor" type="color" value="#8967ff" /></label>
+              <div></div>
+              <label class="full">Short bio<textarea id="profileBio" maxlength="600" placeholder="What do you use FutureX Lab for?"></textarea></label>
+              <div class="check-row">
+                <label class="check"><input id="prefEmail" type="checkbox" /> Account and security emails</label>
+                <label class="check"><input id="prefNews" type="checkbox" /> Product news and research updates</label>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="btn primary" id="profileSave" type="submit">Save profile</button>
+              <span class="form-note" id="profileMessage" role="status"></span>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" id="securityPanel" aria-labelledby="securityHeading">
+          <div class="panel-head">
+            <h2 id="securityHeading">Security &amp; verification</h2>
+          </div>
+          <div id="verificationState" class="account-facts"></div>
+          <div class="form-actions">
+            <button class="btn small" id="resendVerification" type="button">Resend verification email</button>
+          </div>
+
+          <h3 style="margin-top:26px">Change password</h3>
+          <form id="passwordForm">
+            <div class="form-grid">
+              <label class="full">Current password<input id="currentPassword" type="password" autocomplete="current-password" required /></label>
+              <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+              <label>Confirm new password<input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+            </div>
+            <div class="form-actions">
+              <button class="btn" id="passwordSave" type="submit">Update password</button>
+              <span class="form-note" id="passwordMessage" role="status"></span>
+            </div>
+          </form>
+
+          <div class="danger-zone">
+            <h3>Delete account</h3>
+            <p>This removes your profile, saved analyses, activity and verification records. It cannot be undone. Uploaded media is never stored, so there is nothing else to erase.</p>
+            <form id="deleteForm">
+              <div class="form-grid">
+                <label>Password<input id="deletePassword" type="password" autocomplete="current-password" required /></label>
+                <label>Type DELETE to confirm<input id="deleteConfirm" type="text" placeholder="DELETE" required /></label>
+              </div>
+              <div class="form-actions">
+                <button class="btn danger" id="deleteAccount" type="submit">Delete my account</button>
+                <span class="form-note" id="deleteMessage" role="status"></span>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <aside>
+        <section class="panel" aria-labelledby="activityHeading">
+          <div class="panel-head"><h2 id="activityHeading">Recent activity</h2></div>
+          <ul class="activity" id="activityList"></ul>
+          <div class="panel-head"><h2>Account</h2></div>
+          <dl class="account-facts" id="accountFacts"></dl>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Privacy note</h2></div>
+          <p>FutureX Lab stores your account details, analysis results and activity so you can review them later. Uploaded images and videos are processed in memory and are not saved.</p>
+          <div class="form-actions"><a class="btn small" href="/api/profile/export">Download everything</a></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <dialog id="detailDialog" aria-labelledby="detailTitle">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow" style="margin-bottom:6px">Saved analysis</p>
+        <h2 id="detailTitle" style="font-size:20px">Analysis</h2>
+        <p id="detailMeta" style="margin:6px 0 0;font:500 9px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.08em"></p>
+      </div>
+      <button class="btn small" id="detailClose" type="button">Close</button>
+    </div>
+    <div class="dialog-body">
+      <p id="detailSummary"></p>
+      <h4>Key takeaways</h4>
+      <ul id="detailTakeaways"></ul>
+      <h4>Signals</h4>
+      <div class="signal-list" id="detailSignals"></div>
+      <h4>Metrics</h4>
+      <div class="metric-grid" id="detailMetrics"></div>
+      <h4>Source</h4>
+      <p id="detailSource"></p>
+      <p id="detailCaveat" style="font:500 10px/1.6 var(--mono);color:var(--dim)"></p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/dashboard.js?v=4"></script>
+</body>
+</html>

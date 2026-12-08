@@ -1,36 +1,40 @@
 services:
   - type: web
-    name: futurex-lab-api
+    name: futurex-lab
     runtime: node
-    plan: free
+    plan: starter
     rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: JWT_EXPIRES_IN
-        value: 7d
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AI_PROVIDER
+        value: auto
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
-      - key: EMAIL_SERVICE
-        value: gmail
-      - key: FRONTEND_URL
-        value: https://futurexlab.vercel.app
-      - key: RATE_LIMIT_WINDOW_MS
-        value: "900000"
-      - key: RATE_LIMIT_MAX_REQUESTS
-        value: "100"
-      - key: JWT_SECRET
-        sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: MONGODB_URI
-        sync: false
+      - key: EMAIL_SERVICE
+        value: gmail
       - key: EMAIL_USER
         sync: false
       - key: EMAIL_PASSWORD
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: DATABASE_PATH
+        value: /var/data/futurex/database.json
+      - key: RATE_LIMIT_WINDOW_MS
+        value: "900000"
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: "300"
+    disk:
+      name: futurex-data
+      mountPath: /var/data
+      sizeGB: 1

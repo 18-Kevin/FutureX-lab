@@ -4,146 +4,112 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 let transporter = null;
+let initAttempted = false;
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export function emailConfigured() {
-  const brevoKey = (process.env.BREVO_API_KEY || '').trim();
-  if (brevoKey && !brevoKey.includes('PASTE_') && !brevoKey.includes('your_brevo')) return true;
-  const user = (process.env.EMAIL_USER || '').trim();
-  const pass = (process.env.EMAIL_PASSWORD || '').trim();
-  return Boolean(
-    user && pass &&
-    !user.includes('PASTE_') && !user.includes('your_gmail') &&
-    !pass.includes('PASTE_') && !pass.includes('your_app_password')
-  );
-}
-
-function brevoKey() {
-  const key = (process.env.BREVO_API_KEY || '').trim();
-  if (key && !key.includes('PASTE_') && !key.includes('your_brevo')) return key;
-  return null;
-}
-
-function frontendUrl() {
-  return (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  return Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD);
 }
 
 export function initEmailService() {
-  if (brevoKey()) return;
-  transporter = nodemailer.createTransport({
-    service: process.env.EMAIL_SERVICE || 'gmail',
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASSWORD
-    },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 12000
-  });
-}
+  if (initAttempted) return transporter;
+  initAttempted = true;
 
-function withTimeout(promise, ms, label) {
-  let timer;
-  const timeout = new Promise((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
-    if (timer.unref) timer.unref();
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
-async function sendViaBrevo(key, { to, subject, html, label }) {
-  try {
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'api-key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sender: {
-          name: 'FutureX Lab',
-          email: (process.env.EMAIL_FROM || process.env.EMAIL_USER || '').trim()
-        },
-        to: [{ email: to }],
-        subject,
-        htmlContent: html
-      }),
-      signal: AbortSignal.timeout(15000)
-    });
-    if (res.ok) {
-      console.log(`✓ ${label} sent to ${to} (Brevo)`);
-      return true;
-    }
-    const body = await res.text();
-    let msg = body;
-    try { msg = JSON.parse(body).message || body; } catch { /* keep raw */ }
-    console.error(`✗ Brevo ${label} failed: HTTP ${res.status} — ${String(msg).slice(0, 300)}`);
-    return false;
-  } catch (error) {
-    console.error(`✗ Brevo ${label} failed:`, error.code || '', error.message);
-    return false;
+  if (!emailConfigured()) {
+    console.warn('Email is not configured (EMAIL_USER / EMAIL_PASSWORD missing). Verification links will be shown in development only.');
+    return null;
   }
-}
 
-async function sendViaSmtp({ to, subject, html, label }) {
-  if (!transporter) initEmailService();
-  const mailOptions = {
-    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-    to,
-    subject,
-    html
-  };
+  const options = process.env.EMAIL_SERVICE
+    ? {
+        service: process.env.EMAIL_SERVICE,
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASSWORD
+        }
+      }
+    : {
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT) || 587,
+        secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true',
+        auth: {
+          user: process.env.EMAIL_USER,
+          pass: process.env.EMAIL_PASSWORD
+        }
+      };
+
   try {
-    await withTimeout(transporter.sendMail(mailOptions), 20000, label);
-    console.log(`✓ ${label} sent to ${to}`);
-    return true;
+    transporter = nodemailer.createTransport(options);
   } catch (error) {
-    console.error(`✗ Failed to send ${label}:`, error.code || '', error.message);
-    return false;
+    console.error(`Could not initialise email transport: ${error.message}`);
+    transporter = null;
   }
+  return transporter;
 }
 
-async function deliver({ to, subject, html, label }) {
-  const key = brevoKey();
-  if (key) return sendViaBrevo(key, { to, subject, html, label });
-  return sendViaSmtp({ to, subject, html, label });
+function frontendUrl() {
+  return (process.env.FRONTEND_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, '');
+}
+
+async function deliver(mailOptions) {
+  const transport = transporter || initEmailService();
+  if (!transport) return { sent: false, reason: 'not-configured' };
+
+  try {
+    await transport.sendMail(mailOptions);
+    return { sent: true };
+  } catch (error) {
+    console.error(`Email delivery failed: ${error.message}`);
+    return { sent: false, reason: 'delivery-failed' };
+  }
 }
 
 export async function sendVerificationEmail(email, token, userName) {
-  if (!emailConfigured()) {
-    console.log('⚠ Email not configured — skipping verification email to', email);
-    return false;
-  }
+  const verificationUrl = `${frontendUrl()}/verify-email?token=${encodeURIComponent(token)}`;
+  const result = await deliver({
+    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+    to: email,
+    subject: 'Verify your FutureX Lab email',
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
+        <h2>Welcome to FutureX Lab, ${escapeHtml(userName)}</h2>
+        <p>Confirm your email address to activate verification features and account recovery.</p>
+        <p><a href="${verificationUrl}" style="background:#6f4cff;color:#fff;padding:12px 22px;text-decoration:none;border-radius:8px;display:inline-block">Verify email</a></p>
+        <p style="font-size:13px;color:#555">Or copy this link:<br>${escapeHtml(verificationUrl)}</p>
+        <p style="font-size:13px;color:#555">This link expires in 24 hours. If you did not create this account, ignore this email.</p>
+      </div>
+    `,
+    text: `Verify your FutureX Lab email within 24 hours: ${verificationUrl}`
+  });
 
-  const verificationLink = `${frontendUrl()}/?verify=${token}`;
-  const html = `
-      <h2>Welcome to FutureX Lab, ${userName}!</h2>
-      <p>Please verify your email address by clicking the button below:</p>
-      <a href="${verificationLink}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">
-        Verify Email
-      </a>
-      <p>Or copy this link: ${verificationLink}</p>
-      <p>This link will expire in 24 hours.</p>
-      <p>If you didn't create this account, please ignore this email.</p>
-    `;
-
-  return deliver({ to: email, subject: 'Verify your FutureX Lab email', html, label: 'verification email' });
+  return { ...result, verificationUrl };
 }
 
 export async function sendPasswordResetEmail(email, token, userName) {
-  if (!emailConfigured()) {
-    console.log('⚠ Email not configured — skipping password reset email to', email);
-    return false;
-  }
+  const resetUrl = `${frontendUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+  const result = await deliver({
+    from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+    to: email,
+    subject: 'Reset your FutureX Lab password',
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
+        <h2>Password reset</h2>
+        <p>Hi ${escapeHtml(userName)}, use the button below to choose a new password.</p>
+        <p><a href="${resetUrl}" style="background:#6f4cff;color:#fff;padding:12px 22px;text-decoration:none;border-radius:8px;display:inline-block">Reset password</a></p>
+        <p style="font-size:13px;color:#555">Or copy this link:<br>${escapeHtml(resetUrl)}</p>
+        <p style="font-size:13px;color:#555">This link expires in 1 hour. If you did not request a reset, ignore this email.</p>
+      </div>
+    `,
+    text: `Reset your FutureX Lab password within 1 hour: ${resetUrl}`
+  });
 
-  const resetLink = `${frontendUrl()}/?reset=${token}`;
-  const html = `
-      <h2>Password Reset Request</h2>
-      <p>Hi ${userName},</p>
-      <p>Click the button below to reset your password:</p>
-      <a href="${resetLink}" style="background-color: #28a745; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">
-        Reset Password
-      </a>
-      <p>Or copy this link: ${resetLink}</p>
-      <p>This link will expire in 1 hour.</p>
-      <p>If you didn't request a password reset, please ignore this email.</p>
-    `;
-
-  return deliver({ to: email, subject: 'Reset your FutureX Lab password', html, label: 'password reset email' });
+  return { ...result, resetUrl };
 }

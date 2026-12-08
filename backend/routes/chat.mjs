@@ -1,84 +1,81 @@
 import express from 'express';
 import { optionalAuth } from '../middleware/auth.mjs';
 import { chatLimiter } from '../middleware/rateLimiter.mjs';
-import { aiEnabled, groqChat } from '../config/ai.mjs';
+import { aiComplete, aiStatus } from '../config/ai.mjs';
+import { recordChat } from '../config/database.mjs';
 
 const router = express.Router();
 
-const SYSTEM_PROMPT =
-  'You are the helpful FutureX Lab AI assistant known as the Lab Guide. ' +
-  'Help visitors understand AI and technology, privacy and trust, FutureX Lab research, and digital innovation. ' +
-  'Keep replies short (2-4 sentences), simple, and friendly. ' +
-  'FutureX Lab is a trust-and-safety research site with free tools: a scam message checker, a contract reviewer, ' +
-  'a privacy policy scanner, an AI-content detector, and a Chrome extension. ' +
-  'Never invent prices, dates, or claims. If you do not know something, say so plainly.';
+const SYSTEM_PROMPT = [
+  'You are the FutureX Lab assistant, a careful guide to AI, technology, privacy, and digital trust.',
+  'FutureX Lab offers four policy tools (privacy policy, terms and conditions, app/platform practices, and website credibility), provenance checks for text, documents, images and video, and an AI-assisted writing refinement tool.',
+  'Policy scores come from deterministic clause matching with an optional AI-written explanation. Document checks extract selectable text locally; image and video checks read file metadata only and do not perform pixel or frame-level forensics.',
+  'Be concise, warm, and concrete. Prefer short paragraphs or a few bullets.',
+  'Never pretend to have run an analysis you did not run. If asked about a specific website, policy, or file,',
+  'ask the user to use the relevant FutureX tool so the answer is based on real evidence.',
+  'Do not give legal advice; explain concepts and suggest when to consult a professional.',
+  'If you are unsure, say so. Do not invent FutureX features, prices, partnerships, metrics, or live-news claims.'
+].join(' ');
 
-function offlineReply(message = '') {
-  const m = message.toLowerCase();
-  if (/\b(hello|hi|hey|good (morning|afternoon|evening))\b/.test(m)) {
-    return 'Hello! I am the Lab Guide. My AI brain is offline right now, but every scanner still works — try the Scam Shield, Contract Reviewer, or Privacy Inspector tabs.';
-  }
-  if (/(scam|phish|spam|fraud|suspicious)/.test(m)) {
-    return 'My AI brain is offline right now, but the Scam Shield works without me: paste the suspicious message into the Scam Shield tab and press Analyze. It checks urgency tricks, fake links, money requests, and known scam patterns.';
-  }
-  if (/(contract|lease|rent|clause|terms)/.test(m)) {
-    return 'The Contract Reviewer is still online: paste the document text into that tab and press Analyze. It flags deposit forfeiture, auto-renewal, arbitration, waivers, and one-sided clauses.';
-  }
-  if (/(privacy|policy|data collection|gdpr)/.test(m)) {
-    return 'The Privacy Inspector is still online: paste a privacy policy or its URL into that tab and press Analyze. It scores data collection, third-party sharing, retention, and opt-out controls.';
-  }
-  if (/(detect|ai[- ]written|chatgpt|written by ai|humaniz)/.test(m)) {
-    return 'My AI brain is offline, but the Text Inspector runs anyway — paste text into the Detection Lab tab and press Inspect text for an AI-generation signal read.';
-  }
-  if (/(extension|chrome|browser)/.test(m)) {
-    return 'The FutureX Chrome extension brings the same checks into your browser so you can scan messages and pages without leaving them. Check the Extension section of this site for details.';
-  }
-  if (/(free|price|cost|pay|subscription)/.test(m)) {
-    return 'All FutureX Lab tools are free to use — no card required. Your scans run right here on the site.';
-  }
-  if (/(who|what).*(futurex|lab)|about you/.test(m)) {
-    return 'FutureX Lab is a trust-and-safety research project building free tools that show how safe messages, documents, policies, and media are — explained in plain language.';
-  }
-  return 'I could not reach the AI service right now, but every scanner still works. Try the Scam Shield, Contract Reviewer, Privacy Inspector, or Text Inspector tabs — they run locally and do not need me.';
+function cleanHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .filter((item) => item && (item.role === 'user' || item.role === 'assistant'))
+    .map((item) => ({ role: item.role, content: String(item.content || '').slice(0, 2000) }))
+    .filter((item) => item.content.trim())
+    .slice(-6);
 }
 
-router.post('/chat', chatLimiter, optionalAuth, async (req, res) => {
+router.get('/chat/status', (req, res) => {
+  const status = aiStatus();
+  res.json({
+    available: status.configured,
+    provider: status.preferred,
+    model: status.preferred ? status.models[status.preferred] : null
+  });
+});
+
+router.post('/chat', optionalAuth, chatLimiter, async (req, res) => {
   try {
-    const userMessage = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-
-    if (!userMessage) {
-      return res.status(400).json({ reply: 'Please type a message first.' });
-    }
-    if (userMessage.length > 4000) {
-      return res.status(400).json({ reply: 'That message is too long — please keep it under 4,000 characters.' });
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+    if (!message) return res.status(400).json({ error: 'Message is required.' });
+    if (message.length > 4000) {
+      return res.status(400).json({ error: 'Please keep messages under 4,000 characters.' });
     }
 
-    if (!aiEnabled()) {
-      return res.json({ reply: offlineReply(userMessage), offline: true });
+    const status = aiStatus();
+    if (!status.configured) {
+      return res.status(503).json({
+        error:
+          'No AI provider is configured. Add GROQ_API_KEY to backend/.env, or install Ollama for a local model.'
+      });
     }
 
-    const clientSystem = typeof req.body?.system === 'string' && req.body.system.trim()
-      ? req.body.system.trim()
-      : '';
+    const history = cleanHistory(req.body?.history);
+    const messages = [
+      { role: 'system', content: SYSTEM_PROMPT },
+      ...history,
+      { role: 'user', content: message }
+    ];
 
-    let reply = '';
-    try {
-      reply = await groqChat([
-        { role: 'system', content: clientSystem ? `${SYSTEM_PROMPT} ${clientSystem}` : SYSTEM_PROMPT },
-        { role: 'user', content: userMessage }
-      ], { temperature: 0.7 });
-    } catch (error) {
-      console.error('Chat AI failed:', error.message, error.detail || '');
+    const result = await aiComplete(messages, { maxTokens: 650, temperature: 0.5, timeoutMs: 20000 });
+    if (!result) {
+      return res.status(503).json({
+        error:
+          'The AI provider did not respond. It may be rate-limited or offline. Try again in a moment.'
+      });
     }
 
-    if (!reply) {
-      return res.json({ reply: offlineReply(userMessage), offline: true });
-    }
+    if (req.user) await recordChat(req.user._id);
 
-    res.json({ reply });
+    res.json({
+      reply: result.text,
+      provider: result.provider,
+      model: result.model
+    });
   } catch (error) {
     console.error('Chat error:', error);
-    res.json({ reply: offlineReply(typeof req.body?.message === 'string' ? req.body.message : ''), offline: true });
+    res.status(500).json({ error: 'The AI service hit an unexpected error.' });
   }
 });
 

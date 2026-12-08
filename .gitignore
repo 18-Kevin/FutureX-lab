@@ -1,23 +1,30 @@
 # Dependencies
 node_modules/
-
-# Secrets — never commit
-.env
-.env.local
-.env.*.local
-
-# User data (contains password hashes)
-backend/database.json
-backend/users.json
-database.json
-users.json
-
-# Logs
-*.log
 npm-debug.log*
 
-# OS / editor
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+!**/.env.example
+FUTURTEX KEYS.txt
+
+# Runtime data (the app creates an empty database on first start)
+database.json
+database.json.tmp
+backend/database.json
+backend/database.json.tmp
+*.corrupt-*
+
+# Reference material that is not part of the shipped app
+futurex-v11/
+website/
+
+# Logs and OS files
+*.log
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
+
+# Test/build output
+coverage/
+dist/
