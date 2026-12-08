@@ -15,8 +15,16 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function looksPlaceholder(value) {
+  return /PASTE_|your[_-]|change[_-]?me|placeholder|example\.com/i.test(value) || value.includes('<');
+}
+
 export function emailConfigured() {
-  return Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASSWORD);
+  const user = (process.env.EMAIL_USER || '').trim();
+  const password = (process.env.EMAIL_PASSWORD || '').trim();
+  if (!user || !password) return false;
+  if (looksPlaceholder(user) || looksPlaceholder(password)) return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user);
 }
 
 export function initEmailService() {
