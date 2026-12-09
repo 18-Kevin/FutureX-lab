@@ -1,15 +1,20 @@
 {
   "name": "futurex-lab",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
-  "description": "FutureX Lab — privacy, terms, platform, website and media provenance analysis with accounts and a free AI assistant.",
+  "description": "FutureX Lab - privacy, terms, platform, website and media provenance analysis with accounts, consent, admin oversight and a free AI assistant.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.11"
   },
   "scripts": {
     "start": "node server.mjs",
-    "dev": "node --watch server.mjs"
+    "dev": "node --watch server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:unit": "node --test tests/analyzers.test.mjs tests/pages.test.mjs tests/security.test.mjs",
+    "test:integration": "node --test tests/integration.test.mjs",
+    "migrate:postgres": "node scripts/migrate-json-to-postgres.mjs --source ./database.json",
+    "test:browser": "node --test tests/browser.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -21,10 +26,14 @@
     "helmet": "^7.1.0",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^10.6.4",
+    "pg": "^8.23.1",
     "validator": "^13.11.0"
   },
   "overrides": {
     "body-parser": "^1.20.9",
     "qs": "^6.16.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
   }
 }

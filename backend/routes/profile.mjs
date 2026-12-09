@@ -6,11 +6,15 @@ import {
   analysisStats,
   getAllAnalyses,
   getAllActivity,
+  getConsent,
+  listExtensionTokens,
   deleteUser
 } from '../config/database.mjs';
 import { verifyPassword } from '../config/auth.mjs';
-import { authenticateToken, clearAuthCookie } from '../middleware/auth.mjs';
+import { authenticateToken, requireSession, clearAuthCookie } from '../middleware/auth.mjs';
 import { validateName, sanitizeName } from '../middleware/validation.mjs';
+import { loginContext } from '../services/security.mjs';
+import { notifyAccountDeleted } from '../services/notifications.mjs';
 
 const router = express.Router();
 
@@ -50,7 +54,9 @@ function sanitizeProfile(input, current) {
   return next;
 }
 
-router.get('/', authenticateToken, async (req, res) => {
+router.use(authenticateToken, requireSession);
+
+router.get('/', async (req, res) => {
   const stats = await analysisStats(req.user._id);
   res.json({
     user: toPublicUser(req.user),
@@ -58,7 +64,7 @@ router.get('/', authenticateToken, async (req, res) => {
   });
 });
 
-router.patch('/', authenticateToken, async (req, res, next) => {
+router.patch('/', async (req, res, next) => {
   try {
     const updates = {};
 
@@ -75,15 +81,20 @@ router.patch('/', authenticateToken, async (req, res, next) => {
     }
 
     if ('preferences' in (req.body || {}) && req.body.preferences && typeof req.body.preferences === 'object') {
+      const current = req.user.preferences;
       updates.preferences = {
-        emailUpdates:
-          typeof req.body.preferences.emailUpdates === 'boolean'
-            ? req.body.preferences.emailUpdates
-            : req.user.preferences.emailUpdates,
+        securityEmails:
+          typeof req.body.preferences.securityEmails === 'boolean'
+            ? req.body.preferences.securityEmails
+            : current.securityEmails,
+        loginAlerts:
+          typeof req.body.preferences.loginAlerts === 'boolean'
+            ? req.body.preferences.loginAlerts
+            : current.loginAlerts,
         productNews:
           typeof req.body.preferences.productNews === 'boolean'
             ? req.body.preferences.productNews
-            : req.user.preferences.productNews
+            : current.productNews
       };
     }
 
@@ -99,15 +110,17 @@ router.patch('/', authenticateToken, async (req, res, next) => {
   }
 });
 
-router.get('/export', authenticateToken, async (req, res, next) => {
+router.get('/export', async (req, res, next) => {
   try {
     const payload = {
       exportedAt: new Date().toISOString(),
       account: toPublicUser(req.user),
+      consent: await getConsent(req.user._id),
+      extensionTokens: await listExtensionTokens(req.user._id),
       analyses: await getAllAnalyses(req.user._id),
       activity: await getAllActivity(req.user._id),
       note:
-        'Uploaded images and videos are not stored. Only their file metadata and analysis results are kept.'
+        'Uploaded images and videos are not stored. Only their file metadata and analysis results are kept. Extension token secrets are never stored in plaintext and are not included in this export.'
     };
 
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -121,7 +134,7 @@ router.get('/export', authenticateToken, async (req, res, next) => {
   }
 });
 
-router.delete('/', authenticateToken, async (req, res, next) => {
+router.delete('/', async (req, res, next) => {
   try {
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (!password) {
@@ -131,6 +144,8 @@ router.delete('/', authenticateToken, async (req, res, next) => {
       return res.status(401).json({ error: 'Password is incorrect.' });
     }
 
+    const context = loginContext(req);
+    await notifyAccountDeleted({ user: req.user, context }).catch(() => {});
     await deleteUser(req.user._id);
     clearAuthCookie(res);
     res.json({ message: 'Account and all stored analyses have been deleted.' });

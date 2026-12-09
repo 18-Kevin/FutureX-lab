@@ -134,10 +134,35 @@ function trustVerdict(score, tool) {
   return 'Significant privacy concerns';
 }
 
-function confidenceFor(wordCount) {
-  if (wordCount < 220) return 'low';
-  if (wordCount < 700) return 'medium';
+function confidenceFor(wordCount, signalCount = 0) {
+  if (wordCount < 150) return 'low';
+  if (wordCount < 450 || signalCount < 4) return 'medium';
   return 'high';
+}
+
+function reliabilitySignal(wordCount, signalCount) {
+  if (wordCount < 220) {
+    return {
+      id: 'limited-sample',
+      title: 'Limited evidence',
+      status: 'warn',
+      detail: `Only ${wordCount} words were supplied. Longer excerpts produce a more stable assessment.`,
+      evidence: `${wordCount} words`,
+      category: 'reliability'
+    };
+  }
+  if (signalCount === 0) {
+    return {
+      id: 'no-signals',
+      title: 'No configured signal matched',
+      status: 'warn',
+      detail:
+        'The text did not trigger a specific rule. That is not a clean bill of health; read the source and the caveat.',
+      evidence: '',
+      category: 'reliability'
+    };
+  }
+  return null;
 }
 
 function readingMinutes(wordCount) {
@@ -540,6 +565,8 @@ export function analyzePrivacyText(rawText) {
 
   const score = scoreSignals(allSignals);
   const publicSignals = stripInternalFields(allSignals);
+  const reliability = reliabilitySignal(wordCount, publicSignals.length);
+  if (reliability) publicSignals.push(reliability);
   const summary = summarizeFindings({ subject: 'This privacy policy', score, signals: publicSignals });
 
   return {
@@ -548,7 +575,7 @@ export function analyzePrivacyText(rawText) {
     score,
     scoreLabel: trustLabel(score),
     verdict: trustVerdict(score, 'privacy'),
-    confidence: confidenceFor(wordCount),
+    confidence: confidenceFor(wordCount, publicSignals.length - (reliability ? 1 : 0)),
     summary,
     takeaways: deterministicTakeaways(publicSignals),
     signals: publicSignals,
@@ -850,6 +877,8 @@ export function analyzeTermsText(rawText) {
 
   const score = scoreSignals(allSignals);
   const publicSignals = stripInternalFields(allSignals);
+  const reliability = reliabilitySignal(wordCount, publicSignals.length);
+  if (reliability) publicSignals.push(reliability);
   const summary = summarizeFindings({ subject: 'These terms and conditions', score, signals: publicSignals });
 
   return {
@@ -858,7 +887,7 @@ export function analyzeTermsText(rawText) {
     score,
     scoreLabel: trustLabel(score),
     verdict: trustVerdict(score, 'terms'),
-    confidence: confidenceFor(wordCount),
+    confidence: confidenceFor(wordCount, publicSignals.length - (reliability ? 1 : 0)),
     summary,
     takeaways: deterministicTakeaways(publicSignals),
     signals: publicSignals,
@@ -1095,6 +1124,8 @@ export function analyzePlatformText(rawText) {
 
   const score = scoreSignals(allSignals);
   const publicSignals = stripInternalFields(allSignals);
+  const reliability = reliabilitySignal(wordCount, publicSignals.length);
+  if (reliability) publicSignals.push(reliability);
   const summary = summarizeFindings({ subject: 'This platform description', score, signals: publicSignals });
 
   return {
@@ -1103,7 +1134,7 @@ export function analyzePlatformText(rawText) {
     score,
     scoreLabel: trustLabel(score),
     verdict: trustVerdict(score, 'platform'),
-    confidence: confidenceFor(wordCount),
+    confidence: confidenceFor(wordCount, publicSignals.length - (reliability ? 1 : 0)),
     summary,
     takeaways: deterministicTakeaways(publicSignals),
     signals: publicSignals,

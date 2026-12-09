@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="description" content="Protected FutureX Lab operations dashboard." />
+  <title>Administration · FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/brand.css?v=1" />
+  <link rel="stylesheet" href="/account.css?v=5" />
+</head>
+<body>
+  <a class="skip-link" href="#adminApp">Skip to administration</a>
+
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Administration navigation">
+        <a class="nav-link" href="/">Home</a>
+        <a class="nav-link" href="/dashboard">My account</a>
+        <a class="nav-link active" href="/admin">Admin</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <div class="auth-user" id="navUser" hidden>
+          <span class="avatar" id="navAvatar" aria-hidden="true">?</span>
+          <div><strong id="navName"></strong></div>
+          <button class="btn btn-small" id="navLogout" type="button">Log out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="account-main" id="loadingWrap">
+    <div class="loading">Checking administrator access…</div>
+  </div>
+
+  <div class="account-main" id="gateWrap" hidden>
+    <div class="gate">
+      <div class="auth-icon" aria-hidden="true">⌁</div>
+      <p class="eyebrow no-rule">Protected area</p>
+      <h1>Administrator sign-in.</h1>
+      <p class="lede" id="gateMessage">Sign in with an administrator account to review operational aggregates and account controls.</p>
+      <form id="gateForm">
+        <label>Email<input id="gateEmail" type="email" autocomplete="email" required /></label>
+        <label>Password<input id="gatePassword" type="password" autocomplete="current-password" required /></label>
+        <p class="form-error" id="gateError" role="alert"></p>
+        <div class="form-actions"><button class="btn btn-primary" id="gateSubmit" type="submit">Sign in</button></div>
+      </form>
+      <div class="gate-links"><a href="/">Return to the lab</a><a href="/reset-password">Forgot password?</a></div>
+    </div>
+  </div>
+
+  <main class="account-main admin-main" id="adminApp" hidden>
+    <section class="account-hero">
+      <div>
+        <p class="eyebrow">Operations / Restricted</p>
+        <h1>Lab <em>oversight.</em></h1>
+        <p class="lede">Aggregates, consent-gated usage, account safety and feedback. This view never exposes passwords, token secrets, uploaded files or raw analysis inputs.</p>
+      </div>
+      <div class="account-actions">
+        <button class="btn btn-primary" id="refreshButton" type="button">Refresh</button>
+        <button class="btn" id="retentionButton" type="button">Run retention</button>
+        <a class="btn" href="/dashboard">Account</a>
+      </div>
+    </section>
+
+    <p class="admin-status" id="adminStatus" role="status"></p>
+
+    <section class="dash-stats admin-stats" aria-label="Key metrics">
+      <div class="stat-card"><span>Accounts</span><strong id="metricUsers">—</strong><small id="metricUsersNote">—</small></div>
+      <div class="stat-card"><span>Analyses</span><strong id="metricAnalyses">—</strong><small id="metricAnalysesNote">—</small></div>
+      <div class="stat-card"><span>Consented events</span><strong id="metricEvents">—</strong><small id="metricEventsNote">—</small></div>
+      <div class="stat-card"><span>Open feedback</span><strong id="metricFeedback">—</strong><small id="metricFeedbackNote">—</small></div>
+      <div class="stat-card"><span>P95 duration</span><strong id="metricP95">—</strong><small>Analysis request time</small></div>
+      <div class="stat-card"><span>AI explained</span><strong id="metricAi">—</strong><small id="metricAiNote">—</small></div>
+    </section>
+
+    <div class="admin-grid">
+      <section class="panel" aria-labelledby="growthHeading">
+        <div class="panel-head"><h2 id="growthHeading">Account growth</h2><span class="badge">14 days</span></div>
+        <div class="bar-chart" id="growthChart" aria-hidden="true"></div>
+        <div class="chart-axis" id="growthAxis"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="analysesHeading">
+        <div class="panel-head"><h2 id="analysesHeading">Analyses by tool</h2><span class="badge" id="analysisTotal">—</span></div>
+        <div class="rank-list" id="analysisTypes"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="eventsHeading">
+        <div class="panel-head"><h2 id="eventsHeading">Consented usage</h2><span class="badge">30 days</span></div>
+        <h3 class="mini-heading">Top pages</h3>
+        <div class="rank-list" id="eventPaths"></div>
+        <h3 class="mini-heading">Countries</h3>
+        <div class="rank-list" id="eventCountries"></div>
+        <h3 class="mini-heading">Devices</h3>
+        <div class="rank-list" id="eventDevices"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="aiHeading">
+        <div class="panel-head"><h2 id="aiHeading">AI and performance</h2><span class="badge" id="aiStatusBadge">—</span></div>
+        <dl class="account-facts" id="aiFacts"></dl>
+        <h3 class="mini-heading">Provider usage</h3>
+        <div class="rank-list" id="aiProviders"></div>
+        <h3 class="mini-heading">Retention</h3>
+        <dl class="account-facts" id="retentionFacts"></dl>
+      </section>
+    </div>
+
+    <section class="panel admin-panel" aria-labelledby="usersHeading">
+      <div class="panel-head">
+        <h2 id="usersHeading">Accounts</h2>
+        <div class="admin-toolbar">
+          <input id="userSearch" type="search" placeholder="Search name, email or ID" aria-label="Search accounts" />
+          <button class="btn btn-small" id="userSearchButton" type="button">Search</button>
+        </div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Analyses</th><th>Last sign-in</th><th>Consent</th><th>Actions</th></tr></thead>
+          <tbody id="userRows"><tr><td colspan="7" class="panel-note">Loading accounts…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button class="btn btn-small" id="userPrev" type="button" disabled>Previous</button>
+        <span id="userPageLabel">Page 1</span>
+        <button class="btn btn-small" id="userNext" type="button" disabled>Next</button>
+      </div>
+    </section>
+
+    <section class="panel admin-panel" aria-labelledby="feedbackHeading">
+      <div class="panel-head">
+        <h2 id="feedbackHeading">Feedback inbox</h2>
+        <select id="feedbackFilter" aria-label="Filter feedback">
+          <option value="all">All feedback</option>
+          <option value="open">Open</option>
+          <option value="closed">Closed</option>
+        </select>
+      </div>
+      <div id="feedbackList" class="feedback-list"><p class="panel-note">Loading feedback…</p></div>
+    </section>
+
+    <section class="panel admin-panel" aria-labelledby="auditHeading">
+      <div class="panel-head"><h2 id="auditHeading">Administrator audit trail</h2><span class="badge" id="auditCount">—</span></div>
+      <p class="panel-note">Every admin read, account change, feedback update and retention pass is recorded. Audit entries contain identifiers and action metadata, not passwords or analysis content.</p>
+      <div class="audit-list" id="auditList"><p class="panel-note">Loading audit entries…</p></div>
+    </section>
+
+    <p class="admin-privacy-note" id="privacyNote"></p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/site.js?v=2"></script>
+  <script src="/admin.js?v=1"></script>
+</body>
+</html>

@@ -46,3 +46,43 @@ export const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false
 });
+
+export const verificationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many verification email requests. Try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+export const emailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many email requests from this network. Try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+export const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many support messages. Try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+export const eventLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 40,
+  message: { error: 'Too many events.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+export const extensionTokenLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many extension token requests. Try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});

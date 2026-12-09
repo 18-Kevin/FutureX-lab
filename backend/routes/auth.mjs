@@ -8,18 +8,30 @@ import {
   findVerificationToken,
   createVerificationToken,
   deleteVerificationToken,
-  deleteVerificationTokensForUser,
   findResetToken,
   createResetToken,
   deleteResetToken,
   recordLogin,
   recordActivity,
-  toPublicUser
+  toPublicUser,
+  notificationExists,
+  markNotification
 } from '../config/database.mjs';
 import { hashPassword, verifyPassword, generateRandomToken } from '../config/auth.mjs';
 import { sendVerificationEmail, sendPasswordResetEmail, emailConfigured } from '../config/email.mjs';
-import { authenticateToken, optionalAuth, setAuthCookie, clearAuthCookie } from '../middleware/auth.mjs';
-import { authLimiter, passwordResetLimiter } from '../middleware/rateLimiter.mjs';
+import {
+  authenticateToken,
+  optionalAuth,
+  requireSession,
+  setAuthCookie,
+  clearAuthCookie
+} from '../middleware/auth.mjs';
+import {
+  authLimiter,
+  passwordResetLimiter,
+  verificationLimiter,
+  emailLimiter
+} from '../middleware/rateLimiter.mjs';
 import {
   validateEmail,
   validatePassword,
@@ -27,6 +39,8 @@ import {
   sanitizeEmail,
   sanitizeName
 } from '../middleware/validation.mjs';
+import { assessLogin, loginContext } from '../services/security.mjs';
+import { notifyLogin, notifyPasswordChanged } from '../services/notifications.mjs';
 
 const router = express.Router();
 
@@ -54,6 +68,7 @@ router.post('/register', authLimiter, async (req, res) => {
     const sanitizedName = sanitizeName(req.body?.name);
     const sanitizedEmail = sanitizeEmail(req.body?.email);
     const password = req.body?.password;
+    const acceptTerms = req.body?.acceptTerms === true;
 
     if (!validateName(sanitizedName)) {
       return res.status(400).json({ error: 'Name must be between 2 and 80 characters.' });
@@ -66,19 +81,32 @@ router.post('/register', authLimiter, async (req, res) => {
         error: 'Password must be at least 8 characters with uppercase, lowercase, and a number.'
       });
     }
+    if (!acceptTerms) {
+      return res.status(400).json({
+        error: 'Please confirm that you accept the Terms and have read the Privacy Policy.'
+      });
+    }
 
     if (await findUserByEmail(sanitizedEmail)) {
       return res.status(409).json({ error: 'An account with that email already exists.' });
     }
 
+    const context = loginContext(req);
     const hashedPassword = await hashPassword(password);
     const user = await createUser({
       name: sanitizedName,
       email: sanitizedEmail,
       passwordHash: hashedPassword,
       isVerified: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+      security: {
+        lastLogin: {
+          at: new Date().toISOString(),
+          ipHash: context.ipHash,
+          country: context.country,
+          location: context.location,
+          device: context.device
+        }
+      }
     });
 
     const verificationToken = generateRandomToken();
@@ -89,7 +117,10 @@ router.post('/register', authLimiter, async (req, res) => {
     });
 
     const emailResult = await sendVerificationEmail(sanitizedEmail, verificationToken, sanitizedName);
-    await recordActivity(user._id, 'account', 'Account created');
+    await recordActivity(user._id, 'account', 'Account created', {
+      location: context.location,
+      device: context.device.label
+    });
     setAuthCookie(res, user);
 
     res.status(201).json({
@@ -132,17 +163,34 @@ router.post('/login', authLimiter, async (req, res) => {
     if (!user || !(await verifyPassword(password, user.passwordHash))) {
       return res.status(401).json({ error: 'Email or password is incorrect.' });
     }
+    if (user.status === 'suspended') {
+      return res.status(403).json({
+        error: 'This account is suspended. Contact support if you believe this is a mistake.'
+      });
+    }
 
-    const updated = await recordLogin(user._id);
-    setAuthCookie(res, updated || user);
-    res.json({ user: toPublicUser(updated || user) });
+    const context = loginContext(req);
+    const assessment = assessLogin(user, context);
+    const updated = await recordLogin(user._id, context);
+    setAuthCookie(res, updated?.user || user);
+
+    notifyLogin({
+      user: updated?.user || user,
+      context,
+      suspicious: assessment.suspicious
+    }).catch(() => {});
+
+    res.json({
+      user: toPublicUser(updated?.user || user),
+      security: { suspicious: assessment.suspicious }
+    });
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ error: 'Server error during login.' });
   }
 });
 
-router.post('/verify-email', async (req, res) => {
+router.post('/verify-email', emailLimiter, async (req, res) => {
   try {
     const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
     if (!token) return res.status(400).json({ error: 'Verification token is required.' });
@@ -168,11 +216,19 @@ router.post('/verify-email', async (req, res) => {
   }
 });
 
-router.post('/resend-verification', authenticateToken, async (req, res) => {
+router.post('/resend-verification', authenticateToken, requireSession, verificationLimiter, async (req, res) => {
   try {
     if (req.user.isVerified) {
       return res.status(400).json({ error: 'This email address is already verified.' });
     }
+
+    const bucket = `verification:${req.user._id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`;
+    if (await notificationExists(bucket)) {
+      return res.status(429).json({
+        error: 'A verification email was sent recently. Wait ten minutes before requesting another.'
+      });
+    }
+    await markNotification(req.user._id, bucket, 'verification');
 
     const token = generateRandomToken();
     await createVerificationToken({
@@ -216,6 +272,12 @@ router.post('/forgot-password', passwordResetLimiter, async (req, res) => {
 
     if (!user) return res.json({ message: genericMessage });
 
+    const bucket = `reset:${user._id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`;
+    if (await notificationExists(bucket)) {
+      return res.json({ message: genericMessage });
+    }
+    await markNotification(user._id, bucket, 'password-reset');
+
     const resetToken = generateRandomToken();
     await createResetToken({
       userId: user._id,
@@ -237,7 +299,7 @@ router.post('/forgot-password', passwordResetLimiter, async (req, res) => {
   }
 });
 
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', passwordResetLimiter, async (req, res) => {
   try {
     const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
     const password = req.body?.password;
@@ -262,12 +324,19 @@ router.post('/reset-password', async (req, res) => {
     if (!user) return res.status(400).json({ error: 'Account not found.' });
 
     const hashedPassword = await hashPassword(password);
-    await updateUser(user._id, {
+    const updated = await updateUser(user._id, {
       passwordHash: hashedPassword,
       tokenVersion: (user.tokenVersion || 0) + 1
     });
     await deleteResetToken(token);
     await recordActivity(user._id, 'security', 'Password reset completed');
+
+    const context = loginContext(req);
+    notifyPasswordChanged({
+      user: updated || user,
+      context,
+      viaReset: true
+    }).catch(() => {});
 
     res.json({ message: 'Password reset successfully. Sign in with your new password.' });
   } catch (error) {
@@ -276,7 +345,7 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
-router.post('/change-password', authenticateToken, async (req, res) => {
+router.post('/change-password', authenticateToken, requireSession, async (req, res) => {
   try {
     const currentPassword = req.body?.currentPassword;
     const newPassword = req.body?.newPassword;
@@ -302,10 +371,26 @@ router.post('/change-password', authenticateToken, async (req, res) => {
 
     setAuthCookie(res, updated);
     await recordActivity(req.user._id, 'security', 'Password changed');
+    const context = loginContext(req);
+    notifyPasswordChanged({ user: updated || req.user, context }).catch(() => {});
     res.json({ message: 'Password changed. Other sessions have been signed out.' });
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({ error: 'Server error during password change.' });
+  }
+});
+
+router.post('/logout-all', authenticateToken, requireSession, async (req, res) => {
+  try {
+    await updateUser(req.user._id, {
+      tokenVersion: (req.user.tokenVersion || 0) + 1
+    });
+    await recordActivity(req.user._id, 'security', 'Signed out of all devices');
+    clearAuthCookie(res);
+    res.json({ message: 'All sessions have been signed out.' });
+  } catch (error) {
+    console.error('Logout all error:', error);
+    res.status(500).json({ error: 'Sessions could not be signed out.' });
   }
 });
 

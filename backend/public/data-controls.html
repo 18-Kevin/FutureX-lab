@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="Export, delete, change consent, sign out sessions and revoke extension access in FutureX Lab." />
+  <title>Account & Data Controls &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/brand.css?v=1" />
+  <link rel="stylesheet" href="/account.css?v=5" />
+
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#trust">Trust analyzers</a>
+        <a class="nav-link" href="/#ai-detect">Provenance</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#trust">Trust analyzers <span>01</span></a>
+      <a href="/#ai-detect">Provenance <span>02</span></a>
+      <a href="/#refine">Writing refinement <span>03</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/about">About <span>05</span></a>
+      <a href="/contact">Support <span>06</span></a>
+    </div>
+  </div>
+  <main id="main">
+
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Account / Data</p>
+        <h1>Your account, <em>your controls.</em></h1>
+        <p class="lede">Export what we store, delete a single analysis or the whole account, change consent and revoke extension access without emailing support.</p>
+        <div class="legal-meta"><span>Effective 9 December 2026</span><span>FutureX Lab</span><span>Plain-language notice</span></div>
+      </div>
+    </section>
+    <section class="section legal-section">
+      <div class="container legal-layout">
+        <nav class="legal-nav" aria-label="On this page">
+          <h2>On this page</h2>
+          <a href="#export">Export your data</a>
+          <a href="#delete">Delete an analysis or account</a>
+          <a href="#consent">Change consent</a>
+          <a href="#security">Security controls</a>
+          <a href="#extension">Extension access</a>
+          <a href="#retention">Retention and backups</a>
+          <a href="#help">Need help?</a>
+        </nav>
+        <article class="legal-doc">
+
+
+    <h2 id="export">1. Export your data</h2>
+    <p>Open the <a href="/dashboard">dashboard</a> and choose <strong>Export my data</strong>. The JSON file includes your account and profile, preferences, consent record, extension token metadata (never the secret), saved analyses and activity. Uploaded images, videos and documents are not included because their bytes are not stored.</p>
+
+    <h2 id="delete">2. Delete an analysis or account</h2>
+    <ul>
+      <li><strong>One analysis:</strong> open it in history and delete it. This removes the saved result and its source preview.</li>
+      <li><strong>All history:</strong> use <strong>Clear all history</strong>. Your account remains active.</li>
+      <li><strong>Whole account:</strong> enter your password and type DELETE in the security panel. We send a final confirmation email, remove the live records and sign you out. The action cannot be undone.</li>
+    </ul>
+    <p>If you cannot sign in, use <a href="/reset-password">password reset</a>. If you have lost access to the email address, contact support and be prepared to verify ownership without sending a password.</p>
+
+    <h2 id="consent">3. Change consent</h2>
+    <p>Use <button class="link-button" type="button" data-cookie-settings>Cookie settings</button> anywhere in the footer to accept, reject or customise optional analytics and preferences. Signed-in consent is also stored with your account so it follows you across devices. Marketing email can be switched off in profile preferences; critical security notices still send.</p>
+
+    <h2 id="security">4. Security controls</h2>
+    <ul>
+      <li>Change your password from the dashboard. Other sessions are signed out automatically.</li>
+      <li>Use <strong>Sign out all devices</strong> if a session may be exposed.</li>
+      <li>Review the last sign-in time, approximate location and device label shown in your account.</li>
+      <li>Keep your email account secure; it is the recovery path for FutureX Lab.</li>
+    </ul>
+
+    <h2 id="extension">5. Extension access</h2>
+    <p>Create and revoke extension tokens from the <a href="/extension">extension page</a>. Tokens are shown once and stored hashed. Revoking a token immediately stops that extension from authenticating; per-site controls in the extension still decide which sites it may inspect.</p>
+
+    <h2 id="retention">6. Retention and backups</h2>
+    <p>Live deletion is immediate. Encrypted backups, hosting logs and security records may persist for a limited period under the operator's schedule before rotating out. The <a href="/privacy#retention">Privacy Policy</a> lists the current retention windows. Analyses are capped at 500 per account and pruned after the configured retention period.</p>
+
+    <h2 id="help">7. Need help?</h2>
+    <p>Use the <a href="/contact">support form</a> or email <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>. Include your account email and the request; never send your password, a reset link or an extension token.</p>
+
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#trust">Trust analyzers</a>
+        <a href="/#ai-detect">Provenance</a>
+        <a href="/#refine">Writing refinement</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/api/health">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=2"></script>
+
+</body>
+</html>

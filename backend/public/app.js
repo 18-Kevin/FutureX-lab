@@ -31,9 +31,35 @@
   const authSwitch = $('#authSwitch');
   const authSwitchText = $('#authSwitchText');
   const nameField = $('#nameField');
+  const authTermsField = $('#authTermsField');
+  const authTerms = $('#authTerms');
   const fxToast = $('#fxToast');
   let authMode = 'login';
   let toastTimer = null;
+  let currentUser = null;
+  let authLoaded = false;
+  let pendingAction = null;
+  let resolveAuthReady;
+  const authReady = new Promise((resolve) => {
+    resolveAuthReady = resolve;
+  });
+
+  function authExpired(response) {
+    if (response.status !== 401) return false;
+    updateAuth(null);
+    openAuth('login');
+    showToast('Your session expired. Sign in again to continue.');
+    return true;
+  }
+
+  async function requireSignedIn(action) {
+    if (!authLoaded) await authReady;
+    if (currentUser) return true;
+    pendingAction = typeof action === 'function' ? action : null;
+    openAuth('login');
+    showToast('Sign in to run analyzers, AI tools and saved history.');
+    return false;
+  }
 
   function showToast(message, linkUrl, linkText, timeout = 10000) {
     if (!fxToast) return;
@@ -82,6 +108,8 @@
     authSwitch.textContent = isLogin ? 'Create an account' : 'Sign in';
     nameField.hidden = isLogin;
     authName.required = !isLogin;
+    if (authTermsField) authTermsField.hidden = isLogin;
+    if (authTerms) authTerms.required = !isLogin;
     authPassword.autocomplete = isLogin ? 'current-password' : 'new-password';
     authError.textContent = '';
   }
@@ -107,6 +135,9 @@
 
   function updateAuth(user) {
     const signedIn = Boolean(user);
+    currentUser = user || null;
+    authLoaded = true;
+    resolveAuthReady?.();
     authButton.hidden = signedIn;
     authUser.hidden = !signedIn;
     if (signedIn) authUserName.textContent = user.name;
@@ -132,13 +163,18 @@
     authError.textContent = '';
 
     try {
+      if (mode === 'register' && !authTerms?.checked) {
+        throw new Error('Please accept the Terms and Privacy Policy to create an account.');
+      }
+
       const response = await fetch(`/api/auth/${mode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: authName.value,
           email: authEmail.value,
-          password: authPassword.value
+          password: authPassword.value,
+          acceptTerms: mode === 'register' ? Boolean(authTerms?.checked) : undefined
         })
       });
       const data = await response.json().catch(() => ({}));
@@ -147,6 +183,10 @@
 
       updateAuth(data.user);
       closeAuth();
+
+      const next = pendingAction;
+      pendingAction = null;
+      if (next) setTimeout(next, 60);
 
       if (mode === 'register') {
         if (data.verification?.devVerificationUrl) {
@@ -266,20 +306,6 @@
       if (!cursor || coarsePointer) return;
       cursor.classList.remove('is-hover', 'is-ai', 'is-launch', 'is-brand');
       cursorCenter.textContent = '⌕';
-    });
-  });
-
-  menuToggle?.addEventListener('click', () => {
-    const open = mobileMenu?.classList.toggle('open');
-    menuToggle.classList.toggle('open', open);
-    menuToggle.setAttribute('aria-expanded', String(open));
-  });
-
-  $$('.mobile-link').forEach((link) => {
-    link.addEventListener('click', () => {
-      mobileMenu?.classList.remove('open');
-      menuToggle?.classList.remove('open');
-      menuToggle?.setAttribute('aria-expanded', 'false');
     });
   });
 
@@ -454,7 +480,7 @@ We share data with third-party advertising partners and analytics providers. We 
     if (analysis.metrics?.wordCount) meta.push(`${analysis.metrics.wordCount.toLocaleString()} words`);
     if (analysis.metrics?.domain) meta.push(analysis.metrics.domain);
     if (analysis.metrics?.domainAge?.ageYears) meta.push(`domain age ${analysis.metrics.domainAge.ageYears}y`);
-    meta.push(analysis.persisted ? 'Saved to your history' : 'Sign in to save reports');
+    meta.push(analysis.persisted ? 'Saved to your history' : 'Not saved');
     if (analysis.ai?.unavailable) meta.push('AI explanation unavailable');
     else if (analysis.ai?.provider) meta.push(`AI: ${analysis.ai.provider} · ${analysis.ai.model}`);
     resultMeta.textContent = meta.filter(Boolean).join(' · ');
@@ -519,6 +545,8 @@ We share data with third-party advertising partners and analytics providers. We 
       return;
     }
 
+    if (!(await requireSignedIn(() => runTrustAnalysis(type, button)))) return;
+
     clearTrustView();
     trustLoading?.classList.add('active');
     if (trustLoadingText) trustLoadingText.textContent = config.loading;
@@ -536,7 +564,10 @@ We share data with third-party advertising partners and analytics providers. We 
         body: JSON.stringify({ input: value })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The analysis could not be completed.');
+      if (!response.ok) {
+        if (authExpired(response)) return;
+        throw new Error(data.error || 'The analysis could not be completed.');
+      }
 
       renderTrustAnalysis(data.analysis);
     } catch (error) {
@@ -634,9 +665,9 @@ We share data with third-party advertising partners and analytics providers. We 
     const score = Math.max(0, Math.min(100, Number(analysis.score) || 0));
 
     if (detectMeter) detectMeter.style.width = `${score}%`;
-    if (detectScore) detectScore.textContent = `${score}%`;
+    if (detectScore) detectScore.textContent = `${score}/100`;
     if (detectLabel) detectLabel.textContent = config.label;
-    if (detectConfidence) detectConfidence.textContent = `${analysis.confidence} confidence · synthetic likelihood`;
+    if (detectConfidence) detectConfidence.textContent = `${analysis.confidence} confidence · evidence coverage`;
     if (detectTitle) detectTitle.textContent = analysis.verdict || 'Analysis complete';
     if (detectDesc) detectDesc.textContent = analysis.summary || '';
 
@@ -679,6 +710,8 @@ We share data with third-party advertising partners and analytics providers. We 
   }
 
   async function runDetection(type, button) {
+    if (!(await requireSignedIn(() => runDetection(type, button)))) return;
+
     const original = button?.innerHTML;
     if (button) {
       button.disabled = true;
@@ -721,7 +754,10 @@ We share data with third-party advertising partners and analytics providers. We 
         body: JSON.stringify(body)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The inspection could not be completed.');
+      if (!response.ok) {
+        if (authExpired(response)) return;
+        throw new Error(data.error || 'The inspection could not be completed.');
+      }
 
       renderDetection(data.analysis);
     } catch (error) {
@@ -833,6 +869,8 @@ We share data with third-party advertising partners and analytics providers. We 
       return;
     }
 
+    if (!(await requireSignedIn(runRefinement))) return;
+
     const original = refineRun?.innerHTML;
     if (refineRun) {
       refineRun.disabled = true;
@@ -854,7 +892,10 @@ We share data with third-party advertising partners and analytics providers. We 
         })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The text could not be refined.');
+      if (!response.ok) {
+        if (authExpired(response)) return;
+        throw new Error(data.error || 'The text could not be refined.');
+      }
 
       const refinement = data.refinement;
       if (!refinement?.revised) throw new Error('The AI editor returned an empty revision.');
@@ -1000,7 +1041,10 @@ We share data with third-party advertising partners and analytics providers. We 
     });
 
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'The AI service is unavailable right now.');
+    if (!response.ok) {
+      authExpired(response);
+      throw new Error(data.error || 'The AI service is unavailable right now.');
+    }
     return data.reply || 'I could not generate a response right now.';
   }
 
@@ -1015,6 +1059,8 @@ We share data with third-party advertising partners and analytics providers. We 
 
     const text = chatInput?.value.trim();
     if (!text) return;
+
+    if (!(await requireSignedIn(() => chatForm.requestSubmit()))) return;
 
     addMessage(text, 'user');
     chatHistory.push({ role: 'user', content: text });

@@ -1,5 +1,5 @@
 import express from 'express';
-import { optionalAuth } from '../middleware/auth.mjs';
+import { authenticateToken } from '../middleware/auth.mjs';
 import { chatLimiter } from '../middleware/rateLimiter.mjs';
 import { aiComplete, aiStatus } from '../config/ai.mjs';
 import { recordChat } from '../config/database.mjs';
@@ -35,7 +35,7 @@ router.get('/chat/status', (req, res) => {
   });
 });
 
-router.post('/chat', optionalAuth, chatLimiter, async (req, res) => {
+router.post('/chat', authenticateToken, chatLimiter, async (req, res) => {
   try {
     const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
     if (!message) return res.status(400).json({ error: 'Message is required.' });
@@ -66,7 +66,7 @@ router.post('/chat', optionalAuth, chatLimiter, async (req, res) => {
       });
     }
 
-    if (req.user) await recordChat(req.user._id);
+    await recordChat(req.user._id);
 
     res.json({
       reply: result.text,

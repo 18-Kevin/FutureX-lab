@@ -3,10 +3,10 @@ import { analyzePrivacyText, analyzeTermsText, analyzePlatformText, analyzeWebsi
 import { analyzeTextProvenance, analyzeImageProvenance, analyzeVideoProvenance } from '../services/media.mjs';
 import { extractDocument, DocumentError, MAX_DOCUMENT_BYTES } from '../services/documents.mjs';
 import { countWords, fetchPage, htmlToText, isUrlLike, normalizeUrlInput, WebError } from '../services/web.mjs';
-import { optionalAuth } from '../middleware/auth.mjs';
+import { authenticateToken } from '../middleware/auth.mjs';
 import { analysisLimiter } from '../middleware/rateLimiter.mjs';
 import { aiStatus, explainAnalysis, refineText } from '../config/ai.mjs';
-import { createAnalysis, newAnalysisId } from '../config/database.mjs';
+import { createAnalysis } from '../config/database.mjs';
 
 const router = express.Router();
 
@@ -143,31 +143,32 @@ async function finalizeAnalysis(result, { req, source, sourceText, tool }) {
     }
   }
 
+  const durationMs = req.analysisStartedAt
+    ? Math.max(0, Date.now() - req.analysisStartedAt)
+    : undefined;
+
   const analysis = {
     ...result,
+    metrics: {
+      ...(result.metrics || {}),
+      ...(Number.isFinite(durationMs) ? { durationMs } : {})
+    },
     ai,
     source
   };
   delete analysis.sourceText;
 
-  if (req.user) {
-    const stored = await createAnalysis({
-      ...analysis,
-      userId: req.user._id
-    });
-    const { userId, ...publicAnalysis } = stored;
-    return { ...publicAnalysis, persisted: true };
-  }
-
-  return {
+  const stored = await createAnalysis({
     ...analysis,
-    id: newAnalysisId(),
-    createdAt: new Date().toISOString(),
-    persisted: false
-  };
+    userId: req.user._id
+  });
+  const { userId, ...publicAnalysis } = stored;
+  return { ...publicAnalysis, persisted: true };
 }
 
-router.post('/privacy', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.use((req, res, next) => { req.analysisStartedAt = Date.now(); next(); });
+
+router.post('/privacy', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const input = cleanInput(req.body?.input);
     const { text, source } = await resolveTextSource(input, 'privacy');
@@ -179,7 +180,7 @@ router.post('/privacy', optionalAuth, analysisLimiter, async (req, res, next) =>
   }
 });
 
-router.post('/terms', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/terms', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const input = cleanInput(req.body?.input);
     const { text, source } = await resolveTextSource(input, 'terms');
@@ -191,7 +192,7 @@ router.post('/terms', optionalAuth, analysisLimiter, async (req, res, next) => {
   }
 });
 
-router.post('/platform', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/platform', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const input = cleanInput(req.body?.input);
     const { text, source } = await resolveTextSource(input, 'platform');
@@ -203,7 +204,7 @@ router.post('/platform', optionalAuth, analysisLimiter, async (req, res, next) =
   }
 });
 
-router.post('/website', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/website', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const input = cleanInput(req.body?.input, 2048);
     if (!input) throw badRequest('Enter a website address to analyse.');
@@ -231,7 +232,7 @@ router.post('/website', optionalAuth, analysisLimiter, async (req, res, next) =>
   }
 });
 
-router.post('/text', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/text', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const input = cleanInput(req.body?.text);
     if (!input) throw badRequest('Paste some text to inspect.');
@@ -252,7 +253,7 @@ router.post('/text', optionalAuth, analysisLimiter, async (req, res, next) => {
   }
 });
 
-router.post('/image', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/image', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const fileName = cleanInput(req.body?.fileName, 200) || 'image';
     const mimeType = cleanInput(req.body?.mimeType, 100).toLowerCase();
@@ -281,7 +282,7 @@ router.post('/image', optionalAuth, analysisLimiter, async (req, res, next) => {
   }
 });
 
-router.post('/document', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/document', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const fileName = cleanInput(req.body?.fileName, 200) || 'document';
     const mimeType = cleanInput(req.body?.mimeType, 120).toLowerCase();
@@ -341,7 +342,7 @@ router.post('/document', optionalAuth, analysisLimiter, async (req, res, next) =
   }
 });
 
-router.post('/video', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/video', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const fileName = cleanInput(req.body?.fileName, 200) || 'video';
     const mimeType = cleanInput(req.body?.mimeType, 100).toLowerCase();
@@ -370,7 +371,7 @@ router.post('/video', optionalAuth, analysisLimiter, async (req, res, next) => {
   }
 });
 
-router.post('/refine', optionalAuth, analysisLimiter, async (req, res, next) => {
+router.post('/refine', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     if (!rawText) throw badRequest('Paste the text you want to refine.');
@@ -412,32 +413,38 @@ router.post('/refine', optionalAuth, analysisLimiter, async (req, res, next) => 
       createdAt: new Date().toISOString()
     };
 
-    if (req.user) {
-      const stored = await createAnalysis({
-        userId: req.user._id,
-        type: 'refine',
-        title: 'Writing refinement',
-        score: null,
-        scoreLabel: 'Writing refinement',
-        verdict: `${style} style · ${tone} tone`,
-        confidence: 'n/a',
-        summary: `AI-assisted revision of ${originalWords.toLocaleString()} words in a ${style} style. Review every change before use.`,
-        takeaways: [
-          `Word count: ${originalWords.toLocaleString()} → ${revisedWords.toLocaleString()}`,
-          `Style: ${style}; tone: ${tone}; editing: ${intensity}`,
-          ...result.notes
-        ],
-        signals: [],
-        metrics: { originalWords, revisedWords, style, tone, length, intensity },
-        ai: { provider: result.provider, model: result.model },
-        source: { kind: 'text', preview: rawText.slice(0, 300) },
-        caveat:
-          'AI-assisted editing can change meaning or remove nuance. It does not guarantee any detector outcome and must not be used to misrepresent authorship where disclosure is required.'
-      });
-      refinement.persisted = true;
-      refinement.id = stored.id;
-      refinement.createdAt = stored.createdAt;
-    }
+    const stored = await createAnalysis({
+      userId: req.user._id,
+      type: 'refine',
+      title: 'Writing refinement',
+      score: null,
+      scoreLabel: 'Writing refinement',
+      verdict: `${style} style · ${tone} tone`,
+      confidence: 'n/a',
+      summary: `AI-assisted revision of ${originalWords.toLocaleString()} words in a ${style} style. Review every change before use.`,
+      takeaways: [
+        `Word count: ${originalWords.toLocaleString()} → ${revisedWords.toLocaleString()}`,
+        `Style: ${style}; tone: ${tone}; editing: ${intensity}`,
+        ...result.notes
+      ],
+      signals: [],
+      metrics: {
+        originalWords,
+        revisedWords,
+        style,
+        tone,
+        length,
+        intensity,
+        durationMs: req.analysisStartedAt ? Math.max(0, Date.now() - req.analysisStartedAt) : undefined
+      },
+      ai: { provider: result.provider, model: result.model },
+      source: { kind: 'text', preview: rawText.slice(0, 300) },
+      caveat:
+        'AI-assisted editing can change meaning or remove nuance. It does not guarantee any detector outcome and must not be used to misrepresent authorship where disclosure is required.'
+    });
+    refinement.persisted = true;
+    refinement.id = stored.id;
+    refinement.createdAt = stored.createdAt;
 
     res.json({ refinement });
   } catch (error) {

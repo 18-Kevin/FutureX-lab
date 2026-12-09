@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="Every cookie and local-storage key used by FutureX Lab, why it exists, how long it lasts and how to change optional consent." />
+  <title>Cookies & Storage &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/brand.css?v=1" />
+  <link rel="stylesheet" href="/account.css?v=5" />
+
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#trust">Trust analyzers</a>
+        <a class="nav-link" href="/#ai-detect">Provenance</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#trust">Trust analyzers <span>01</span></a>
+      <a href="/#ai-detect">Provenance <span>02</span></a>
+      <a href="/#refine">Writing refinement <span>03</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/about">About <span>05</span></a>
+      <a href="/contact">Support <span>06</span></a>
+    </div>
+  </div>
+  <main id="main">
+
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Trust / Storage</p>
+        <h1>Cookies and storage, <em>listed plainly.</em></h1>
+        <p class="lede">FutureX Lab uses a small amount of storage to keep you signed in, protect forms and remember your choices. Optional analytics run only after you accept them.</p>
+        <div class="legal-meta"><span>Effective 9 December 2026</span><span>FutureX Lab</span><span>Plain-language notice</span></div>
+      </div>
+    </section>
+    <section class="section legal-section">
+      <div class="container legal-layout">
+        <nav class="legal-nav" aria-label="On this page">
+          <h2>On this page</h2>
+          <a href="#categories">Three categories</a>
+          <a href="#essential">Essential storage</a>
+          <a href="#optional">Optional storage</a>
+          <a href="#extension">Extension storage</a>
+          <a href="#thirdparty">Third-party requests</a>
+          <a href="#controls">Your controls</a>
+        </nav>
+        <article class="legal-doc">
+
+
+    <h2 id="categories">1. Three categories</h2>
+    <p>Essential storage is required for authentication and security and cannot be switched off while you use the service. Optional analytics and interface preferences are off until you choose them. Marketing email is separate from browser storage and is controlled in the consent panel and account preferences.</p>
+    <div class="legal-table-wrap">
+      <table class="legal-table">
+        <thead><tr><th>Name</th><th>Type</th><th>Purpose</th><th>Lifetime</th><th>Category</th></tr></thead>
+        <tbody>
+          <tr><td><code>token</code></td><td>httpOnly cookie</td><td>Signed-in session; invalidated when you sign out all devices or change your password.</td><td>7 days</td><td>Essential</td></tr>
+          <tr><td><code>fx_csrf</code></td><td>cookie</td><td>Double-submit token that protects state-changing requests from cross-site forgery.</td><td>180 days</td><td>Essential</td></tr>
+          <tr><td><code>fx_analytics</code></td><td>cookie</td><td>Records whether optional analytics consent is currently granted, so the server can reject events without consent.</td><td>180 days</td><td>Essential marker</td></tr>
+          <tr><td><code>fx_consent_v1</code></td><td>localStorage</td><td>Your cookie and storage choices, including the consent version.</td><td>Until cleared</td><td>Essential</td></tr>
+          <tr><td><code>fx_cursor_v1</code></td><td>localStorage</td><td>Whether you enabled the optional custom pointer effect.</td><td>Until cleared</td><td>Preference</td></tr>
+          <tr><td>Extension settings</td><td>chrome.storage</td><td>Extension token, per-site controls, prompt dismissal and notification preference. Never browsing history.</td><td>Until removed or token revoked</td><td>Extension</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="essential">2. Essential storage</h2>
+    <p>The session cookie is httpOnly, SameSite=Lax and Secure in production. The CSRF cookie is readable by our own script so it can echo the token in a request header; it contains no personal data. We also store your consent choice locally so the banner does not reappear on every page.</p>
+    <p>Server-side security includes rate-limit counters held in memory and short-lived verification and reset tokens. These are not advertising cookies.</p>
+
+    <h2 id="optional">3. Optional storage and analytics</h2>
+    <p>If you accept analytics, the site sends first-party events such as page views and feature use to <code>/api/events</code>. Events include the page path (without query strings), a coarse country code from hosting headers, a device type and limited metadata. They do not include raw IP addresses, precise location, advertising identifiers, cross-site identifiers, analysis text or file contents. Events are retained for 90 days.</p>
+    <p>The preference and cursor choices change only the interface. They are not used for advertising or profiling.</p>
+
+    <h2 id="extension">4. Extension storage</h2>
+    <p>The browser extension stores its access token and per-site settings in the extension's own storage. It requests access to a site only when you choose to check that site, and it does not keep a list of the pages you visit. Selected text is sent for analysis only after you confirm. Revoking a token on the website stops the extension from authenticating.</p>
+
+    <h2 id="thirdparty">5. Third-party requests</h2>
+    <p>Pages load fonts from Google Fonts, which means your browser contacts Google's font service and your IP address is visible to Google. The site does not embed third-party advertising, social pixels or cross-site analytics. When AI is used, the server contacts Groq or the configured Ollama endpoint; those requests come from the server, not from a tracking script in your browser.</p>
+
+    <h2 id="controls">6. Your controls</h2>
+    <ul>
+      <li>Use <button class="link-button" type="button" data-cookie-settings>Cookie settings</button> in the footer or the consent panel to change optional categories.</li>
+      <li>Rejecting optional storage does not block the analyzers or your account.</li>
+      <li>Clear site data in your browser to remove local choices. You will be asked again on the next visit.</li>
+      <li>Manage the extension token and per-site access from the <a href="/extension">extension page</a>.</li>
+      <li>Questions: <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</li>
+    </ul>
+
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#trust">Trust analyzers</a>
+        <a href="/#ai-detect">Provenance</a>
+        <a href="/#refine">Writing refinement</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/api/health">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=2"></script>
+
+</body>
+</html>

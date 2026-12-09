@@ -1,0 +1,443 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const BACKEND = path.resolve(import.meta.dirname, '..');
+const PORT = 4600 + Math.floor(Math.random() * 200);
+const BASE = `http://127.0.0.1:${PORT}`;
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'futurex-test-'));
+const DB_PATH = path.join(TMP, 'database.json');
+
+let server = null;
+
+class Jar {
+  constructor() {
+    this.cookies = new Map();
+  }
+
+  absorb(response) {
+    const lines = response.headers.getSetCookie?.() || [];
+    for (const line of lines) {
+      const pair = line.split(';')[0];
+      const index = pair.indexOf('=');
+      if (index === -1) continue;
+      const name = pair.slice(0, index);
+      const value = pair.slice(index + 1);
+      if (!value) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+  }
+
+  get(name) {
+    return this.cookies.get(name) || '';
+  }
+
+  header() {
+    return [...this.cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+  }
+}
+
+async function request(jar, route, options = {}) {
+  const { method = 'GET', body, csrf = true, bearer = null, headers = {} } = options;
+  const response = await fetch(`${BASE}${route}`, {
+    method,
+    headers: {
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+      ...(csrf && jar && !['GET', 'HEAD', 'OPTIONS'].includes(method)
+        ? { 'X-CSRF-Token': jar.get('fx_csrf') }
+        : {}),
+      ...(jar ? { Cookie: jar.header() } : {}),
+      ...headers
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined
+  });
+  jar?.absorb(response);
+  return response;
+}
+
+async function json(response) {
+  return response.json().catch(() => ({}));
+}
+
+async function bootstrap(jar) {
+  const response = await request(jar, '/api/csrf');
+  assert.equal(response.status, 200);
+  const data = await json(response);
+  assert.ok(data.csrfToken);
+  assert.ok(jar.get('fx_csrf'));
+  return data.csrfToken;
+}
+
+function waitForServer() {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const timer = setInterval(async () => {
+      if (Date.now() - started > 20_000) {
+        clearInterval(timer);
+        reject(new Error('Server did not become healthy in time.'));
+        return;
+      }
+      try {
+        const response = await fetch(`${BASE}/api/health`);
+        if (response.ok) {
+          clearInterval(timer);
+          resolve();
+        }
+      } catch {
+        // Keep waiting.
+      }
+    }, 200);
+  });
+}
+
+before(async () => {
+  server = spawn(process.execPath, ['server.mjs'], {
+    cwd: BACKEND,
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(PORT),
+      FRONTEND_URL: BASE,
+      JWT_SECRET: 'futurex-integration-test-secret-do-not-use-in-production',
+      DATABASE_PATH: DB_PATH,
+      DB_DRIVER: 'json',
+      AI_PROVIDER: 'off',
+      EMAIL_SERVICE: '',
+      EMAIL_USER: '',
+      EMAIL_PASSWORD: '',
+      EMAIL_FROM: '',
+      SMTP_HOST: '',
+      ADMIN_EMAILS: 'admin@test.local',
+      RATE_LIMIT_MAX_REQUESTS: '10000',
+      RETENTION_INTERVAL_HOURS: '24'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  server.stderr.on('data', (chunk) => {
+    const text = chunk.toString();
+    if (!/ExperimentalWarning/.test(text)) process.stderr.write(`[server] ${text}`);
+  });
+
+  await waitForServer();
+});
+
+after(async () => {
+  if (server && !server.killed) {
+    server.kill();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  try {
+    fs.rmSync(TMP, { recursive: true, force: true });
+  } catch {
+    // Windows may briefly lock the JSON file; the temp directory is safe to leave.
+  }
+});
+
+const PASSWORD = 'TestPassword1';
+
+test('health and CSRF bootstrap are public', async () => {
+  const health = await fetch(`${BASE}/api/health`);
+  assert.equal(health.status, 200);
+  const body = await health.json();
+  assert.equal(body.status, 'ok');
+  assert.ok(['json', 'postgres'].includes(body.storage));
+});
+
+test('state-changing requests are rejected without CSRF', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+  const response = await request(jar, '/api/auth/register', {
+    method: 'POST',
+    csrf: false,
+    body: {
+      name: 'No CSRF',
+      email: 'nocsrf@test.local',
+      password: PASSWORD,
+      acceptTerms: true
+    }
+  });
+  assert.equal(response.status, 403);
+});
+
+test('registration, email verification and authenticated analyzers', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+
+  const register = await request(jar, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      name: 'Ada Test',
+      email: 'ada@test.local',
+      password: PASSWORD,
+      acceptTerms: true
+    }
+  });
+  const registered = await json(register);
+  assert.equal(register.status, 201, JSON.stringify(registered));
+  assert.equal(registered.user.email, 'ada@test.local');
+  assert.equal(registered.user.isVerified, false);
+  assert.ok(registered.verification.devVerificationUrl, 'development verification link is returned');
+  assert.ok(jar.get('token'), 'auth cookie was set');
+
+  const verificationToken = new URL(registered.verification.devVerificationUrl).searchParams.get(
+    'token'
+  );
+  const verify = await request(jar, '/api/auth/verify-email', {
+    method: 'POST',
+    body: { token: verificationToken }
+  });
+  assert.equal(verify.status, 200, JSON.stringify(await json(verify)));
+
+  const me = await request(jar, '/api/auth/me');
+  const meBody = await json(me);
+  assert.equal(meBody.user.isVerified, true);
+  assert.equal(meBody.user.role, 'user');
+
+  const anonymous = new Jar();
+  await bootstrap(anonymous);
+  const denied = await request(anonymous, '/api/analyze/privacy', {
+    method: 'POST',
+    body: { input: 'We collect data. '.repeat(40) }
+  });
+  assert.equal(denied.status, 401, 'analyzers require authentication');
+
+  const policy = `
+    We collect your name, email address, account activity and device information to provide the service.
+    We process this data to perform our contract with you and for security. We do not sell your personal data.
+    We share data with service providers under contractual safeguards. Cookies are used for authentication.
+    You may request access, correction, export or deletion of your personal data. We retain data while your account is active.
+    You can withdraw consent at any time. Contact privacy@example.com. Children under 16 may not create an account.
+    We notify users of a data breach where required. Security includes encryption, hashed passwords and audit logs.
+  `.repeat(6);
+
+  const analysisResponse = await request(jar, '/api/analyze/privacy', {
+    method: 'POST',
+    body: { input: policy }
+  });
+  const analysisBody = await json(analysisResponse);
+  assert.equal(analysisResponse.status, 200, JSON.stringify(analysisBody));
+  assert.equal(analysisBody.analysis.type, 'privacy');
+  assert.ok(analysisBody.analysis.id);
+  assert.equal(analysisBody.analysis.persisted, true);
+  assert.ok(analysisBody.analysis.signals.length > 0);
+  assert.ok(['low', 'medium', 'high'].includes(analysisBody.analysis.confidence));
+
+  const history = await json(await request(jar, '/api/history'));
+  assert.ok(history.items.some((item) => item.id === analysisBody.analysis.id));
+
+  const exportResponse = await request(jar, '/api/profile/export');
+  assert.equal(exportResponse.status, 200);
+  const exported = await json(exportResponse);
+  assert.equal(exported.account.email, 'ada@test.local');
+  assert.ok(exported.analyses.some((item) => item.id === analysisBody.analysis.id));
+  assert.ok(!JSON.stringify(exported).includes('passwordHash'), 'export never contains password hashes');
+});
+
+test('consent, telemetry gating, feedback and contact work', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+  await request(jar, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ada@test.local', password: PASSWORD }
+  });
+
+  const consent = await request(jar, '/api/consent', {
+    method: 'POST',
+    body: { analytics: true, preferences: true, marketing: false, version: 1 }
+  });
+  assert.equal(consent.status, 200);
+  assert.equal((await json(consent)).consent.analytics, true);
+
+  const event = await request(jar, '/api/events', {
+    method: 'POST',
+    body: { event: 'page_view', path: '/dashboard', meta: { source: 'test' } }
+  });
+  assert.equal(event.status, 204);
+
+  const feedback = await request(jar, '/api/feedback', {
+    method: 'POST',
+    body: { topic: 'accuracy', message: 'The evidence section was useful.', rating: 5, page: '/dashboard' }
+  });
+  assert.equal(feedback.status, 201, JSON.stringify(await json(feedback)));
+
+  const contactJar = new Jar();
+  await bootstrap(contactJar);
+  const contact = await request(contactJar, '/api/contact', {
+    method: 'POST',
+    body: {
+      name: 'Support Tester',
+      email: 'support@test.local',
+      topic: 'accessibility',
+      message: 'The contrast on the history table could be stronger in bright light.',
+      privacyAcknowledged: true,
+      page: '/contact'
+    }
+  });
+  assert.equal(contact.status, 201, JSON.stringify(await json(contact)));
+});
+
+test('extension tokens authenticate Bearer requests and can be revoked', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+  await request(jar, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ada@test.local', password: PASSWORD }
+  });
+
+  const created = await request(jar, '/api/extension/tokens', {
+    method: 'POST',
+    body: { label: 'Integration test browser' }
+  });
+  const createdBody = await json(created);
+  assert.equal(created.status, 201, JSON.stringify(createdBody));
+  assert.match(createdBody.token, /^fx_ext_/);
+
+  const list = await json(await request(jar, '/api/extension/tokens'));
+  assert.ok(list.tokens.some((token) => token.id === createdBody.record.id));
+  assert.ok(!JSON.stringify(list).includes('tokenHash'), 'token hashes are not returned');
+
+  const bearerAnalysis = await request(null, '/api/analyze/text', {
+    method: 'POST',
+    csrf: false,
+    bearer: createdBody.token,
+    body: {
+      text:
+        'In today’s fast-paced world, it is important to note that leveraging a robust framework ' +
+        'can unlock unprecedented opportunities. Moreover, this comprehensive approach fosters ' +
+        'seamless collaboration and empowers teams to navigate complex challenges. '.repeat(3)
+    }
+  });
+  assert.equal(bearerAnalysis.status, 200, JSON.stringify(await json(bearerAnalysis)));
+
+  const revoked = await request(jar, `/api/extension/tokens/${createdBody.record.id}`, {
+    method: 'DELETE'
+  });
+  assert.equal(revoked.status, 200);
+
+  const afterRevoke = await request(null, '/api/analyze/text', {
+    method: 'POST',
+    csrf: false,
+    bearer: createdBody.token,
+    body: { text: 'Short text after revocation. '.repeat(10) }
+  });
+  assert.equal(afterRevoke.status, 401);
+});
+
+test('admin routes are restricted and expose aggregates only', async () => {
+  const userJar = new Jar();
+  await bootstrap(userJar);
+  await request(userJar, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ada@test.local', password: PASSWORD }
+  });
+  const denied = await request(userJar, '/api/admin/overview');
+  assert.equal(denied.status, 403);
+
+  const adminJar = new Jar();
+  await bootstrap(adminJar);
+  const registered = await request(adminJar, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      name: 'Admin Test',
+      email: 'admin@test.local',
+      password: PASSWORD,
+      acceptTerms: true
+    }
+  });
+  assert.equal(registered.status, 201, JSON.stringify(await json(registered)));
+
+  const overview = await request(adminJar, '/api/admin/overview');
+  const overviewBody = await json(overview);
+  assert.equal(overview.status, 200, JSON.stringify(overviewBody));
+  assert.ok(overviewBody.users.total >= 2);
+  assert.ok(overviewBody.analyses.total >= 2);
+  assert.ok(Array.isArray(overviewBody.audit));
+  assert.ok(!JSON.stringify(overviewBody).includes('passwordHash'));
+
+  const users = await json(await request(adminJar, '/api/admin/users?limit=10&offset=0'));
+  assert.ok(Array.isArray(users.items));
+  assert.ok(users.items.every((user) => !('passwordHash' in user)));
+
+  const audit = await json(await request(adminJar, '/api/admin/audit'));
+  assert.ok(Array.isArray(audit.items));
+  assert.ok(audit.items.length >= 1, 'admin reads are audited');
+});
+
+test('suspicious logins are recorded even when email delivery is off', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+  const registered = await request(jar, '/api/auth/register', {
+    method: 'POST',
+    body: {
+      name: 'Security Tester',
+      email: 'security@test.local',
+      password: PASSWORD,
+      acceptTerms: true
+    }
+  });
+  const registeredBody = await json(registered);
+  assert.equal(registered.status, 201, JSON.stringify(registeredBody));
+
+  const login = await request(jar, '/api/auth/login', {
+    method: 'POST',
+    headers: {
+      'User-Agent':
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Firefox/140.0 Safari/537.36',
+      'CF-IPCountry': 'FR',
+      'CF-IPCity': 'Paris'
+    },
+    body: { email: 'security@test.local', password: PASSWORD }
+  });
+  const loginBody = await json(login);
+  assert.equal(login.status, 200, JSON.stringify(loginBody));
+  assert.equal(loginBody.security.suspicious, true);
+
+  let events = [];
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const database = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+    events = (database.security_events || []).filter(
+      (event) => event.userId === registeredBody.user.id
+    );
+    if (events.length) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(events.length >= 1, 'suspicious sign-in is written to security events');
+  assert.equal(events[0].type, 'suspicious-login');
+  assert.ok(events[0].ipHash);
+});
+
+test('account deletion removes live records and invalidates the session', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+  await request(jar, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ada@test.local', password: PASSWORD }
+  });
+
+  const wrong = await request(jar, '/api/profile', {
+    method: 'DELETE',
+    body: { password: 'WrongPassword1' }
+  });
+  assert.equal(wrong.status, 401);
+
+  const deleted = await request(jar, '/api/profile', {
+    method: 'DELETE',
+    body: { password: PASSWORD }
+  });
+  assert.equal(deleted.status, 200, JSON.stringify(await json(deleted)));
+
+  const me = await json(await request(jar, '/api/auth/me'));
+  assert.equal(me.user, null);
+
+  const login = await request(jar, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ada@test.local', password: PASSWORD }
+  });
+  assert.equal(login.status, 401);
+});
+

@@ -1,85 +1,230 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#080d10" />
-  <meta name="description" content="FutureX Lab privacy policy: what the service stores, which providers receive data, and how to export or delete your account." />
-  <title>Privacy Policy — FutureX Lab</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="What FutureX Lab collects, how AI providers receive excerpts, how long analyses and events are retained, and how to export or delete your account." />
+  <title>Privacy Policy &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/account.css?v=3" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/brand.css?v=1" />
+  <link rel="stylesheet" href="/account.css?v=5" />
+
 </head>
-<body>
-  <nav class="acc-nav" aria-label="Main navigation">
-    <a class="acc-brand" href="/"><span class="acc-mark" aria-hidden="true"><i></i></span><span>Future<em>X</em> Lab</span></a>
-    <div class="acc-links">
-      <a class="acc-link" href="/#trust">Tools</a>
-      <a class="acc-link" href="/#ai-detect">Detection</a>
-      <a class="acc-link" href="/privacy">Privacy</a>
-      <a class="acc-link" href="/terms">Terms</a>
-      <a class="acc-link" href="/dashboard">Dashboard</a>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#trust">Trust analyzers</a>
+        <a class="nav-link" href="/#ai-detect">Provenance</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
     </div>
-  </nav>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#trust">Trust analyzers <span>01</span></a>
+      <a href="/#ai-detect">Provenance <span>02</span></a>
+      <a href="/#refine">Writing refinement <span>03</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/about">About <span>05</span></a>
+      <a href="/contact">Support <span>06</span></a>
+    </div>
+  </div>
+  <main id="main">
 
-  <main class="wrap legal-wrap">
-    <a class="legal-back" href="/">← Back to FutureX Lab</a>
-    <p class="eyebrow">Legal / Privacy</p>
-    <h1>Privacy policy<br /><em>for this deployment.</em></h1>
-    <p class="lede">This policy describes how the FutureX Lab software in this repository handles account, analysis and chat data. It reflects the code as shipped; the operator of a public deployment must confirm hosting, provider and jurisdiction details before launch.</p>
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Trust / Privacy</p>
+        <h1>Privacy, <em>without the fog.</em></h1>
+        <p class="lede">What FutureX Lab collects when you use the analyzers, the extension or an account; where it goes; how long it stays; and how to get it back or delete it.</p>
+        <div class="legal-meta"><span>Effective 9 December 2026</span><span>FutureX Lab</span><span>Plain-language notice</span></div>
+      </div>
+    </section>
+    <section class="section legal-section">
+      <div class="container legal-layout">
+        <nav class="legal-nav" aria-label="On this page">
+          <h2>On this page</h2>
+          <a href="#scope">Scope and operator</a>
+          <a href="#data">What we collect</a>
+          <a href="#ai">AI processing</a>
+          <a href="#cookies">Cookies and local storage</a>
+          <a href="#why">Why we process it</a>
+          <a href="#sharing">Sharing and providers</a>
+          <a href="#retention">Retention</a>
+          <a href="#security">Security</a>
+          <a href="#rights">Your choices and rights</a>
+          <a href="#children">Age and children</a>
+          <a href="#changes">Changes and contact</a>
+        </nav>
+        <article class="legal-doc">
+          <p class="legal-note"><strong>Review status.</strong> This page describes the shipped software in plain language. It is not legal advice. The operator of a public deployment must have it reviewed by a qualified lawyer for the hosting region, consumer-law obligations and provider contracts before relying on it.</p>
 
-    <article class="legal-doc" style="margin-top: 28px;">
-      <p class="legal-meta">Last updated: 6 December 2026</p>
-      <p class="legal-note"><strong>Operator note.</strong> This is a technical privacy policy, not a substitute for legal advice. Before a commercial launch, have counsel review it for your hosting region, AI provider terms and any consumer-privacy obligations that apply to you.</p>
+    <h2 id="scope">1. Scope and operator</h2>
+    <p>This notice applies to the FutureX Lab website, analyzers, writing tools, account area and browser extension. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</p>
+    <p>This repository can be self-hosted. If you use a deployment run by someone else, that operator is responsible for the deployment and may add its own notices. A public operator must replace the contact and jurisdiction details on this page with its own.</p>
 
-      <h2>1. What FutureX Lab does</h2>
-      <p>FutureX Lab provides deterministic analyzers for privacy policies, terms and conditions, app/platform practices and website credibility; stylometric and metadata-based provenance checks for text, documents, images and video; an AI-assisted writing editor; an AI assistant; and an account area that stores analysis history and profile details.</p>
+    <h2 id="data">2. What we collect</h2>
+    <h3>Account information</h3>
+    <ul>
+      <li>Your name, email address, a bcrypt password hash, account role and status, email-verification state and timestamps.</li>
+      <li>Optional profile fields you choose to add: role, company or school, location, website, timezone, avatar colour and a short bio.</li>
+      <li>Preferences: account email, sign-in alerts and product updates.</li>
+    </ul>
+    <h3>Security information</h3>
+    <ul>
+      <li>Sign-in time, a keyed hash of the IP address (not the raw address in the database), coarse location derived from hosting headers where available, and a browser and operating-system label from the user-agent.</li>
+      <li>Security events such as suspicious sign-ins, password changes and extension token creation. These are used for account protection and are not sold or used for advertising.</li>
+    </ul>
+    <h3>Analyses and history</h3>
+    <ul>
+      <li>For each signed-in analysis: the tool used, title, score, verdict, confidence, summary, takeaways, signals, metrics, AI provider and model, timestamps, and source metadata.</li>
+      <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted policy, terms, platform or text-provenance content, the analysed URL and page title, or file name and size. Uploaded image, video and document bytes are processed in memory and are not stored.</li>
+      <li>Writing refinement results are stored as a summary, notes, word counts and a 300-character source preview. The full original and revised text are returned to your browser and are not saved as a full document in analysis history.</li>
+    </ul>
+    <h3>Usage and consent</h3>
+    <ul>
+      <li>If you accept optional analytics: first-party event names, page paths without query strings, coarse country code, device type and a small set of numeric or boolean metadata. No advertising identifiers, cross-site tracking, precise location or raw analysis content.</li>
+      <li>Your cookie and storage choices, including a server-side consent record when you are signed in.</li>
+    </ul>
+    <h3>Support and feedback</h3>
+    <ul>
+      <li>Your name, email address, topic, message, the page you came from and any rating you give. Contact-form messages are also delivered by email to the support inbox.</li>
+    </ul>
+    <h3>Extension data</h3>
+    <ul>
+      <li>Extension access tokens are stored only as SHA-256 hashes with a label, creation time, last-use time and revocation time.</li>
+      <li>Site-specific settings and your token are stored in the extension's own browser storage. Page text or selected text leaves your browser only after you explicitly confirm an analysis. The extension does not collect your browsing history.</li>
+    </ul>
 
-      <h2>2. Information we collect</h2>
-      <ul>
-        <li><strong>Account details:</strong> your name, email address and a salted bcrypt password hash. Passwords are never stored in plain text.</li>
-        <li><strong>Optional profile details:</strong> role, company, location, website, timezone, avatar colour and a short bio that you choose to add.</li>
-        <li><strong>Analysis records:</strong> the tool used, score, verdict, summary, signals, metrics, a short source preview (up to 300 characters), a short text preview (up to 400 characters) and timestamps. Full pasted text and uploaded files are not stored as files.</li>
-        <li><strong>Activity and account statistics:</strong> sign-in, analysis, profile, security and refinement events, plus counts and last-seen timestamps.</li>
-        <li><strong>Authentication tokens:</strong> a signed session token in an <code>httpOnly</code> cookie, and random single-use email-verification and password-reset tokens stored on the server with expiry times.</li>
-        <li><strong>Technical data:</strong> IP address and request metadata used for rate limiting, security and error diagnosis. Application logs do not intentionally record passwords, session tokens or the full contents of analyses.</li>
-      </ul>
+    <h2 id="ai">3. AI processing</h2>
+    <p>The deterministic analyzers produce the score and signals. AI is used only to explain those findings, answer questions in the Lab Guide and refine writing. When AI is enabled, excerpts of the submitted text (up to about 2,600 characters), the deterministic findings and, for chat, your recent messages are sent to the configured provider.</p>
+    <ul>
+      <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>
+      <li><strong>Ollama</strong> is an optional self-hosted or operator-hosted model. In that mode, prompts are sent to the endpoint configured by the operator.</li>
+      <li>If no provider is configured or the provider fails, the analyzers still return their deterministic result without an AI explanation.</li>
+    </ul>
+    <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or chat. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
 
-      <h2>3. What we do not store</h2>
-      <p>Uploaded images, videos and documents are processed in memory for the requested check. FutureX Lab does not write those files to disk and does not keep a copy after the response is produced. Chat messages are processed to generate a reply; they are not saved as account history. Analysis records contain only the short previews and computed signals described above.</p>
+    <h2 id="cookies">4. Cookies and local storage</h2>
+    <p>Essential storage is always on because the service cannot authenticate you or protect forms without it. Optional analytics and interface preferences run only after you choose them. The full list is on the <a href="/cookies">Cookies &amp; storage</a> page.</p>
 
-      <h2>4. AI providers and other processors</h2>
-      <ul>
-        <li><strong>Language model:</strong> when <code>GROQ_API_KEY</code> is configured, the server sends the text needed for chat, AI explanations or writing refinement to Groq. When <code>AI_PROVIDER=ollama</code> is used, that processing stays on the configured local Ollama endpoint. If no provider is configured, AI features return an unavailable message and nothing is sent.</li>
-        <li><strong>Email delivery:</strong> if SMTP is configured, your email address and the verification or reset message are handed to that mail provider. Without SMTP, accounts still work and development verification links appear outside production.</li>
-        <li><strong>URL analysis:</strong> when you submit a public URL, the server fetches that page and may query a public RDAP service for domain registration data. The target site and RDAP service see the request.</li>
-        <li><strong>Hosting and fonts:</strong> the hosting provider sees normal request data. The page loads fonts from Google Fonts, so Google receives your IP address and browser details.</li>
-      </ul>
+    <h2 id="why">5. Why we process it</h2>
+    <ul>
+      <li><strong>To provide the service you ask for:</strong> run analyses, save history, refine writing and operate your account.</li>
+      <li><strong>To keep the service safe:</strong> authenticate sessions, prevent abuse, rate-limit requests, detect suspicious sign-ins and maintain audit records.</li>
+      <li><strong>With your consent:</strong> optional analytics, interface preferences and product updates. You can withdraw consent at any time.</li>
+      <li><strong>To communicate:</strong> send verification, password, security and deletion notices, and reply to support messages.</li>
+      <li><strong>To improve the product:</strong> use aggregated, consent-gated usage counts and feedback to understand what needs work.</li>
+    </ul>
+    <p>Where a legal basis is needed, the operator relies on performance of the service contract, legitimate interests in security and reliability, and consent for optional analytics and marketing. The operator must confirm that these bases fit its jurisdiction.</p>
 
-      <h2>5. Cookies and local storage</h2>
-      <p>FutureX Lab sets one essential cookie, <code>token</code>, which keeps you signed in for up to seven days. It is <code>httpOnly</code>, uses <code>SameSite=Lax</code>, and is marked <code>Secure</code> in production. The site does not use advertising cookies, cross-site trackers or analytics scripts in the shipped code. Signing out clears the cookie.</p>
+    <h2 id="sharing">6. Sharing and providers</h2>
+    <p>We do not sell personal data and we do not run third-party advertising or cross-site tracking. Data is shared only with providers needed to operate the service:</p>
+    <ul>
+      <li><strong>Hosting and database infrastructure</strong> selected by the operator. A PostgreSQL database may store the same records described here.</li>
+      <li><strong>Groq</strong> for AI explanations, chat and writing refinement when Groq is configured.</li>
+      <li><strong>Gmail / Google SMTP</strong> for transactional email delivery from the project support address.</li>
+      <li><strong>Google Fonts</strong> to load typography. Your browser contacts Google and your IP address is visible to that provider; fonts are not used for tracking by FutureX Lab.</li>
+      <li><strong>Authorities</strong> only where a valid legal request requires disclosure, or to protect the service and its users from abuse.</li>
+    </ul>
+    <p>Administrators can see account, usage and feedback records needed to operate the service. They cannot see passwords, plaintext extension tokens, raw uploaded files or the full text of analyses through the admin dashboard.</p>
 
-      <h2>6. Retention and deletion</h2>
-      <ul>
-        <li>Account and profile data are kept until you delete your account.</li>
-        <li>Each account keeps at most 500 analysis records and 200 activity entries; older entries are pruned automatically.</li>
-        <li>Email-verification tokens expire after 24 hours; password-reset tokens expire after one hour. Used tokens are deleted.</li>
-        <li>Deleting your account removes the account record, analyses, activity, verification tokens and reset tokens.</li>
-      </ul>
+    <h2 id="retention">7. Retention</h2>
+    <ul>
+      <li><strong>Analyses:</strong> up to 500 per account; older entries are pruned automatically. Analyses older than the configured retention period (365 days by default, minimum 30) are removed by a scheduled retention pass.</li>
+      <li><strong>Activity:</strong> the most recent 200 events per account.</li>
+      <li><strong>Analytics events:</strong> 90 days.</li>
+      <li><strong>Security and notification records:</strong> up to 180 days. Verification tokens expire after 24 hours; password reset tokens after one hour.</li>
+      <li><strong>Feedback and contact messages:</strong> retained while needed to handle the request and improve the product, then removed by operator policy.</li>
+      <li><strong>Deleted accounts:</strong> profile, analyses, activity, consent, events and extension tokens are removed from the live database immediately. Encrypted backups and infrastructure logs may persist for a limited period under the operator's backup schedule.</li>
+    </ul>
 
-      <h2>7. Your choices and rights</h2>
-      <p>From the dashboard you can update your profile, change your password, export your account data as JSON, clear your analysis history, and delete your account. Depending on where you live, you may also have rights to access, correct, restrict or object to processing, and to complain to a data-protection authority. Use the dashboard or contact the operator of this deployment to exercise them.</p>
+    <h2 id="security">8. Security</h2>
+    <p>Passwords are hashed with bcrypt. Sessions use httpOnly cookies and token-version invalidation; extension tokens are hashed at rest and can be revoked individually. Forms use CSRF protection, state-changing requests are rate-limited, uploads are size-limited and website analysis blocks private-network destinations. Security email includes the time, approximate location and device label of the event so you can recognise it.</p>
+    <p>No system is perfectly secure. If you believe your account was accessed without permission, reset your password, sign out all devices and contact <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</p>
 
-      <h2>8. Security</h2>
-      <p>The service uses bcrypt password hashing, signed session tokens with a server-side token version that can invalidate old sessions, HTTP-only cookies, rate limits, upload size limits, SSRF-safe URL fetching, a restrictive Content Security Policy and input validation. No system is perfectly secure; report suspected issues to the operator rather than testing against other users.</p>
+    <h2 id="rights">9. Your choices and rights</h2>
+    <ul>
+      <li><strong>Access and export:</strong> download a JSON copy of your account, analyses, activity and consent record from the <a href="/dashboard">dashboard</a>.</li>
+      <li><strong>Correction:</strong> edit your name and profile details in the dashboard.</li>
+      <li><strong>Deletion:</strong> delete individual analyses or your whole account. Account deletion requires your password and sends a final confirmation email.</li>
+      <li><strong>Consent:</strong> change cookie and storage choices from the footer at any time. Withdrawing analytics consent stops new optional events.</li>
+      <li><strong>Security email:</strong> sign-in alerts can be switched off. Critical transactional notices about password changes or account deletion are sent regardless, because they protect the account.</li>
+      <li><strong>Complaint:</strong> contact the operator first. Depending on your jurisdiction you may also complain to your local data-protection authority.</li>
+    </ul>
 
-      <h2>9. Children</h2>
-      <p>FutureX Lab is not directed to children and is not intended for use by anyone below the minimum age for digital consent in their jurisdiction. The operator must set and enforce a minimum age before public launch.</p>
+    <h2 id="children">10. Age and children</h2>
+    <p>FutureX Lab is intended for people aged 16 and over. Do not create an account or submit personal data if you are younger. The operator must confirm the minimum age and parental-consent rules that apply in its jurisdiction.</p>
 
-      <h2>10. Changes and contact</h2>
-      <p>Material changes will update the date above and, where appropriate, be announced in the service. For privacy requests, use the account dashboard or the contact channel published by the operator of this deployment. The repository does not contain a verified postal address or dedicated privacy mailbox.</p>
-    </article>
+    <h2 id="changes">11. Changes and contact</h2>
+    <p>Material changes will be reflected in the effective date and, where appropriate, announced by email or in the product. Questions, requests and security reports: <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>. Please do not send passwords, API keys or private documents by email.</p>
+
+        </article>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#trust">Trust analyzers</a>
+        <a href="/#ai-detect">Provenance</a>
+        <a href="/#refine">Writing refinement</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/api/health">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=2"></script>
+
 </body>
 </html>

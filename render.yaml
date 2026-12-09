@@ -12,6 +12,20 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true
+      - key: DB_DRIVER
+        value: json
+      # For PostgreSQL, set DB_DRIVER=postgres and DATABASE_URL, then run the
+      # migration script once. Keep DATABASE_PATH only for the JSON driver.
+      - key: DATABASE_PATH
+        value: /var/data/futurex/database.json
+      - key: DATABASE_URL
+        sync: false
+      - key: PGSSL
+        value: "true"
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: CONTACT_EMAIL
+        value: futurexlab1@gmail.com
       - key: AI_PROVIDER
         value: auto
       - key: GROQ_MODEL
@@ -21,15 +35,17 @@ services:
       - key: EMAIL_SERVICE
         value: gmail
       - key: EMAIL_USER
-        sync: false
+        value: futurexlab1@gmail.com
       - key: EMAIL_PASSWORD
         sync: false
       - key: EMAIL_FROM
-        sync: false
+        value: FutureX Lab <futurexlab1@gmail.com>
       - key: FRONTEND_URL
         sync: false
-      - key: DATABASE_PATH
-        value: /var/data/futurex/database.json
+      - key: ANALYSIS_RETENTION_DAYS
+        value: "365"
+      - key: RETENTION_INTERVAL_HOURS
+        value: "6"
       - key: RATE_LIMIT_WINDOW_MS
         value: "900000"
       - key: RATE_LIMIT_MAX_REQUESTS

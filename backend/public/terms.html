@@ -1,85 +1,179 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#080d10" />
-  <meta name="description" content="FutureX Lab terms and conditions: acceptable use, AI limitations, accounts, content and liability." />
-  <title>Terms &amp; Conditions — FutureX Lab</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="The terms for using FutureX Lab: accounts, acceptable use, content, automated results, liability and termination." />
+  <title>Terms & Conditions &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/account.css?v=3" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/brand.css?v=1" />
+  <link rel="stylesheet" href="/account.css?v=5" />
+
 </head>
-<body>
-  <nav class="acc-nav" aria-label="Main navigation">
-    <a class="acc-brand" href="/"><span class="acc-mark" aria-hidden="true"><i></i></span><span>Future<em>X</em> Lab</span></a>
-    <div class="acc-links">
-      <a class="acc-link" href="/#trust">Tools</a>
-      <a class="acc-link" href="/#ai-detect">Detection</a>
-      <a class="acc-link" href="/privacy">Privacy</a>
-      <a class="acc-link" href="/terms">Terms</a>
-      <a class="acc-link" href="/dashboard">Dashboard</a>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#trust">Trust analyzers</a>
+        <a class="nav-link" href="/#ai-detect">Provenance</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
     </div>
-  </nav>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#trust">Trust analyzers <span>01</span></a>
+      <a href="/#ai-detect">Provenance <span>02</span></a>
+      <a href="/#refine">Writing refinement <span>03</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/about">About <span>05</span></a>
+      <a href="/contact">Support <span>06</span></a>
+    </div>
+  </div>
+  <main id="main">
 
-  <main class="wrap legal-wrap">
-    <a class="legal-back" href="/">← Back to FutureX Lab</a>
-    <p class="eyebrow">Legal / Terms</p>
-    <h1>Terms &amp; conditions<br /><em>for using the lab.</em></h1>
-    <p class="lede">These terms govern use of the FutureX Lab website and API in this repository. By using the service, you agree to them and to the privacy policy.</p>
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Trust / Terms</p>
+        <h1>The rules of <em>the lab.</em></h1>
+        <p class="lede">A plain-language agreement for using FutureX Lab. It explains what the service does, what it does not promise, and the behaviour that keeps the lab useful and safe.</p>
+        <div class="legal-meta"><span>Effective 9 December 2026</span><span>FutureX Lab</span><span>Plain-language notice</span></div>
+      </div>
+    </section>
+    <section class="section legal-section">
+      <div class="container legal-layout">
+        <nav class="legal-nav" aria-label="On this page">
+          <h2>On this page</h2>
+          <a href="#service">The service</a>
+          <a href="#accounts">Accounts</a>
+          <a href="#acceptable">Acceptable use</a>
+          <a href="#content">Your content</a>
+          <a href="#results">Results and AI limits</a>
+          <a href="#thirdparty">Third-party material</a>
+          <a href="#availability">Availability and changes</a>
+          <a href="#liability">Disclaimers and liability</a>
+          <a href="#termination">Suspension and termination</a>
+          <a href="#law">Governing law</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <article class="legal-doc">
+          <p class="legal-note"><strong>Review status.</strong> This page describes the shipped software in plain language. It is not legal advice. The operator of a public deployment must have it reviewed by a qualified lawyer for the hosting region, consumer-law obligations and provider contracts before relying on it.</p>
 
-    <article class="legal-doc" style="margin-top: 28px;">
-      <p class="legal-meta">Effective: 6 December 2026</p>
-      <p class="legal-note"><strong>Operator note.</strong> This is a technical starting draft. The operator of a public deployment should confirm the legal entity, governing law, liability cap, contact details and any jurisdiction-specific consumer disclosures with qualified counsel.</p>
+    <h2 id="service">1. The service</h2>
+    <p>FutureX Lab provides deterministic analyzers for privacy policies, terms, platform practices and website credibility; provenance checks for text, documents, images and video; an AI-assisted writing editor; an AI guide; an account area; and a browser extension. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
 
-      <h2>1. The service</h2>
-      <p>FutureX Lab provides automated tools that inspect policy language, website signals, text style, document text, image metadata and video metadata; an AI-assisted writing editor; an AI assistant; and optional accounts with saved history. Features may change, be limited or be withdrawn.</p>
+    <h2 id="accounts">2. Accounts</h2>
+    <ul>
+      <li>Provide accurate information, keep your password private and use a unique password. You are responsible for activity under your account.</li>
+      <li>You must be at least 16 years old. The operator must verify the minimum age for its jurisdiction.</li>
+      <li>Verify your email address when asked. Security and recovery messages are sent to that address.</li>
+      <li>Do not share extension tokens. Revoke a token from the extension page or dashboard if it is exposed.</li>
+    </ul>
 
-      <h2>2. Eligibility and accounts</h2>
-      <p>You must be old enough to form a binding contract where you live. You are responsible for the accuracy of your registration details, for keeping your password confidential, and for activity under your account. Tell the operator promptly if you suspect unauthorised access.</p>
+    <h2 id="acceptable">3. Acceptable use</h2>
+    <p>You may use FutureX Lab for lawful research, review, writing and education. You may not:</p>
+    <ul>
+      <li>Analyse other people's private documents, messages or data without their permission, or use the service for surveillance, harassment, discrimination or retaliation.</li>
+      <li>Circumvent rate limits, authentication, access controls or the website SSRF protections, or probe private networks and internal services.</li>
+      <li>Upload malware or content you do not have the right to process, or attempt to break the service, other accounts or provider systems.</li>
+      <li>Use results to accuse a person of misconduct, deny them an opportunity or make a legal, academic or employment decision without independent human review and a lawful basis.</li>
+      <li>Resell, rebrand or misrepresent the service as providing certified legal, forensic or detector outcomes.</li>
+    </ul>
+    <p>Automated requests are limited. The operator may suspend accounts that abuse the service, endanger others or create legal or security risk.</p>
 
-      <h2>3. Acceptable use</h2>
-      <p>You agree not to:</p>
-      <ul>
-        <li>access another person’s account, files or analysis history;</li>
-        <li>probe, overload, disrupt or bypass the service’s rate limits, upload limits or security controls;</li>
-        <li>upload malware or deliberately malformed files;</li>
-        <li>use the service to harass, defraud, deceive or violate anyone’s rights;</li>
-        <li>scrape or resell the service without permission; or</li>
-        <li>present an automated result as proof of authorship, misconduct or legal liability.</li>
-      </ul>
+    <h2 id="content">4. Your content</h2>
+    <p>You keep ownership of the text, files, URLs and feedback you submit. You grant the operator a limited licence to host, process, transmit and display that content only to operate the features you request, protect the service and comply with law. This licence ends when the content is deleted, subject to backup and legal-retention requirements.</p>
+    <p>Uploaded image, video and document bytes are processed in memory and are not kept as files. Short previews, results and metadata are stored as described in the <a href="/privacy">Privacy Policy</a>. Do not submit material you are not allowed to share with the configured AI provider.</p>
 
-      <h2>4. Your content</h2>
-      <p>You must have the right and any necessary permission to submit text, documents, images, video or URLs. Do not upload material you are not allowed to share with a service provider, or sensitive personal data you are not entitled to process. You keep ownership of your content. You grant the operator a limited licence to process it only to provide the features you request, as described in the privacy policy.</p>
+    <h2 id="results">5. Results and AI limits</h2>
+    <p>Analyzers use deterministic rules and signals, but they see only the material supplied and cannot verify facts, intent or context. Confidence labels describe evidence coverage, not a guarantee. AI explanations can be incomplete or wrong; they are generated from the findings and a short excerpt and must be checked against the source.</p>
+    <p>Nothing in the service is legal advice, a legal opinion, a compliance certification, a forensic determination or proof that content was generated by AI. Read the <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a> before relying on a result. Always review the evidence and obtain professional advice where the stakes are high.</p>
 
-      <h2>5. What the results mean</h2>
-      <p>Policy, terms, platform and website analyses are automated aids, not legal, financial or security advice. Text and document provenance results are probabilistic style indicators, not proof of who or what wrote a text. Image and video checks read metadata only; they do not perform pixel-level or frame-level forensics, and missing metadata proves nothing. AI-generated explanations and chat answers can be inaccurate or incomplete.</p>
+    <h2 id="thirdparty">6. Third-party material</h2>
+    <p>Website analysis fetches publicly reachable pages. Third-party sites, policies and providers have their own terms and privacy practices. FutureX Lab does not control them and is not responsible for their content, availability or accuracy. Do not use the website analyzer to bypass access controls or to fetch content you are not entitled to read.</p>
 
-      <h2>6. Writing refinement</h2>
-      <p>The writing editor may change wording, structure or tone, and it can make mistakes. Review every revision, especially numbers, names, quotations, citations, legal or technical statements and caveats. The feature is not a guarantee that any detector will classify the result as human-written, and you must not use it to misrepresent authorship where disclosure is required by academic, employer, publisher or legal rules.</p>
+    <h2 id="availability">7. Availability and changes</h2>
+    <p>The service is provided on an as-is, as-available basis. Features may change, degrade or be withdrawn, including AI explanations when a provider is unavailable. The operator may perform maintenance, apply rate limits, adjust retention within the published minimum and update these terms. Material changes will be reflected in the effective date.</p>
 
-      <h2>7. Documents, OCR and files</h2>
-      <p>Text extraction may be incomplete or wrong, especially for scanned pages, unusual layouts, tables and low-quality images. This deployment does not perform OCR; scanned PDFs must contain selectable text. Uploaded files are processed in memory and are not stored as files by the service.</p>
+    <h2 id="liability">8. Disclaimers and liability</h2>
+    <p>To the maximum extent permitted by law, the operator disclaims implied warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement. The operator is not liable for indirect, incidental, special, consequential or punitive loss, or for decisions made in reliance on an automated result.</p>
+    <p>Where liability cannot lawfully be excluded, it is limited to the amount you paid for the service in the twelve months before the claim, or the minimum permitted by law. Nothing in these terms limits rights that consumer law makes non-waivable. The operator must have counsel confirm this clause for the deployment jurisdiction.</p>
 
-      <h2>8. Availability and changes</h2>
-      <p>The service is provided on an “as is” and “as available” basis. It may be interrupted, rate-limited, changed or withdrawn at any time. AI features depend on third-party or local providers and may be unavailable. News and signal cards on the site are curated editorial scenarios, not live reporting.</p>
+    <h2 id="termination">9. Suspension and termination</h2>
+    <p>You can delete your account at any time from the dashboard. The operator may suspend or terminate access for a material breach, security risk, legal requirement or prolonged inactivity, and will provide notice where practicable. On termination, data is handled as described in the Privacy Policy. Provisions that by their nature should survive, including disclaimers and liability limits, continue to apply.</p>
 
-      <h2>9. Third-party services</h2>
-      <p>The service may rely on hosting, email, AI, font and URL-analysis providers, and may link to external sites. The operator does not control those services and is not responsible for their content or practices.</p>
+    <h2 id="law">10. Governing law</h2>
+    <p>These terms are governed by the laws of the operator's principal place of business, without regard to conflict-of-law rules. The operator must insert the correct jurisdiction and venue before public launch. Consumers keep the protection of mandatory law in their country of residence.</p>
 
-      <h2>10. Intellectual property</h2>
-      <p>The FutureX Lab name, branding, design and software are owned by the operator or its licensors and are protected by law. These terms give you no rights to them except to use the service as intended. Open-source components remain under their respective licences.</p>
+    <h2 id="contact">11. Contact</h2>
+    <p>Questions about these terms: <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>. Security reports and privacy requests are welcome; please do not include passwords, keys or private documents in the first message.</p>
 
-      <h2>11. Suspension and termination</h2>
-      <p>You can delete your account from the dashboard. The operator may suspend or terminate access if you breach these terms, put the service or others at risk, or where required by law. Provisions that by their nature should survive termination will continue to apply.</p>
-
-      <h2>12. Disclaimers and liability</h2>
-      <p>To the fullest extent permitted by law, the service is provided without warranties of accuracy, fitness for a particular purpose or non-infringement. The operator is not liable for indirect, incidental, special, consequential or punitive damages, or for loss of data, profits, reputation or opportunity arising from use of, or inability to use, the service or reliance on its results. Nothing here limits liability that cannot be limited by law.</p>
-
-      <h2>13. Governing law and contact</h2>
-      <p>The operator must confirm the governing law, venue and liability cap for a public deployment. For questions about these terms, use the contact channel published by the operator. The repository does not contain a verified legal entity, postal address or support mailbox.</p>
-    </article>
+        </article>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#trust">Trust analyzers</a>
+        <a href="/#ai-detect">Provenance</a>
+        <a href="/#refine">Writing refinement</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/api/health">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=2"></script>
+
 </body>
 </html>

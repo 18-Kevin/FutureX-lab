@@ -12,6 +12,9 @@
     navName: $('#navName'),
     navEmail: $('#navEmail'),
     navLogout: $('#navLogout'),
+    adminLink: $('#adminLink'),
+    sessionSignOutAll: $('#sessionSignOutAll'),
+    sessionBadge: $('#sessionBadge'),
     firstName: $('#firstName'),
     statTotal: $('#statTotal'),
     statRecent: $('#statRecent'),
@@ -37,6 +40,7 @@
     profileColor: $('#profileColor'),
     profileBio: $('#profileBio'),
     prefEmail: $('#prefEmail'),
+    prefSecurity: $('#prefSecurity'),
     prefNews: $('#prefNews'),
     profileSave: $('#profileSave'),
     profileMessage: $('#profileMessage'),
@@ -195,8 +199,13 @@
     els.navName.textContent = user.name;
     els.navEmail.textContent = user.email;
     els.navAvatar.textContent = initials(user.name);
-    els.navAvatar.style.background = user.profile?.avatarColor || '#67e8c1';
+    els.navAvatar.style.background = user.profile?.avatarColor || '#d9ff57';
     els.firstName.textContent = user.name.split(/\s+/)[0];
+    if (els.adminLink) els.adminLink.hidden = user.role !== 'admin';
+    if (els.sessionBadge) {
+      els.sessionBadge.textContent = user.isVerified ? 'Verified account' : 'Verification pending';
+      els.sessionBadge.className = `badge ${user.isVerified ? 'good' : 'warn'}`;
+    }
 
     fillProfile(user);
     renderStats(analysisStats, user);
@@ -263,9 +272,10 @@
     els.profileLocation.value = user.profile?.location || '';
     els.profileWebsite.value = user.profile?.website || '';
     els.profileTimezone.value = user.profile?.timezone || '';
-    els.profileColor.value = user.profile?.avatarColor || '#8967ff';
+    els.profileColor.value = user.profile?.avatarColor || '#d9ff57';
     els.profileBio.value = user.profile?.bio || '';
-    els.prefEmail.checked = Boolean(user.preferences?.emailUpdates);
+    els.prefEmail.checked = user.preferences?.securityEmails !== false;
+    els.prefSecurity.checked = user.preferences?.loginAlerts !== false;
     els.prefNews.checked = Boolean(user.preferences?.productNews);
   }
 
@@ -478,7 +488,7 @@
         const evidence = document.createElement('div');
         evidence.style.marginTop = '6px';
         evidence.style.fontSize = '10px';
-        evidence.style.color = 'var(--dim)';
+        evidence.style.color = 'var(--faint)';
         evidence.textContent = signal.evidence;
         card.appendChild(evidence);
       }
@@ -502,7 +512,7 @@
       link.href = analysis.source.url;
       link.target = '_blank';
       link.rel = 'noopener';
-      link.style.color = 'var(--cyan)';
+      link.style.color = 'var(--ink)';
       link.style.wordBreak = 'break-all';
       link.textContent = analysis.source.url;
       els.detailSource.append('URL: ', link);
@@ -567,7 +577,8 @@
         bio: els.profileBio.value
       },
       preferences: {
-        emailUpdates: els.prefEmail.checked,
+        securityEmails: els.prefEmail.checked,
+        loginAlerts: els.prefSecurity.checked,
         productNews: els.prefNews.checked
       }
     };
@@ -665,6 +676,18 @@
 
   els.exportButton?.addEventListener('click', () => {
     location.href = '/api/profile/export';
+  });
+
+  els.sessionSignOutAll?.addEventListener('click', async () => {
+    if (!confirm('Sign out every other session, including this one? You will need to sign in again.')) {
+      return;
+    }
+    const result = await api('/api/auth/logout-all', { method: 'POST' });
+    if (!result.ok) {
+      toast(result.data.error || 'Sessions could not be signed out.');
+      return;
+    }
+    location.href = '/';
   });
 
   els.navLogout?.addEventListener('click', async () => {

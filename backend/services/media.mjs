@@ -154,7 +154,7 @@ export function analyzeTextProvenance(rawText) {
   score = clamp(Math.round(score), 8, 94);
 
   const confidence =
-    wordCount < 80 ? 'low' : wordCount < 200 ? 'medium' : 'moderate-high';
+    wordCount < 80 ? 'low' : wordCount < 200 ? 'medium' : 'high';
 
   const verdict =
     score >= 78
@@ -264,15 +264,21 @@ export function analyzeTextProvenance(rawText) {
     title: 'Text provenance estimate',
     score,
     scoreLabel:
-      score >= 75 ? 'High AI-style likelihood' : score >= 55 ? 'Moderate AI-style likelihood' : score >= 40 ? 'Uncertain' : 'Low AI-style likelihood',
+      score >= 75
+        ? 'Elevated synthetic-style signals'
+        : score >= 55
+          ? 'Some synthetic-style signals'
+          : score >= 40
+            ? 'Mixed or inconclusive signals'
+            : 'Signals lean human-written',
     verdict,
     confidence,
     summary:
-      `This stylometric pass estimates a ${score}% likelihood of AI-style drafting. ` +
+      `This stylometric pass produced a ${score}/100 synthetic-style signal score. ` +
       (strongHits.length
         ? `It found phrases such as “${strongHits[0]}”, but phrasing alone is not proof. `
         : 'No strong stock phrase was found. ') +
-      'Use the evidence as a prompt for review, not as a verdict on authorship.',
+      'The score summarizes surface patterns, not the probability that AI wrote the text. Use the evidence as a prompt for review, not as a verdict on authorship.',
     takeaways: [
       strongHits.length ? `Phrases to review: ${strongHits.slice(0, 3).join(', ')}` : 'No strong AI stock phrases detected',
       `Sentence rhythm variation: ${round(burstiness, 2)} (${burstiness < 0.32 ? 'uniform' : burstiness > 0.52 ? 'varied' : 'moderate'})`,
@@ -589,11 +595,17 @@ export function analyzeImageProvenance(buffer, { fileName = 'image', mimeType = 
     title: 'Image provenance assessment',
     score,
     scoreLabel:
-      score >= 80 ? 'High synthetic likelihood' : score >= 60 ? 'Elevated synthetic likelihood' : score >= 40 ? 'Uncertain' : 'Low synthetic likelihood',
+      score >= 80
+        ? 'Strong synthetic-media markers'
+        : score >= 60
+          ? 'Some synthetic-media markers'
+          : score >= 40
+            ? 'Mixed or inconclusive metadata'
+            : 'Camera-style metadata',
     verdict,
     confidence,
     summary:
-      `This metadata-level check estimates a ${score}% synthetic-media likelihood. ` +
+      `This metadata-level check produced a ${score}/100 synthetic-media marker score. ` +
       (generatorHits.length
         ? `Generator metadata (${generatorHits.join(', ')}) is the strongest signal. `
         : cameraHits.length
@@ -775,11 +787,17 @@ export function analyzeVideoProvenance(buffer, { fileName = 'video', mimeType = 
     title: 'Video provenance assessment',
     score,
     scoreLabel:
-      score >= 80 ? 'High synthetic likelihood' : score >= 55 ? 'Elevated synthetic likelihood' : score >= 38 ? 'Uncertain' : 'Low synthetic likelihood',
+      score >= 80
+        ? 'Strong synthetic-media markers'
+        : score >= 55
+          ? 'Some synthetic-media markers'
+          : score >= 38
+            ? 'Mixed or inconclusive metadata'
+            : 'Conventional encoding metadata',
     verdict,
     confidence,
     summary:
-      `This container-level scan estimates a ${score}% synthetic-media likelihood. ` +
+      `This container-level scan produced a ${score}/100 synthetic-media marker score. ` +
       (generatorHits.length
         ? `Metadata references ${generatorHits.join(', ')}. `
         : 'No AI-video platform marker was found. ') +

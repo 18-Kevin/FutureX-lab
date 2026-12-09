@@ -3,24 +3,31 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="robots" content="noindex" />
   <title>Reset password · FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/account.css?v=3" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/brand.css?v=1" />
+  <link rel="stylesheet" href="/account.css?v=5" />
 </head>
 <body>
-  <nav class="acc-nav">
-    <a class="acc-brand" href="/" aria-label="FutureX Lab home">
-      <span class="acc-mark" aria-hidden="true"><i></i></span>
-      <span>Future<em>X</em></span>
-    </a>
-    <div class="acc-links"><a class="acc-link" href="/">Home</a><a class="acc-link" href="/dashboard">Dashboard</a></div>
-  </nav>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <div class="nav-actions"><a class="btn btn-small" href="/">Back home</a><a class="btn btn-small" href="/dashboard">Dashboard</a></div>
+    </div>
+  </header>
 
   <main class="auth-page">
     <div class="auth-card">
-      <div class="auth-icon">⌁</div>
+      <div class="auth-icon" aria-hidden="true">⌁</div>
       <p class="eyebrow" id="resetEyebrow">Account recovery</p>
       <h1 id="resetTitle">Choose a new password</h1>
       <p id="resetText">Use at least 8 characters with uppercase, lowercase and a number.</p>
@@ -29,24 +36,25 @@
         <label>New password<input id="resetPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
         <label>Confirm new password<input id="resetConfirm" type="password" autocomplete="new-password" minlength="8" required /></label>
         <p class="form-error" id="resetError" role="alert"></p>
-        <div class="form-actions"><button class="btn primary" id="resetSubmit" type="submit">Update password</button></div>
+        <div class="form-actions"><button class="btn btn-primary" id="resetSubmit" type="submit">Update password</button></div>
       </form>
 
       <form id="requestForm" hidden>
         <label>Email address<input id="requestEmail" type="email" autocomplete="email" required /></label>
         <p class="form-error" id="requestError" role="alert"></p>
         <p class="form-success" id="requestSuccess" role="status"></p>
-        <div class="form-actions"><button class="btn primary" id="requestSend" type="submit">Send reset link</button></div>
+        <div class="form-actions"><button class="btn btn-primary" id="requestSend" type="submit">Send reset link</button></div>
       </form>
 
       <div class="auth-links">
-        <a href="/">Back home</a>
-        <a href="/dashboard">Dashboard</a>
+        <a href="/">Back to the lab</a>
+        <a href="/contact">Need help?</a>
       </div>
     </div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-  <script src="/reset.js?v=2"></script>
+  <script src="/site.js?v=2"></script>
+  <script src="/reset.js?v=3"></script>
 </body>
 </html>
