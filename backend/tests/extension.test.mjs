@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { build } from 'esbuild';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const EXTENSION = path.join(ROOT, 'extension');
+
+async function loadBundle() {
+  const outfile = path.join(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'futurex-extension-')),
+    'futurex-engine.js'
+  );
+  await build({
+    entryPoints: [path.join(EXTENSION, 'engine-entry.js')],
+    outfile,
+    bundle: true,
+    format: 'iife',
+    platform: 'browser',
+    target: ['chrome110'],
+    logLevel: 'silent'
+  });
+
+  const code = fs.readFileSync(outfile, 'utf8');
+  const sandbox = {
+    console,
+    URL,
+    URLSearchParams,
+    TextEncoder,
+    TextDecoder,
+    atob,
+    btoa,
+    crypto: globalThis.crypto
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(code, sandbox);
+  return { engine: sandbox.FutureXEngine, code };
+}
+
+test('extension manifest is MV3 with a bounded permission set', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(EXTENSION, 'manifest.json'), 'utf8'));
+  assert.equal(manifest.manifest_version, 3);
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  assert.deepEqual(
+    [...manifest.permissions].sort(),
+    ['activeTab', 'contextMenus', 'notifications', 'scripting', 'storage']
+  );
+  assert.deepEqual(manifest.optional_host_permissions, ['http://*/*', 'https://*/*']);
+  assert.equal(manifest.background.service_worker, 'background.js');
+  assert.equal(manifest.action.default_popup, 'popup.html');
+  assert.ok(!('content_scripts' in manifest), 'policy scanning is registered per site, not at install');
+});
+
+test('extension pages load the bundled engine and no remote scripts', () => {
+  const popup = fs.readFileSync(path.join(EXTENSION, 'popup.html'), 'utf8');
+  const background = fs.readFileSync(path.join(EXTENSION, 'background.js'), 'utf8');
+
+  assert.match(popup, /<script src="vendor\/futurex-engine\.js"><\/script>/);
+  assert.match(popup, /<script src="popup\.js"><\/script>/);
+  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/i.test(popup), 'popup must not use inline scripts');
+  assert.ok(!/\bhttps?:\/\/[^"' ]+\.js\b/i.test(popup), 'popup must not reference remote scripts');
+  assert.match(background, /importScripts\('vendor\/futurex-engine\.js'\)/);
+});
+
+test('extension entry scripts parse as standalone files', () => {
+  for (const file of ['background.js', 'popup.js', 'selection.js', 'policy.js']) {
+    execFileSync(process.execPath, ['--check', path.join(EXTENSION, file)], {
+      stdio: 'pipe'
+    });
+  }
+});
+
+test('bundled engine runs offline and keeps the shared verdict contract', async () => {
+  const { engine } = await loadBundle();
+  assert.ok(engine, 'bundle must expose FutureXEngine');
+  assert.equal(engine.version, '2.0.0');
+
+  const scam = engine.detectMessage(
+    'URGENT: your account will be suspended. Confirm your password and one-time code at http://paypal-secure-login.xyz/verify within 24 hours.'
+  );
+  assert.equal(scam.verdict, 'high');
+  assert.ok(scam.score >= 58);
+  assert.ok(scam.evidence.length >= 3);
+  assert.equal(scam.kind, 'message');
+
+  const benign = engine.detectMessage('See you at the library at six. Bring the notes from class.');
+  assert.notEqual(benign.verdict, 'high');
+
+  const phishing = engine.detectLink('http://paypa1-secure-login.top/account/verify');
+  assert.equal(phishing.verdict, 'high');
+  assert.equal(phishing.kind, 'link');
+  assert.ok(phishing.evidence.some((item) => item.id === 'url-lookalike'));
+
+  const plain = engine.detectLink('https://example.com/news');
+  assert.notEqual(plain.verdict, 'high');
+});

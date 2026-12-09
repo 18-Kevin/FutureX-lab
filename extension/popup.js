@@ -19,6 +19,8 @@ const setupStatus = document.querySelector('#setupStatus');
 const siteHost = document.querySelector('#siteHost');
 const siteMode = document.querySelector('#siteMode');
 const checkSite = document.querySelector('#checkSite');
+const checkLinkLocal = document.querySelector('#checkLinkLocal');
+const checkSelectionLocal = document.querySelector('#checkSelectionLocal');
 const scanPolicies = document.querySelector('#scanPolicies');
 const mainStatus = document.querySelector('#mainStatus');
 const siteResult = document.querySelector('#siteResult');
@@ -106,9 +108,8 @@ async function validateToken() {
   tokenStatus.textContent = result.error || 'token rejected';
   tokenDot.classList.remove('on');
   if (result.auth) {
-    mainPanel.hidden = true;
     setupPanel.hidden = false;
-    setStatus(setupStatus, 'The saved token is no longer valid. Create a new one on the website.', true);
+    setStatus(setupStatus, 'The saved token is no longer valid. Local checks still work; create a new token to save reports.', true);
   }
   return false;
 }
@@ -122,6 +123,9 @@ function showMain() {
   const site = config.sites[currentHost] || {};
   sitePrompt.checked = Boolean(site.prompt);
   siteSelection.checked = site.selection !== false;
+  checkSite.disabled = !currentHost;
+  checkLinkLocal.disabled = !currentHost;
+  checkSelectionLocal.disabled = !currentHost;
   updateSiteMode();
 }
 
@@ -175,6 +179,102 @@ function resultCard(analysis) {
     siteResult.appendChild(link);
   }
   siteResult.hidden = false;
+}
+
+function renderEngineResult(engineResult) {
+  if (!siteResult) return;
+  siteResult.replaceChildren();
+
+  const score = document.createElement('div');
+  score.className = 'score';
+  const value = document.createElement('b');
+  value.textContent = Number.isFinite(Number(engineResult.score)) ? `${engineResult.score}` : '—';
+  const unit = document.createElement('small');
+  unit.textContent = engineResult.kind === 'link' ? '/100 link-risk score' : '/100 scam-risk score';
+  score.append(value, unit);
+
+  const verdict = document.createElement('h3');
+  verdict.textContent = engineResult.label || 'Check complete';
+
+  const summary = document.createElement('p');
+  summary.textContent = engineResult.summary || '';
+
+  const list = document.createElement('ul');
+  list.style.margin = '6px 0 0';
+  list.style.paddingLeft = '16px';
+  for (const item of (engineResult.evidence || []).slice(0, 5)) {
+    const li = document.createElement('li');
+    li.style.fontSize = '10px';
+    li.style.marginBottom = '4px';
+    const strong = document.createElement('b');
+    strong.textContent = `${item.title}: `;
+    li.append(strong, document.createTextNode(item.detail || ''));
+    list.appendChild(li);
+  }
+
+  const meta = document.createElement('p');
+  meta.className = 'caveat';
+  meta.textContent = `${engineResult.confidence?.label || 'Unknown confidence'} · engine ${
+    engineResult.meta?.engineVersion || globalThis.FutureXEngine?.version || '—'
+  } · no network request`;
+
+  const caveat = document.createElement('p');
+  caveat.className = 'caveat';
+  caveat.textContent = engineResult.caveat || 'Automated evidence is not proof. Verify through an official channel.';
+
+  siteResult.append(score, verdict, summary, list, meta, caveat);
+  siteResult.hidden = false;
+}
+
+async function checkLinkOffline() {
+  if (!currentTab?.url) return;
+  checkLinkLocal.disabled = true;
+  setStatus(mainStatus, 'Running the shared engine locally…');
+  const result = await send({ type: 'CHECK_LINK_LOCAL', url: currentTab.url });
+  checkLinkLocal.disabled = false;
+
+  if (!result.ok) {
+    setStatus(mainStatus, result.error, true);
+    return;
+  }
+  setStatus(mainStatus, 'Local link check complete. Nothing left this browser.');
+  renderEngineResult(result.result);
+}
+
+async function checkSelectionOffline() {
+  if (!currentTab?.id) return;
+  checkSelectionLocal.disabled = true;
+  setStatus(mainStatus, 'Reading the current selection locally…');
+  try {
+    const injection = await chrome.scripting.executeScript({
+      target: { tabId: currentTab.id },
+      func: () => String(window.getSelection()?.toString() || '')
+    });
+    const text = String(injection?.[0]?.result || '').trim();
+    if (!text) {
+      setStatus(mainStatus, 'Select some text on the page first.', true);
+      return;
+    }
+    if (text.length < 12) {
+      setStatus(mainStatus, 'Select at least 12 characters for a useful check.', true);
+      return;
+    }
+    if (text.length > 20000) {
+      setStatus(mainStatus, 'Select up to 20,000 characters. Split longer text into sections.', true);
+      return;
+    }
+    const result = await send({ type: 'ANALYZE_SELECTION_LOCAL', text, host: currentHost });
+    if (!result.ok) {
+      setStatus(mainStatus, result.error, true);
+      return;
+    }
+    setStatus(mainStatus, 'Local selected-text check complete. Nothing left this browser.');
+    renderEngineResult(result.result);
+  } catch {
+    setStatus(mainStatus, 'This page does not allow extension scanning.', true);
+  } finally {
+    checkSelectionLocal.disabled = false;
+  }
 }
 
 async function checkWebsite() {
@@ -373,6 +473,8 @@ openWebsite?.addEventListener('click', async () => {
 });
 
 checkSite?.addEventListener('click', checkWebsite);
+checkLinkLocal?.addEventListener('click', checkLinkOffline);
+checkSelectionLocal?.addEventListener('click', checkSelectionOffline);
 scanPolicies?.addEventListener('click', checkPolicies);
 sitePrompt?.addEventListener('change', toggleSitePrompt);
 siteSelection?.addEventListener('change', toggleSiteSelection);
@@ -412,14 +514,17 @@ privacyLink?.addEventListener('click', (event) => {
 
   if (!currentHost) {
     checkSite.disabled = true;
+    checkLinkLocal.disabled = true;
+    checkSelectionLocal.disabled = true;
     scanPolicies.disabled = true;
     setStatus(mainStatus, 'Open a normal http(s) page to use the lens.', true);
   }
 
   if (!config.token) {
     setupPanel.hidden = false;
-    mainPanel.hidden = true;
-    setStatus(setupStatus, 'No token saved yet.');
+    mainPanel.hidden = false;
+    checkSite.disabled = true;
+    setStatus(setupStatus, 'Local checks are ready. Add a token to save server reports.');
     return;
   }
 

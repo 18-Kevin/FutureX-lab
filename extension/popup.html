@@ -237,7 +237,7 @@
     <section class="panel" id="setupPanel">
       <p class="eyebrow">Connect</p>
       <h2>Point the lens at your lab.</h2>
-      <p>Create an extension token on the FutureX Lab website, then paste it here. The token is stored locally in this browser and sent only to the API below.</p>
+      <p>Create an extension token on the FutureX Lab website, then paste it here to save server analyses and policy reports. Local link and selected-text checks work without an account. The token is stored locally in this browser and sent only to the API below.</p>
       <label>API address<input id="apiBase" type="url" placeholder="https://your-futurex-deployment" /></label>
       <label>Extension token<input id="tokenInput" type="password" placeholder="fx_ext_…" autocomplete="off" /></label>
       <div class="row">
@@ -255,7 +255,12 @@
           <span class="badge" id="siteMode">not granted</span>
         </div>
         <div class="row">
-          <button class="primary" id="checkSite" type="button">Check credibility</button>
+          <button class="primary" id="checkLinkLocal" type="button">Check link offline</button>
+          <button id="checkSelectionLocal" type="button">Check selected text</button>
+        </div>
+        <p class="caveat">Runs the shared FutureX engine in this browser. Nothing is sent and no token is needed.</p>
+        <div class="row" style="margin-top:7px">
+          <button id="checkSite" type="button">Server credibility check</button>
           <button id="scanPolicies" type="button">Find policies</button>
         </div>
         <p class="status" id="mainStatus" role="status"></p>
@@ -263,7 +268,7 @@
         <div id="policyResults" hidden>
           <h3 style="margin-top:9px">Policy links found locally</h3>
           <ul class="links" id="policyList"></ul>
-          <p class="caveat">Nothing has been sent. Choose a link and confirm the analysis.</p>
+          <p class="caveat">Nothing has been sent. Choose a link and confirm the server analysis.</p>
         </div>
       </section>
 
@@ -300,6 +305,7 @@
     </div>
   </main>
 
+  <script src="vendor/futurex-engine.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

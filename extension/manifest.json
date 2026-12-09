@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "FutureX Lab — Trust Lens",
   "short_name": "FutureX Lens",
-  "version": "1.0.0",
-  "description": "Find privacy, terms and cookie policies, check website credibility and analyse selected text with FutureX Lab — only when you confirm.",
+  "version": "1.1.0",
+  "description": "Check suspicious messages, links and selected text offline with the FutureX Lab detection engine, then verify policies and websites when you choose.",
   "permissions": ["storage", "contextMenus", "notifications", "activeTab", "scripting"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
   "background": {

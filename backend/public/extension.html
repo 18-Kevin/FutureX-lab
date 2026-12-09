@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f2efe6" />
-  <meta name="description" content="The FutureX Lab Manifest V3 extension: local policy detection, website checks, confirmed selected-text analysis, per-site controls and token management." />
+  <meta name="description" content="The FutureX Lab Manifest V3 extension: offline scam and link checks, local policy detection, website credibility checks, confirmed selected-text analysis, per-site controls and token management." />
   <title>Browser Extension &middot; FutureX Lab</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
@@ -58,7 +58,7 @@
       <div class="container">
         <p class="eyebrow">Product / Browser extension</p>
         <h1>Read the fine print <em>where it lives.</em></h1>
-        <p class="lede">A Manifest V3 companion for Chrome and Edge that detects policy and cookie links locally, checks website credibility, and analyses selected text only when you confirm.</p>
+        <p class="lede">A Manifest V3 companion for Chrome and Edge that checks suspicious links and selected text offline, detects policy and cookie links locally, and runs a website-credibility check only when you ask.</p>
       </div>
     </section>
     <section class="section legal-section">
@@ -66,9 +66,10 @@
         <article class="legal-doc">
           <h2>What it does</h2>
           <ul>
+            <li>Checks the current link with the shared detection engine entirely in your browser, with no token and no network request.</li>
+            <li>Checks selected text locally for scam and manipulation signals; saving a report to your account is a separate, confirmed action.</li>
+            <li>Runs a website-credibility check for the current site on request; the server fetches the public page, never your tab.</li>
             <li>Looks for privacy, terms and cookie-policy links on the page and offers a quiet prompt.</li>
-            <li>Runs a website-credibility check for the current site on request.</li>
-            <li>Sends selected text for provenance review from the context menu, after a confirmation step.</li>
             <li>Remembers per-site controls and lets you switch off prompts or notifications.</li>
           </ul>
 
@@ -83,10 +84,11 @@
           <h2>Install locally</h2>
           <ol class="steps">
             <li>Download or clone the FutureX Lab repository.</li>
+            <li>In a terminal, run <code>cd backend &amp;&amp; npm install &amp;&amp; npm run build:extension</code>. This bundles the shared engine and writes Chrome and Edge packages to <code>dist/</code>.</li>
             <li>Open <code>chrome://extensions</code> in Chrome or <code>edge://extensions</code> in Edge.</li>
             <li>Turn on <strong>Developer mode</strong> and choose <strong>Load unpacked</strong>.</li>
-            <li>Select the repository's <code>extension</code> folder.</li>
-            <li>Open the extension popup, paste the token you create below, and save.</li>
+            <li>Select <code>dist/extension-chrome</code> or <code>dist/extension-edge</code>.</li>
+            <li>Open the extension popup. Offline link and selected-text checks work immediately; paste the token you create below to save server reports.</li>
           </ol>
           <p class="panel-note">The extension is distributed as source in this repository. Store publication, signing and a privacy-policy URL on the store listing are deployment tasks that require the operator's own developer accounts.</p>
 
@@ -96,7 +98,7 @@
               <thead><tr><th>Permission</th><th>Why</th></tr></thead>
               <tbody>
                 <tr><td><code>storage</code></td><td>Save the token, per-site choices and prompt state locally.</td></tr>
-                <tr><td><code>contextMenus</code></td><td>Add “Analyse selected text with FutureX”.</td></tr>
+                <tr><td><code>contextMenus</code></td><td>Add “Check selected text with FutureX (local)”.</td></tr>
                 <tr><td><code>activeTab</code> / optional host access</td><td>Read the current page only after you click the extension or grant that site.</td></tr>
                 <tr><td><code>scripting</code></td><td>Inject the local policy scan and confirmation panel after you act.</td></tr>
                 <tr><td><code>notifications</code></td><td>Optional completion notice; can be switched off.</td></tr>

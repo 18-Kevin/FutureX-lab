@@ -4,6 +4,8 @@
  */
 'use strict';
 
+importScripts('vendor/futurex-engine.js');
+
 const DEFAULTS = {
   apiBase: 'http://localhost:3000',
   token: '',
@@ -80,12 +82,30 @@ function notify(title, message) {
   );
 }
 
+function engineReady() {
+  return Boolean(globalThis.FutureXEngine?.detectMessage && globalThis.FutureXEngine?.detectLink);
+}
+
+function localMessageAnalysis(text) {
+  if (!engineReady()) return { ok: false, error: 'The local detection engine did not load. Reload the extension.' };
+  const result = globalThis.FutureXEngine.detectMessage(text, { locale: 'en' });
+  if (!result.ok) return { ok: false, error: result.error || 'The message could not be analysed locally.' };
+  return { ok: true, result };
+}
+
+function localLinkAnalysis(url) {
+  if (!engineReady()) return { ok: false, error: 'The local detection engine did not load. Reload the extension.' };
+  const result = globalThis.FutureXEngine.detectLink(url, { locale: 'en' });
+  if (!result.ok) return { ok: false, error: result.error || 'The link could not be analysed locally.' };
+  return { ok: true, result };
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create(
       {
         id: 'futurex-analyse-selection',
-        title: 'Analyse selected text with FutureX Lab',
+        title: 'Check selected text with FutureX Lab (local)',
         contexts: ['selection']
       },
       () => void chrome.runtime.lastError
@@ -97,12 +117,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== 'futurex-analyse-selection' || !tab?.id) return;
   const text = String(info.selectionText || '').trim();
 
-  if (text.length < 40) {
-    notify('Selection too short', 'Select at least 40 characters for a useful provenance estimate.');
+  if (text.length < 12) {
+    notify('Selection too short', 'Select at least 12 characters for a useful scam-risk check.');
     return;
   }
-  if (text.length > 12000) {
-    notify('Selection too long', 'Select up to 12,000 characters. Split longer text into sections.');
+  if (text.length > 20000) {
+    notify('Selection too long', 'Select up to 20,000 characters. Split longer text into sections.');
     return;
   }
 
@@ -145,6 +165,30 @@ async function registerPolicyScript(origin, enabled) {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
+    if (message?.type === 'ENGINE_INFO') {
+      sendResponse({
+        ok: engineReady(),
+        version: engineReady() ? globalThis.FutureXEngine.version : null
+      });
+      return;
+    }
+
+    if (message?.type === 'CHECK_LINK_LOCAL') {
+      sendResponse(localLinkAnalysis(message.url));
+      return;
+    }
+
+    if (message?.type === 'ANALYZE_SELECTION_LOCAL') {
+      const host = message.host || hostOf(sender?.tab?.url || '');
+      const config = await settings();
+      if (host && config.sites[host]?.selection === false) {
+        sendResponse({ ok: false, error: 'Selected-text analysis is switched off for this site.' });
+        return;
+      }
+      sendResponse(localMessageAnalysis(message.text));
+      return;
+    }
+
     if (message?.type === 'CHECK_WEBSITE') {
       const result = await request('/api/analyze/website', { input: message.url });
       if (result.ok && (await settings()).notify) {
@@ -155,10 +199,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     if (message?.type === 'ANALYZE_SELECTION') {
-      const result = await request('/api/analyze/text', { text: message.text });
+      const result = await request('/api/analyze/message', { input: message.text });
       if (result.ok && (await settings()).notify) {
         const analysis = result.data.analysis || {};
-        notify('Selected text analysed', `${analysis.verdict || 'Result ready'} — ${analysis.score ?? '—'}/100 synthetic-style signal. Advisory only.`);
+        notify(
+          'Selected text analysed',
+          `${analysis.verdict || 'Result ready'} — risk score ${analysis.score ?? '—'}/100. Advisory only.`
+        );
       }
       sendResponse(result);
       return;

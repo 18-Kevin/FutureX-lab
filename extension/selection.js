@@ -109,11 +109,11 @@
 
   const title = document.createElement('h2');
   title.id = 'fxSelectTitle';
-  title.textContent = 'Send this selection?';
+  title.textContent = 'Check this selection?';
 
   const copy = document.createElement('p');
   copy.textContent =
-    'This text will be sent to FutureX Lab for a stylometric provenance estimate. Nothing has been sent yet. The result is advisory, not proof of authorship.';
+    'FutureX Lab can assess this text locally for scam and manipulation signals. Nothing leaves your browser unless you choose to save a server analysis. Results are advisory, not proof.';
 
   const preview = document.createElement('div');
   preview.className = 'preview';
@@ -121,7 +121,7 @@
 
   const meta = document.createElement('p');
   meta.className = 'caveat';
-  meta.textContent = `${pending.text.length.toLocaleString()} characters${pending.host ? ` from ${pending.host}` : ''} · saved to your FutureX analysis history if the token is valid.`;
+  meta.textContent = `${pending.text.length.toLocaleString()} characters${pending.host ? ` from ${pending.host}` : ''} · local check needs no token or network.`;
 
   const error = document.createElement('p');
   error.className = 'error';
@@ -132,11 +132,15 @@
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.textContent = 'Cancel';
+  const local = document.createElement('button');
+  local.type = 'button';
+  local.className = 'primary';
+  local.textContent = 'Check locally';
   const send = document.createElement('button');
   send.type = 'button';
-  send.className = 'primary';
-  send.textContent = 'Send and analyse';
-  row.append(cancel, send);
+  send.textContent = 'Save to my account';
+  send.hidden = true;
+  row.append(cancel, local, send);
 
   const result = document.createElement('div');
   result.className = 'result';
@@ -166,10 +170,86 @@
     if (event.target === overlay) close();
   });
 
+  function renderEngineResult(engineResult) {
+    result.replaceChildren();
+    const score = document.createElement('div');
+    score.className = 'score';
+    const value = document.createElement('b');
+    value.textContent = Number.isFinite(Number(engineResult.score)) ? `${engineResult.score}` : '—';
+    const unit = document.createElement('small');
+    unit.textContent = '/100 scam-risk score';
+    score.append(value, unit);
+
+    const verdict = document.createElement('h2');
+    verdict.style.fontSize = '17px';
+    verdict.style.marginTop = '8px';
+    verdict.textContent = engineResult.label || 'Check complete';
+
+    const summary = document.createElement('p');
+    summary.textContent = engineResult.summary || '';
+
+    const evidence = document.createElement('ul');
+    evidence.style.margin = '6px 0 0';
+    evidence.style.paddingLeft = '16px';
+    for (const item of (engineResult.evidence || []).slice(0, 5)) {
+      const li = document.createElement('li');
+      li.style.fontSize = '11px';
+      li.style.marginBottom = '4px';
+      li.textContent = `${item.title}: ${item.detail}`;
+      evidence.appendChild(li);
+    }
+
+    const caveat = document.createElement('p');
+    caveat.className = 'caveat';
+    caveat.textContent = `${engineResult.confidence?.label || 'Unknown confidence'} · local analysis · ${
+      engineResult.caveat || 'Advisory only. Review the source and context before acting.'
+    }`;
+
+    result.append(score, verdict, summary, evidence, caveat);
+    result.hidden = false;
+    local.hidden = true;
+    cancel.textContent = 'Close';
+  }
+
+  chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (response) => {
+    if (!chrome.runtime.lastError && response?.ok && response.settings?.token) {
+      send.hidden = false;
+    }
+  });
+
+  local.addEventListener('click', () => {
+    local.disabled = true;
+    cancel.disabled = true;
+    local.textContent = 'Checking…';
+    error.textContent = '';
+
+    chrome.runtime.sendMessage(
+      { type: 'ANALYZE_SELECTION_LOCAL', text: pending.text, host: pending.host },
+      (response) => {
+        local.disabled = false;
+        cancel.disabled = false;
+        local.textContent = 'Check locally';
+
+        if (chrome.runtime.lastError) {
+          error.textContent = chrome.runtime.lastError.message || 'The local check failed.';
+          return;
+        }
+        if (!response?.ok) {
+          error.textContent = response?.error || 'The local check could not be completed.';
+          return;
+        }
+
+        renderEngineResult(response.result);
+        send.textContent = 'Save to my account';
+      }
+    );
+  });
+
   send.addEventListener('click', () => {
     send.disabled = true;
     cancel.disabled = true;
-    send.textContent = 'Analysing…';
+    local.disabled = true;
+    send.textContent = 'Sending…';
     error.textContent = '';
 
     chrome.runtime.sendMessage(
@@ -177,7 +257,8 @@
       (response) => {
         send.disabled = false;
         cancel.disabled = false;
-        send.textContent = 'Send and analyse';
+        local.disabled = false;
+        send.textContent = 'Save to my account';
 
         if (chrome.runtime.lastError) {
           error.textContent = chrome.runtime.lastError.message || 'The request failed.';
@@ -195,7 +276,7 @@
         const value = document.createElement('b');
         value.textContent = Number.isFinite(Number(analysis.score)) ? `${analysis.score}` : '—';
         const unit = document.createElement('small');
-        unit.textContent = '/100 synthetic-style signal';
+        unit.textContent = '/100 scam-risk score';
         score.append(value, unit);
 
         const verdict = document.createElement('h2');
@@ -208,12 +289,13 @@
 
         const caveat = document.createElement('p');
         caveat.className = 'caveat';
-        caveat.textContent = `${analysis.confidence || 'unknown'} confidence · ${
+        caveat.textContent = `${analysis.confidence || 'unknown'} confidence · saved to your history · ${
           analysis.caveat || 'Advisory only. Review the source and context before acting.'
         }`;
 
         result.append(score, verdict, summary, caveat);
         result.hidden = false;
+        local.hidden = true;
         send.hidden = true;
         cancel.textContent = 'Close';
       }
