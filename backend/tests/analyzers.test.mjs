@@ -6,10 +6,10 @@ import {
   analyzePlatformText
 } from '../services/analyzers.mjs';
 import {
-  analyzeTextProvenance,
-  analyzeImageProvenance,
-  analyzeVideoProvenance
-} from '../services/media.mjs';
+  analyzeTextAuthenticity,
+  analyzeImageAuthenticity,
+  analyzeVideoAuthenticity
+} from '../services/authenticity.mjs';
 
 const LONG_POLICY = `
   FutureX Lab Privacy Policy. Effective date: 1 January 2026.
@@ -69,8 +69,8 @@ test('terms and platform analyzers expose the same result contract', () => {
   invariant(analyzePlatformText(LONG_POLICY));
 });
 
-test('text provenance reports a bounded signal score, not a probability', () => {
-  const aiStyle = analyzeTextProvenance(
+test('text authenticity reports bounded style signals, not an authorship probability', () => {
+  const aiStyle = analyzeTextAuthenticity(
     (
       'In today\u2019s fast-paced world, it is important to note that leveraging a robust framework ' +
       'can unlock unprecedented opportunities. Moreover, this comprehensive approach fosters ' +
@@ -81,38 +81,48 @@ test('text provenance reports a bounded signal score, not a probability', () => 
   );
 
   invariant(aiStyle);
-  assert.equal(aiStyle.type, 'text');
+  assert.equal(aiStyle.type, 'authenticity');
+  assert.equal(aiStyle.kind, 'text');
   assert.ok(aiStyle.score > 0 && aiStyle.score <= 100);
   assert.ok(!/%\s*likelihood/i.test(aiStyle.summary), 'summary avoids a probability claim');
   assert.ok(!/probability of AI/i.test(aiStyle.scoreLabel));
+  assert.equal(aiStyle.capabilities.syntheticMediaClassifier.available, false);
+  assert.equal(aiStyle.capabilities.authorshipAttribution.available, false);
 });
 
-test('text provenance refuses to call a short sample reliable', () => {
-  const analysis = analyzeTextProvenance('This is a very short sample of writing.');
+test('text authenticity refuses to call a short sample reliable', () => {
+  const analysis = analyzeTextAuthenticity('This is a very short sample of writing.');
   invariant(analysis);
   assert.equal(analysis.confidence, 'low');
   assert.ok(analysis.signals.some((signal) => signal.id === 'short-sample'));
+  assert.match(analysis.caveat, /cannot prove/i);
 });
 
-test('image metadata analysis stays bounded and transparent for unknown bytes', () => {
-  const analysis = analyzeImageProvenance(Buffer.from('not a real image but safely handled'), {
+test('image authenticity stays bounded and transparent for unknown bytes', () => {
+  const analysis = analyzeImageAuthenticity(Buffer.from('not a real image but safely handled'), {
     fileName: 'sample.bin',
     mimeType: ''
   });
   invariant(analysis);
-  assert.equal(analysis.type, 'image');
+  assert.equal(analysis.type, 'authenticity');
+  assert.equal(analysis.kind, 'image');
   assert.equal(analysis.metrics.fileName, 'sample.bin');
+  assert.equal(analysis.capabilities.syntheticMediaClassifier.available, false);
+  assert.equal(analysis.capabilities.watermarkDetector.available, false);
+  assert.ok(analysis.signals.some((signal) => signal.category === 'scope'));
 });
 
-test('video metadata analysis reports its limited scope', () => {
-  const analysis = analyzeVideoProvenance(Buffer.from('ftypisom not a complete video'), {
+test('video authenticity reports that frame and audio analysis are disabled', () => {
+  const analysis = analyzeVideoAuthenticity(Buffer.from('ftypisom not a complete video'), {
     fileName: 'clip.mp4',
     mimeType: 'video/mp4'
   });
   invariant(analysis);
-  assert.equal(analysis.type, 'video');
+  assert.equal(analysis.type, 'authenticity');
+  assert.equal(analysis.kind, 'video');
   assert.ok(
     analysis.signals.some((signal) => signal.category === 'scope'),
     'scope signal is always present'
   );
+  assert.equal(analysis.capabilities.videoFrameAnalysis.available, false);
 });

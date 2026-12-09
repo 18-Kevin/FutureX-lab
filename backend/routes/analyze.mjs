@@ -1,8 +1,20 @@
 import express from 'express';
 import { analyzePrivacyText, analyzeTermsText, analyzePlatformText, analyzeWebsite } from '../services/analyzers.mjs';
-import { analyzeTextProvenance, analyzeImageProvenance, analyzeVideoProvenance } from '../services/media.mjs';
+import {
+  analyzeImageAuthenticity,
+  analyzeTextAuthenticity,
+  analyzeVideoAuthenticity
+} from '../services/authenticity.mjs';
 import { extractDocument, DocumentError, MAX_DOCUMENT_BYTES } from '../services/documents.mjs';
 import { countWords, fetchPage, htmlToText, isUrlLike, normalizeUrlInput, WebError } from '../services/web.mjs';
+import {
+  applyLinkReputation,
+  detectionToAnalysis,
+  scanLink,
+  scanMessage
+} from '../services/engine.mjs';
+import { lookupUrls, threatIntelStatus } from '../services/threatIntel.mjs';
+import { extractUrls } from '../../shared/detection/url.mjs';
 import { authenticateToken } from '../middleware/auth.mjs';
 import { analysisLimiter } from '../middleware/rateLimiter.mjs';
 import { aiStatus, explainAnalysis, refineText } from '../config/ai.mjs';
@@ -11,15 +23,58 @@ import { createAnalysis } from '../config/database.mjs';
 const router = express.Router();
 
 const MAX_TEXT_CHARS = 60000;
+const MAX_MESSAGE_CHARS = 20000;
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
+
+const MESSAGE_LANGUAGES = new Set(['auto', 'en', 'hi', 'de', 'ar']);
+const ANALYSIS_LOCALES = new Set(['en', 'hi', 'de', 'ar']);
+
+function optionValue(value, allowed, fallback) {
+  const clean = typeof value === 'string' ? value.toLowerCase().split('-')[0] : '';
+  return allowed.has(clean) ? clean : fallback;
+}
+
+async function optionalLinkReputation(result, input, { consent, locale }) {
+  const urls = extractUrls(input);
+  const configured = threatIntelStatus().configured;
+
+  if (!consent || !urls.length) {
+    result.meta.externalChecks = {
+      linkReputation: {
+        consent: Boolean(consent),
+        configured,
+        requested: consent ? urls.length : 0,
+        used: false,
+        reason: consent ? 'no-links' : 'not-requested'
+      }
+    };
+    return result;
+  }
+
+  const intel = await lookupUrls(urls);
+  const enriched = applyLinkReputation(result, intel, locale);
+  enriched.meta.externalChecks = {
+    linkReputation: {
+      consent: true,
+      configured: Boolean(intel.configured),
+      requested: urls.length,
+      used: Boolean(intel.checked),
+      flagged: intel.matches?.length || 0,
+      error: intel.error || null
+    }
+  };
+  return enriched;
+}
 
 const TOOL_LABELS = {
   privacy: 'privacy policy',
   terms: 'terms and conditions',
   platform: 'app/platform policy',
   website: 'website credibility',
-  document: 'uploaded document'
+  document: 'uploaded document',
+  message: 'message',
+  link: 'link'
 };
 
 const REFINE_STYLES = new Set(['natural', 'professional', 'academic', 'simple', 'concise', 'engaging']);
@@ -127,8 +182,9 @@ function decodeBase64(data, maxBytes, label) {
 async function finalizeAnalysis(result, { req, source, sourceText, tool }) {
   let ai = null;
   const status = aiStatus();
+  const aiConsent = req.body?.consent?.ai === true;
 
-  if (status.configured && sourceText) {
+  if (status.configured && sourceText && aiConsent) {
     const explanation = await explainAnalysis({
       tool: TOOL_LABELS[tool] || tool,
       sourceText,
@@ -232,6 +288,68 @@ router.post('/website', authenticateToken, analysisLimiter, async (req, res, nex
   }
 });
 
+router.post('/message', authenticateToken, analysisLimiter, async (req, res, next) => {
+  try {
+    const input = cleanInput(req.body?.input ?? req.body?.text, MAX_MESSAGE_CHARS);
+    if (!input) throw badRequest('Paste a message, email or SMS to assess.');
+
+    const locale = optionValue(req.body?.locale, ANALYSIS_LOCALES, 'en');
+    const language = optionValue(req.body?.language, MESSAGE_LANGUAGES, 'auto');
+    const consent = req.body?.consent?.linkReputation === true;
+
+    let result = scanMessage(input, { language, locale });
+    if (!result.ok) throw badRequest(result.error || 'That message could not be analysed.');
+
+    result = await optionalLinkReputation(result, input, { consent, locale });
+
+    const analysis = await finalizeAnalysis(detectionToAnalysis(result), {
+      req,
+      source: { kind: 'message', preview: input.slice(0, 300) },
+      sourceText: '',
+      tool: 'message'
+    });
+    res.json({
+      analysis,
+      engine: {
+        version: result.meta.engineVersion,
+        model: result.meta.model?.version || null,
+        threatIntel: result.meta.threatIntel || null
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/link', authenticateToken, analysisLimiter, async (req, res, next) => {
+  try {
+    const input = cleanInput(req.body?.input ?? req.body?.url, 2048);
+    if (!input) throw badRequest('Enter a link to assess.');
+    const locale = optionValue(req.body?.locale, ANALYSIS_LOCALES, 'en');
+    const consent = req.body?.consent?.linkReputation === true;
+
+    let result = scanLink(input, { locale });
+    result = await optionalLinkReputation(result, result.meta.url || input, { consent, locale });
+
+    const analysis = await finalizeAnalysis(detectionToAnalysis(result), {
+      req,
+      source: { kind: 'url', url: result.meta.url || input, preview: input.slice(0, 300) },
+      sourceText: '',
+      tool: 'link'
+    });
+    res.json({
+      analysis,
+      engine: {
+        version: result.meta.engineVersion,
+        model: result.meta.model?.version || null,
+        threatIntel: result.meta.threatIntel || null
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.post('/text', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const input = cleanInput(req.body?.text);
@@ -240,7 +358,7 @@ router.post('/text', authenticateToken, analysisLimiter, async (req, res, next) 
       throw badRequest('Add at least 20 words so the stylometric estimate has something to work with.');
     }
 
-    const result = analyzeTextProvenance(input);
+    const result = analyzeTextAuthenticity(input);
     const analysis = await finalizeAnalysis(result, {
       req,
       source: { kind: 'text', preview: input.slice(0, 300) },
@@ -262,7 +380,7 @@ router.post('/image', authenticateToken, analysisLimiter, async (req, res, next)
     }
 
     const buffer = decodeBase64(req.body?.data, MAX_IMAGE_BYTES, 'image');
-    const result = analyzeImageProvenance(buffer, { fileName, mimeType });
+    const result = analyzeImageAuthenticity(buffer, { fileName, mimeType });
     const analysis = await finalizeAnalysis(result, {
       req,
       source: {
@@ -302,20 +420,7 @@ router.post('/document', authenticateToken, analysisLimiter, async (req, res, ne
       );
     }
 
-    const result = analyzeTextProvenance(extraction.text);
-    result.type = 'document';
-    result.title = 'Document provenance estimate';
-    result.metrics = {
-      ...result.metrics,
-      format: extraction.kind,
-      formatLabel: extraction.formatLabel,
-      bytes: extraction.stats.bytes,
-      documentWords: extraction.stats.words,
-      paragraphs: extraction.stats.paragraphs,
-      pages: extraction.stats.pages,
-      truncated: extraction.stats.truncated,
-      extractionWarnings: extraction.warnings
-    };
+    const result = analyzeTextAuthenticity(extraction.text, { kind: 'document', extraction });
     if (extraction.warnings.length) {
       result.takeaways = [...result.takeaways, ...extraction.warnings.slice(0, 2)];
     }
@@ -351,7 +456,7 @@ router.post('/video', authenticateToken, analysisLimiter, async (req, res, next)
     }
 
     const buffer = decodeBase64(req.body?.data, MAX_VIDEO_BYTES, 'video');
-    const result = analyzeVideoProvenance(buffer, { fileName, mimeType });
+    const result = analyzeVideoAuthenticity(buffer, { fileName, mimeType });
     const analysis = await finalizeAnalysis(result, {
       req,
       source: {

@@ -112,6 +112,7 @@ before(async () => {
       EMAIL_FROM: '',
       SMTP_HOST: '',
       ADMIN_EMAILS: 'admin@test.local',
+      GOOGLE_SAFE_BROWSING_KEY: '',
       RATE_LIMIT_MAX_REQUESTS: '10000',
       RETENTION_INTERVAL_HOURS: '24'
     },
@@ -236,6 +237,76 @@ test('registration, email verification and authenticated analyzers', async () =>
   assert.equal(exported.account.email, 'ada@test.local');
   assert.ok(exported.analyses.some((item) => item.id === analysisBody.analysis.id));
   assert.ok(!JSON.stringify(exported).includes('passwordHash'), 'export never contains password hashes');
+});
+
+test('message and link detection endpoints persist evidence-first results', async () => {
+  const jar = new Jar();
+  await bootstrap(jar);
+  const login = await request(jar, '/api/auth/login', {
+    method: 'POST',
+    body: { email: 'ada@test.local', password: PASSWORD }
+  });
+  assert.equal(login.status, 200, JSON.stringify(await json(login)));
+
+  const scam = await request(jar, '/api/analyze/message', {
+    method: 'POST',
+    body: {
+      input:
+        'URGENT: your account will be suspended. Confirm your password and one-time code at http://paypal-secure-login.xyz/verify within 24 hours.'
+    }
+  });
+  const scamBody = await json(scam);
+  assert.equal(scam.status, 200, JSON.stringify(scamBody));
+  assert.equal(scamBody.analysis.type, 'message');
+  assert.equal(scamBody.analysis.verdict, 'High risk');
+  assert.ok(scamBody.analysis.score >= 58);
+  assert.ok(scamBody.analysis.signals.length >= 3);
+  assert.ok(scamBody.analysis.takeaways.some((item) => /link/i.test(item)));
+  assert.equal(scamBody.analysis.persisted, true);
+  assert.equal(scamBody.engine.version, '2.0.0');
+  assert.match(scamBody.engine.model, /^fx-sms-logreg/);
+  assert.equal(scamBody.analysis.metrics.externalChecks.linkReputation.consent, false);
+
+  const benign = await request(jar, '/api/analyze/message', {
+    method: 'POST',
+    body: { input: 'Hi team, the invoice is attached. Please review it by Friday.' }
+  });
+  const benignBody = await json(benign);
+  assert.equal(benign.status, 200);
+  assert.equal(benignBody.analysis.verdict, 'No significant risk detected');
+
+  const link = await request(jar, '/api/analyze/link', {
+    method: 'POST',
+    body: { input: 'http://paypal-secure-login.xyz/verify' }
+  });
+  const linkBody = await json(link);
+  assert.equal(link.status, 200, JSON.stringify(linkBody));
+  assert.equal(linkBody.analysis.type, 'link');
+  assert.equal(linkBody.analysis.verdict, 'High risk');
+  assert.ok(linkBody.analysis.score >= 70);
+
+  const consent = await request(jar, '/api/analyze/message', {
+    method: 'POST',
+    body: {
+      input: 'Please check http://example.com before Friday.',
+      consent: { linkReputation: true }
+    }
+  });
+  const consentBody = await json(consent);
+  assert.equal(consent.status, 200, JSON.stringify(consentBody));
+  assert.equal(consentBody.analysis.metrics.externalChecks.linkReputation.consent, true);
+  assert.equal(consentBody.analysis.metrics.externalChecks.linkReputation.configured, false);
+  assert.equal(consentBody.analysis.metrics.externalChecks.linkReputation.used, false);
+
+  const history = await json(await request(jar, '/api/history?type=message'));
+  assert.ok(history.items.length >= 2);
+  assert.ok(history.items.every((item) => item.type === 'message'));
+
+  const badInput = await request(jar, '/api/analyze/message', {
+    method: 'POST',
+    body: { input: '   ' }
+  });
+  assert.equal(badInput.status, 400);
 });
 
 test('consent, telemetry gating, feedback and contact work', async () => {

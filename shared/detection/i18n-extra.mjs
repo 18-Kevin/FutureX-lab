@@ -50,7 +50,12 @@ const EXTRA = {
     'detail.urlInvalid': 'The input is not a valid public http or https address.',
     'evidence.urlOfficial': 'Official-looking domain ending',
     'detail.urlOfficial': 'The link uses a domain that belongs to {brand}. Still verify the exact path and request.',
-    'detail.urlCount': 'The message contains {count} link(s). The riskiest link scored {score}/100.'
+    'detail.urlCount': 'The message contains {count} link(s). The riskiest link scored {score}/100.',
+    'evidence.threatIntelFlagged': 'Link flagged by a reputation service',
+    'detail.threatIntelFlagged': 'A link reputation service flagged {urls} as malicious or social-engineering content.',
+    'evidence.threatIntelClear': 'No reputation match',
+    'detail.threatIntelClear': 'A link reputation service did not flag the checked links. Absence of a match is not proof of safety.',
+    'detail.threatIntelUnavailable': 'A link reputation check was requested but could not be completed. Local URL analysis still ran.'
   },
   hi: {
     'error.empty': 'विश्लेषण के लिए संदेश या लिंक पेस्ट करें।',
@@ -94,7 +99,12 @@ const EXTRA = {
     'detail.urlInvalid': 'यह मान्य सार्वजनिक http या https पता नहीं है।',
     'evidence.urlOfficial': 'आधिकारिक जैसा डोमेन अंत',
     'detail.urlOfficial': 'लिंक {brand} के डोमेन का उपयोग करता है। फिर भी सटीक पथ और अनुरोध की पुष्टि करें।',
-    'detail.urlCount': 'संदेश में {count} लिंक हैं। सबसे जोखिम भरे लिंक का स्कोर {score}/100 है।'
+    'detail.urlCount': 'संदेश में {count} लिंक हैं। सबसे जोखिम भरे लिंक का स्कोर {score}/100 है।',
+    'evidence.threatIntelFlagged': 'प्रतिष्ठा सेवा ने लिंक को चिह्नित किया',
+    'detail.threatIntelFlagged': 'लिंक प्रतिष्ठा सेवा ने {urls} को दुर्भावनापूर्ण या सोशल-इंजीनियरिंग सामग्री के रूप में चिह्नित किया।',
+    'evidence.threatIntelClear': 'प्रतिष्ठा सेवा में कोई मेल नहीं',
+    'detail.threatIntelClear': 'लिंक प्रतिष्ठा सेवा ने जाँचे गए लिंक को चिह्नित नहीं किया। मेल न मिलना सुरक्षा का प्रमाण नहीं है।',
+    'detail.threatIntelUnavailable': 'लिंक प्रतिष्ठा जाँच का अनुरोध हुआ था लेकिन पूरा नहीं हो सका। स्थानीय URL विश्लेषण फिर भी चला।'
   },
   de: {
     'error.empty': 'Fügen Sie eine Nachricht oder einen Link zur Analyse ein.',
@@ -138,7 +148,12 @@ const EXTRA = {
     'detail.urlInvalid': 'Die Eingabe ist keine gültige öffentliche http- oder https-Adresse.',
     'evidence.urlOfficial': 'Offiziell wirkende Domain-Endung',
     'detail.urlOfficial': 'Der Link verwendet eine Domain von {brand}. Prüfen Sie dennoch den genauen Pfad und die Anfrage.',
-    'detail.urlCount': 'Die Nachricht enthält {count} Link(s). Der riskanteste Link erreicht {score}/100.'
+    'detail.urlCount': 'Die Nachricht enthält {count} Link(s). Der riskanteste Link erreicht {score}/100.',
+    'evidence.threatIntelFlagged': 'Link von einem Reputationsdienst markiert',
+    'detail.threatIntelFlagged': 'Ein Link-Reputationsdienst hat {urls} als schädlich oder als Social-Engineering-Inhalt markiert.',
+    'evidence.threatIntelClear': 'Kein Reputationstreffer',
+    'detail.threatIntelClear': 'Ein Link-Reputationsdienst hat die geprüften Links nicht markiert. Das Fehlen eines Treffers ist kein Beweis für Sicherheit.',
+    'detail.threatIntelUnavailable': 'Eine Link-Reputationsprüfung wurde angefordert, konnte aber nicht abgeschlossen werden. Die lokale URL-Analyse lief trotzdem.'
   },
   ar: {
     'error.empty': 'الصق رسالة أو رابطاً للتحليل.',
@@ -182,7 +197,12 @@ const EXTRA = {
     'detail.urlInvalid': 'الإدخال ليس عنوان http أو https عاماً صالحاً.',
     'evidence.urlOfficial': 'نهاية نطاق تبدو رسمية',
     'detail.urlOfficial': 'يستخدم الرابط نطاقاً يخص {brand}. ومع ذلك تحقق من المسار والطلب بدقة.',
-    'detail.urlCount': 'تحتوي الرسالة على {count} رابط. أعلى رابط خطورة حصل على {score}/100.'
+    'detail.urlCount': 'تحتوي الرسالة على {count} رابط. أعلى رابط خطورة حصل على {score}/100.',
+    'evidence.threatIntelFlagged': 'رابط أُبلغ عنه من خدمة سمعة',
+    'detail.threatIntelFlagged': 'أبلغت خدمة سمعة الروابط عن {urls} كمحتوى ضار أو تصيد.',
+    'evidence.threatIntelClear': 'لا يوجد تطابق في خدمة السمعة',
+    'detail.threatIntelClear': 'لم تُبلّغ خدمة سمعة الروابط عن الروابط المفحوصة. عدم وجود تطابق ليس دليلاً على الأمان.',
+    'detail.threatIntelUnavailable': 'طُلب فحص سمعة الروابط لكنه لم يكتمل. ومع ذلك تم تحليل الروابط محلياً.'
   }
 };
 
