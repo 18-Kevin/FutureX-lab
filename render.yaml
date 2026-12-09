@@ -14,12 +14,11 @@ services:
         generateValue: true
       - key: DB_DRIVER
         value: json
-      # For PostgreSQL, set DB_DRIVER=postgres and DATABASE_URL, then run the
-      # migration script once. Keep DATABASE_PATH only for the JSON driver.
+      # JSON driver by default. To switch to PostgreSQL, set DB_DRIVER=postgres,
+      # remove DATABASE_PATH, add DATABASE_URL in the dashboard and run the
+      # migration script once.
       - key: DATABASE_PATH
         value: /var/data/futurex/database.json
-      - key: DATABASE_URL
-        sync: false
       - key: PGSSL
         value: "true"
       - key: ADMIN_EMAILS
