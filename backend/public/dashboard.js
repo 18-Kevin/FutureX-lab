@@ -19,7 +19,6 @@
     statTotal: $('#statTotal'),
     statRecent: $('#statRecent'),
     statAverage: $('#statAverage'),
-    statChats: $('#statChats'),
     historyList: $('#historyList'),
     historyFilter: $('#historyFilter'),
     historyPrev: $('#historyPrev'),
@@ -75,15 +74,18 @@
   };
 
   const TYPE_LABELS = {
+    message: 'Message scan',
+    link: 'Link scan',
+    authenticity: 'Content authenticity',
     privacy: 'Privacy policy',
     terms: 'Terms & conditions',
     platform: 'App / platform',
     website: 'Website trust',
-    text: 'Text provenance',
-    document: 'Document provenance',
-    image: 'Image provenance',
-    video: 'Video provenance',
-    refine: 'Writing refinement'
+    text: 'Text authenticity (legacy)',
+    document: 'Document authenticity (legacy)',
+    image: 'Image authenticity (legacy)',
+    video: 'Video authenticity (legacy)',
+    refine: 'Writing refinement (legacy)'
   };
 
   const TRUST_TYPES = new Set(['privacy', 'terms', 'platform', 'website']);
@@ -233,7 +235,6 @@
     els.statTotal.textContent = analysisStats?.total ?? 0;
     els.statRecent.textContent = analysisStats?.last30Days ?? 0;
     els.statAverage.textContent = analysisStats?.averageScore ?? '—';
-    els.statChats.textContent = user.stats?.chatCount ?? 0;
 
     els.accountFacts.replaceChildren(
       factRow('Email', user.email),
@@ -310,8 +311,8 @@
       if (historyType !== 'all') empty.append(` of type "${TYPE_LABELS[historyType] || historyType}"`);
       empty.append(' yet. ');
       const link = document.createElement('a');
-      link.href = '/#trust';
-      link.textContent = 'Run an analysis';
+      link.href = '/#scanner';
+      link.textContent = 'Run a scan';
       empty.append(link, ' and it will appear here automatically.');
       els.historyList.appendChild(empty);
       return;

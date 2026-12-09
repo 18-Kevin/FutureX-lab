@@ -57,7 +57,7 @@
     if (currentUser) return true;
     pendingAction = typeof action === 'function' ? action : null;
     openAuth('login');
-    showToast('Sign in to run analyzers, AI tools and saved history.');
+    showToast('Sign in to run scanners, analyzers and save your history.');
     return false;
   }
 
@@ -218,7 +218,6 @@
     const response = await fetch('/api/auth/logout', { method: 'POST' });
     if (!response.ok) return;
     updateAuth(null);
-    chatHistory = [];
     showToast('Signed out.');
   });
 
@@ -299,7 +298,6 @@
     element.addEventListener('mouseenter', () => {
       if (!cursor || coarsePointer) return;
       cursor.classList.add('is-hover');
-      cursorCenter.textContent = element.id === 'aiToggle' ? '🤖' : '⌕';
     });
 
     element.addEventListener('mouseleave', () => {
@@ -584,12 +582,12 @@ We share data with third-party advertising partners and analytics providers. We 
     }
   }
 
-  $$('.tool-tab').forEach((tab) => {
+  $$('.tool-tab[data-target]').forEach((tab) => {
     tab.addEventListener('click', () => {
       const target = tab.dataset.target;
 
-      $$('.tool-tab').forEach((item) => item.classList.toggle('active', item === tab));
-      $$('.tool-panel').forEach((panel) => {
+      $$('.tool-tab[data-target]').forEach((item) => item.classList.toggle('active', item === tab));
+      $$('#trust .tool-panel').forEach((panel) => {
         panel.classList.toggle('active', panel.id === target);
       });
 
@@ -620,16 +618,258 @@ We share data with third-party advertising partners and analytics providers. We 
     });
   });
 
-  /* ------------------------- media provenance ---------------------------- */
+  /* ------------------------------- scanner ------------------------------- */
 
-  const detectConfig = {
-    text: { label: 'Stylometric estimate', unit: 'words' },
-    image: { label: 'Image metadata', unit: 'file' },
-    video: { label: 'Video metadata', unit: 'file' },
-    document: { label: 'Document provenance', unit: 'document' }
+  const scanConfig = {
+    message: {
+      input: '#messageInput',
+      language: '#messageLanguage',
+      consent: '#messageLinkConsent',
+      button: '#scanMessageButton',
+      empty: 'Paste a message, email or SMS to assess.'
+    },
+    link: {
+      input: '#linkInput',
+      consent: '#linkReputationConsent',
+      button: '#scanLinkButton',
+      empty: 'Enter a link to assess.'
+    }
   };
-  const selectedFiles = { image: null, video: null, document: null };
-  const detectText = $('#detectText');
+
+  const scanError = $('#scanError');
+  const scanLoading = $('#scanLoading');
+  const scanLoadingText = $('#scanLoadingText');
+  const scanResults = $('#scanResults');
+  const scanVerdictBox = $('#scanVerdictBox');
+  const scanBadge = $('#scanBadge');
+  const scanLabel = $('#scanLabel');
+  const scanTitle = $('#scanTitle');
+  const scanSummary = $('#scanSummary');
+  const scanMeta = $('#scanMeta');
+  const scanScore = $('#scanScore');
+  const scanActions = $('#scanActions');
+  const scanEvidence = $('#scanEvidence');
+  const scanCaveat = $('#scanCaveat');
+
+  const SCAN_STATES = {
+    high: { text: 'High risk', tone: 'bad' },
+    uncertain: { text: 'Uncertain', tone: 'warn' },
+    low: { text: 'No significant risk detected', tone: 'good' }
+  };
+
+  function scanState(analysis) {
+    const level = analysis?.metrics?.riskLevel;
+    if (SCAN_STATES[level]) return SCAN_STATES[level];
+    const score = Number(analysis?.score) || 0;
+    return score >= 70 ? SCAN_STATES.high : score >= 40 ? SCAN_STATES.uncertain : SCAN_STATES.low;
+  }
+
+  function signalStatus(signal) {
+    return ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
+  }
+
+  function signalIcon(status) {
+    return status === 'good' ? '✓' : status === 'warn' ? '!' : '×';
+  }
+
+  function fillEvidence(container, signals, limit = 12) {
+    if (!container) return;
+    container.replaceChildren();
+    for (const signal of (signals || []).slice(0, limit)) {
+      const status = signalStatus(signal);
+      const card = document.createElement('div');
+      card.className = `signal-card ${status}`;
+
+      const icon = document.createElement('div');
+      icon.className = 'signal-icon';
+      icon.textContent = signalIcon(status);
+
+      const body = document.createElement('div');
+      const heading = document.createElement('h5');
+      heading.textContent = signal.title || 'Signal';
+      const detail = document.createElement('p');
+      detail.textContent = signal.detail || '';
+      body.append(heading, detail);
+
+      if (signal.evidence) {
+        const evidence = document.createElement('small');
+        evidence.className = 'signal-evidence';
+        evidence.textContent = signal.evidence;
+        body.appendChild(evidence);
+      }
+
+      card.append(icon, body);
+      container.appendChild(card);
+    }
+  }
+
+  function showScanError(message) {
+    if (scanError) {
+      scanError.textContent = message;
+      scanError.hidden = false;
+    }
+    scanLoading?.classList.remove('active');
+  }
+
+  function setScanBusy(busy, copy) {
+    scanLoading?.classList.toggle('active', Boolean(busy));
+    if (busy && scanLoadingText && copy) scanLoadingText.textContent = copy;
+    if (busy && scanError) scanError.hidden = true;
+    if (busy && scanResults) scanResults.hidden = true;
+  }
+
+  function renderScanAnalysis(analysis) {
+    const state = scanState(analysis);
+    const score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
+
+    if (scanError) scanError.hidden = true;
+    if (scanResults) scanResults.hidden = false;
+
+    if (scanVerdictBox) scanVerdictBox.dataset.tone = state.tone;
+    if (scanBadge) {
+      scanBadge.textContent = state.text;
+      scanBadge.className = `scan-badge ${state.tone}`;
+    }
+    if (scanLabel) {
+      scanLabel.textContent = analysis.type === 'link' ? 'Link assessment' : 'Message assessment';
+    }
+    if (scanTitle) scanTitle.textContent = analysis.verdict || state.text;
+    if (scanSummary) scanSummary.textContent = analysis.summary || '';
+    if (scanScore) scanScore.textContent = String(score);
+
+    const meta = [`Risk score ${score}/100`, `${analysis.confidence || 'low'} confidence`];
+    if (analysis.metrics?.engineVersion) meta.push(`engine ${analysis.metrics.engineVersion}`);
+    if (analysis.metrics?.model) meta.push(`model ${analysis.metrics.model}`);
+
+    const intel = analysis.metrics?.externalChecks?.linkReputation;
+    if (intel) {
+      if (intel.used) {
+        meta.push(
+          intel.flagged
+            ? `reputation provider flagged ${intel.flagged} URL${intel.flagged === 1 ? '' : 's'}`
+            : 'reputation provider returned no match'
+        );
+      } else if (intel.consent) {
+        meta.push(intel.configured ? 'reputation check unavailable' : 'reputation provider not configured');
+      } else {
+        meta.push('local checks only');
+      }
+    }
+    if (analysis.persisted) meta.push('saved to history');
+    if (scanMeta) scanMeta.textContent = meta.filter(Boolean).join(' · ');
+
+    const actions = Array.isArray(analysis.takeaways) ? analysis.takeaways : [];
+    if (scanActions) {
+      scanActions.replaceChildren(
+        ...actions.slice(0, 7).map((item) => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          return li;
+        })
+      );
+      const block = scanActions.closest('.result-summary');
+      if (block) block.hidden = actions.length === 0;
+    }
+
+    fillEvidence(scanEvidence, analysis.signals);
+    if (scanCaveat) scanCaveat.textContent = analysis.caveat || '';
+  }
+
+  async function runScan(mode, button) {
+    const config = scanConfig[mode];
+    if (!config) return;
+
+    const input = $(config.input);
+    const value = input?.value.trim() || '';
+    if (!value) {
+      showScanError(config.empty);
+      input?.focus();
+      return;
+    }
+
+    if (!(await requireSignedIn(() => runScan(mode, button)))) return;
+
+    const original = button?.innerHTML;
+    if (button) {
+      button.disabled = true;
+      button.innerHTML = 'Assessing <span>…</span>';
+    }
+    setScanBusy(true, mode === 'link' ? 'Checking the address, domain and URL structure…' : 'Checking language, links and sender signals…');
+
+    try {
+      const payload = {
+        input: value,
+        locale: 'en',
+        consent: { linkReputation: Boolean($(config.consent)?.checked) }
+      };
+      if (mode === 'message') {
+        payload.language = $(config.language)?.value || 'auto';
+      }
+
+      const response = await fetch(`/api/analyze/${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (authExpired(response)) return;
+        throw new Error(data.error || 'The assessment could not be completed.');
+      }
+
+      if (data.analysis) renderScanAnalysis(data.analysis);
+    } catch (error) {
+      showScanError(
+        error instanceof TypeError
+          ? 'Could not reach the analysis server. Check your connection and try again.'
+          : error.message
+      );
+    } finally {
+      setScanBusy(false);
+      if (button) {
+        button.disabled = false;
+        button.innerHTML = original;
+      }
+    }
+  }
+
+  $$('[data-scan-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      $$('[data-scan-tab]').forEach((item) => item.classList.toggle('active', item === tab));
+      $$('#scanner .tool-panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === tab.dataset.scanTab);
+      });
+      if (scanError) scanError.hidden = true;
+    });
+  });
+
+  [['message', '#scanMessageButton'], ['link', '#scanLinkButton']].forEach(([mode, selector]) => {
+    $(selector)?.addEventListener('click', () => runScan(mode, $(selector)));
+  });
+
+  $('#loadScamDemo')?.addEventListener('click', () => {
+    const input = $('#messageInput');
+    if (!input) return;
+    input.value =
+      'URGENT: Your parcel could not be delivered because the address is incomplete. ' +
+      'Pay the redelivery fee within 24 hours at https://royalmail-redelivery.top/pay or the parcel will be returned. ' +
+      'Reply STOP to opt out.';
+    input.focus();
+  });
+
+  $('#loadPhishingDemo')?.addEventListener('click', () => {
+    const input = $('#linkInput');
+    if (!input) return;
+    input.value = 'http://paypa1-secure-login.top/account/verify?session=482913';
+    input.focus();
+  });
+
+  /* ---------------------------- authenticity ----------------------------- */
+
+  const authenticityText = $('#detectText');
+  const authenticityUpload = $('#authenticityUpload');
+  const checkTextButton = $('#checkTextButton');
+  const checkFileButton = $('#checkFileButton');
   const detectMeter = $('#detectMeter');
   const detectScore = $('#detectScore');
   const detectConfidence = $('#detectConfidence');
@@ -639,64 +879,55 @@ We share data with third-party advertising partners and analytics providers. We 
   const detectEvidence = $('#detectEvidence');
   const detectCaveat = $('#detectCaveat');
 
-  $$('.detect-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      $$('.detect-tab').forEach((item) => item.classList.toggle('active', item === tab));
-      $$('.detect-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.dataset.panel === tab.dataset.mode);
-      });
-    });
-  });
-
-  function showDetectError(message) {
+  function showAuthenticityError(message) {
     if (detectMeter) detectMeter.style.width = '0%';
     if (detectScore) detectScore.textContent = '—';
-    if (detectConfidence) detectConfidence.textContent = 'Analysis failed';
+    if (detectConfidence) detectConfidence.textContent = 'Assessment failed';
     if (detectLabel) detectLabel.textContent = 'Could not inspect';
-    if (detectTitle) detectTitle.textContent = 'Analysis unavailable';
+    if (detectTitle) detectTitle.textContent = 'Assessment unavailable';
     if (detectDesc) detectDesc.textContent = message;
     detectEvidence?.replaceChildren();
     if (detectCaveat) detectCaveat.textContent = '';
   }
 
-  function renderDetection(analysis) {
-    const type = analysis.type;
-    const config = detectConfig[type] || detectConfig.text;
-    const score = Math.max(0, Math.min(100, Number(analysis.score) || 0));
+  function setAuthenticityBusy(busy) {
+    if (checkTextButton) checkTextButton.disabled = busy;
+    if (checkFileButton) checkFileButton.disabled = busy;
+  }
+
+  function renderAuthenticity(analysis) {
+    const score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
 
     if (detectMeter) detectMeter.style.width = `${score}%`;
     if (detectScore) detectScore.textContent = `${score}/100`;
-    if (detectLabel) detectLabel.textContent = config.label;
-    if (detectConfidence) detectConfidence.textContent = `${analysis.confidence} confidence · evidence coverage`;
-    if (detectTitle) detectTitle.textContent = analysis.verdict || 'Analysis complete';
+    if (detectLabel) detectLabel.textContent = analysis.scoreLabel || 'Authenticity concern score';
+    if (detectConfidence) {
+      detectConfidence.textContent = `${analysis.confidence || 'low'} confidence · descriptive signals only`;
+    }
+    if (detectTitle) detectTitle.textContent = analysis.verdict || 'Assessment complete';
     if (detectDesc) detectDesc.textContent = analysis.summary || '';
 
-    detectEvidence?.replaceChildren();
-    for (const signal of analysis.signals || []) {
-      const li = document.createElement('li');
-      li.className = ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
-      const strong = document.createElement('b');
-      strong.textContent = `${signal.title}: `;
-      li.append(strong, document.createTextNode(signal.detail || ''));
-      detectEvidence.appendChild(li);
-    }
+    fillEvidence(detectEvidence, analysis.signals, 20);
 
     const extras = [];
-    if (analysis.metrics?.wordCount) extras.push(`${analysis.metrics.wordCount} words`);
+    if (analysis.metrics?.words) extras.push(`${analysis.metrics.words} words`);
     if (analysis.metrics?.formatLabel) extras.push(analysis.metrics.formatLabel);
     else if (analysis.metrics?.format) extras.push(String(analysis.metrics.format).toUpperCase());
     if (analysis.metrics?.width && analysis.metrics?.height) {
       extras.push(`${analysis.metrics.width}×${analysis.metrics.height}`);
     }
-    if (analysis.metrics?.pages) extras.push(`${analysis.metrics.pages} page${analysis.metrics.pages === 1 ? '' : 's'}`);
+    if (analysis.metrics?.pages) {
+      extras.push(`${analysis.metrics.pages} page${analysis.metrics.pages === 1 ? '' : 's'}`);
+    }
     if (analysis.metrics?.bytes) extras.push(`${(analysis.metrics.bytes / 1024).toFixed(1)} KB`);
-    const warnings = Array.isArray(analysis.metrics?.extractionWarnings)
-      ? analysis.metrics.extractionWarnings
-      : [];
+
+    const disabled = Object.entries(analysis.capabilities || {})
+      .filter(([, capability]) => capability && capability.available === false)
+      .map(([key]) => key.replace(/([A-Z])/g, ' $1').toLowerCase());
+    if (disabled.length) extras.push(`not applied: ${disabled.join(', ')}`);
+
     if (detectCaveat) {
-      detectCaveat.textContent = [analysis.caveat, ...warnings, extras.join(' · ')]
-        .filter(Boolean)
-        .join(' ');
+      detectCaveat.textContent = [analysis.caveat, extras.join(' · ')].filter(Boolean).join(' ');
     }
   }
 
@@ -709,34 +940,42 @@ We share data with third-party advertising partners and analytics providers. We 
     });
   }
 
-  async function runDetection(type, button) {
-    if (!(await requireSignedIn(() => runDetection(type, button)))) return;
+  function authenticityKind(file) {
+    if (file.type.startsWith('image/')) return 'image';
+    if (file.type.startsWith('video/')) return 'video';
+    const name = file.name.toLowerCase();
+    if (/\.(png|jpe?g|webp|gif|avif|heic|bmp)$/.test(name)) return 'image';
+    if (/\.(mp4|mov|webm|mkv|avi|mpe?g)$/.test(name)) return 'video';
+    return 'document';
+  }
+
+  async function runAuthenticity(kind, button) {
+    if (!(await requireSignedIn(() => runAuthenticity(kind, button)))) return;
 
     const original = button?.innerHTML;
     if (button) {
       button.disabled = true;
-      button.innerHTML = 'Analyzing <span>…</span>';
+      button.innerHTML = 'Inspecting <span>…</span>';
     }
+    setAuthenticityBusy(true);
 
     try {
       let url = '/api/analyze/text';
       let body;
 
-      if (type === 'text') {
-        const text = detectText?.value.trim() || '';
+      if (kind === 'text') {
+        const text = authenticityText?.value.trim() || '';
         if (!text) throw new Error('Paste some text to inspect.');
         body = { text };
       } else {
-        const file = selectedFiles[type];
-        const noun = type === 'image' ? 'image' : type === 'video' ? 'video' : 'document';
-        if (!file) throw new Error(`Choose a ${noun} file first.`);
+        const file = authenticityUpload?.files?.[0];
+        if (!file) throw new Error('Choose a file to inspect first.');
 
-        const limit =
-          type === 'image' ? 8 * 1024 * 1024 : type === 'video' ? 18 * 1024 * 1024 : 12 * 1024 * 1024;
-        const limitMb = type === 'image' ? 8 : type === 'video' ? 18 : 12;
-        if (file.size > limit) {
+        const type = authenticityKind(file);
+        const limit = type === 'image' ? 8 : type === 'video' ? 18 : 12;
+        if (file.size > limit * 1024 * 1024) {
           throw new Error(
-            `That ${noun} is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is ${limitMb} MB.`
+            `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The ${type} limit is ${limit} MB.`
           );
         }
 
@@ -756,17 +995,18 @@ We share data with third-party advertising partners and analytics providers. We 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         if (authExpired(response)) return;
-        throw new Error(data.error || 'The inspection could not be completed.');
+        throw new Error(data.error || 'The assessment could not be completed.');
       }
 
-      renderDetection(data.analysis);
+      renderAuthenticity(data.analysis);
     } catch (error) {
-      showDetectError(
+      showAuthenticityError(
         error instanceof TypeError
-          ? 'Could not reach the analysis server. Check that the backend is running and try again.'
+          ? 'Could not reach the analysis server. Check your connection and try again.'
           : error.message
       );
     } finally {
+      setAuthenticityBusy(false);
       if (button) {
         button.disabled = false;
         button.innerHTML = original;
@@ -774,27 +1014,19 @@ We share data with third-party advertising partners and analytics providers. We 
     }
   }
 
-  $$('.detection-btn').forEach((button) => {
-    button.addEventListener('click', () => runDetection(button.dataset.type, button));
-  });
+  checkTextButton?.addEventListener('click', () => runAuthenticity('text', checkTextButton));
+  checkFileButton?.addEventListener('click', () => runAuthenticity('file', checkFileButton));
 
-  $$('input[type="file"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const type =
-        input.id === 'imageUpload' ? 'image' : input.id === 'videoUpload' ? 'video' : 'document';
-      if (!(type in selectedFiles)) return;
-      selectedFiles[type] = file;
-
-      const zone = input.closest('.upload-zone');
-      const label = zone?.querySelector('b');
-      const detail = zone?.querySelector('small');
-      if (label) label.textContent = file.name;
-      if (detail) {
-        detail.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB · ready to inspect`;
-      }
-    });
+  authenticityUpload?.addEventListener('change', () => {
+    const file = authenticityUpload.files?.[0];
+    if (!file) return;
+    const zone = authenticityUpload.closest('.upload-zone');
+    const label = zone?.querySelector('b');
+    const detail = zone?.querySelector('small');
+    if (label) label.textContent = file.name;
+    if (detail) {
+      detail.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB · ready to inspect`;
+    }
   });
 
   $$('.upload-zone').forEach((zone) => {
@@ -816,155 +1048,6 @@ We share data with third-party advertising partners and analytics providers. We 
       input.files = event.dataTransfer.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
     });
-  });
-
-  /* --------------------------- writing refinement ------------------------ */
-
-  const refineInput = $('#refineInput');
-  const refineCount = $('#refineCount');
-  const refineRun = $('#refineRun');
-  const refineStatus = $('#refineStatus');
-  const refineOutput = $('#refineOutput');
-  const refineMeta = $('#refineMeta');
-  const refineActions = $('#refineActions');
-  const refineError = $('#refineError');
-  const refineCopy = $('#refineCopy');
-  const refineDownload = $('#refineDownload');
-  const refineAnalyze = $('#refineAnalyze');
-  let lastRefinement = null;
-
-  function updateRefineCount() {
-    if (refineCount && refineInput) {
-      refineCount.textContent = `${refineInput.value.length.toLocaleString()} / 12,000`;
-    }
-  }
-
-  function showRefineError(message) {
-    if (!refineError) return;
-    refineError.textContent = message;
-    refineError.hidden = false;
-  }
-
-  function clearRefineError() {
-    if (refineError) {
-      refineError.hidden = true;
-      refineError.textContent = '';
-    }
-  }
-
-  refineInput?.addEventListener('input', updateRefineCount);
-  updateRefineCount();
-
-  async function runRefinement() {
-    const text = refineInput?.value.trim() || '';
-    clearRefineError();
-
-    if (!text) {
-      showRefineError('Paste the text you want to refine.');
-      refineInput?.focus();
-      return;
-    }
-    if (text.length > 12000) {
-      showRefineError('Keep refinement requests under 12,000 characters. Split longer documents into sections.');
-      return;
-    }
-
-    if (!(await requireSignedIn(runRefinement))) return;
-
-    const original = refineRun?.innerHTML;
-    if (refineRun) {
-      refineRun.disabled = true;
-      refineRun.innerHTML = 'Refining <span>…</span>';
-    }
-    if (refineStatus) refineStatus.textContent = 'Sending to the AI editor…';
-    refineActions.hidden = true;
-
-    try {
-      const response = await fetch('/api/analyze/refine', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text,
-          style: $('#refineStyle')?.value || 'natural',
-          tone: $('#refineTone')?.value || 'neutral',
-          intensity: $('#refineIntensity')?.value || 'moderate',
-          length: $('#refineLength')?.value || 'same'
-        })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (authExpired(response)) return;
-        throw new Error(data.error || 'The text could not be refined.');
-      }
-
-      const refinement = data.refinement;
-      if (!refinement?.revised) throw new Error('The AI editor returned an empty revision.');
-      lastRefinement = refinement;
-
-      refineOutput.replaceChildren();
-      const paragraph = document.createElement('p');
-      paragraph.style.margin = '0';
-      paragraph.textContent = refinement.revised;
-      refineOutput.appendChild(paragraph);
-
-      const meta = [
-        refinement.provider ? `${refinement.provider} · ${refinement.model}` : '',
-        `${refinement.originalWords} → ${refinement.revisedWords} words`,
-        refinement.persisted ? 'saved to history' : 'not saved'
-      ].filter(Boolean);
-      if (refineMeta) refineMeta.textContent = meta.join(' · ');
-      if (refineStatus) {
-        refineStatus.textContent = refinement.notes?.length
-          ? refinement.notes[0]
-          : 'Revision ready. Review every change before use.';
-      }
-      refineActions.hidden = false;
-    } catch (error) {
-      showRefineError(
-        error instanceof TypeError
-          ? 'Could not reach the refinement service. Check that the backend and AI provider are available.'
-          : error.message
-      );
-      if (refineStatus) refineStatus.textContent = 'Refinement unavailable';
-    } finally {
-      if (refineRun) {
-        refineRun.disabled = false;
-        refineRun.innerHTML = original;
-      }
-    }
-  }
-
-  refineRun?.addEventListener('click', runRefinement);
-
-  refineCopy?.addEventListener('click', async () => {
-    if (!lastRefinement?.revised) return;
-    try {
-      await navigator.clipboard.writeText(lastRefinement.revised);
-      if (refineStatus) refineStatus.textContent = 'Copied to clipboard.';
-    } catch {
-      showRefineError('Clipboard access was blocked. Select the revised text and copy it manually.');
-    }
-  });
-
-  refineDownload?.addEventListener('click', () => {
-    if (!lastRefinement?.revised) return;
-    const blob = new Blob([lastRefinement.revised], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'futurex-refined.txt';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-
-  refineAnalyze?.addEventListener('click', () => {
-    if (!lastRefinement?.revised) return;
-    if (detectText) detectText.value = lastRefinement.revised;
-    $('.detect-tab[data-mode="text"]')?.click();
-    $('#ai-detect')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    setTimeout(() => {
-      $('.detection-btn[data-type="text"]')?.click();
-    }, reduceMotion ? 0 : 450);
   });
 
   /* ------------------------------- news ---------------------------------- */
@@ -1000,107 +1083,9 @@ We share data with third-party advertising partners and analytics providers. We 
       .forEach((card) => grid.appendChild(card));
   });
 
-  /* -------------------------------- chat --------------------------------- */
-
-  const aiToggle = $('#aiToggle');
-  const chatWindow = $('#chatWindow');
-  const chatClose = $('#chatClose');
-  const chatForm = $('#chatForm');
-  const chatInput = $('#chatInput');
-  const chatMessages = $('#chatMessages');
-  const chatTyping = $('#chatTyping');
-  let chatHistory = [];
-
-  function openChat() {
-    chatWindow?.classList.add('open');
-    aiToggle?.setAttribute('aria-expanded', 'true');
-    chatInput?.focus();
-  }
-
-  function closeChat() {
-    chatWindow?.classList.remove('open');
-    aiToggle?.setAttribute('aria-expanded', 'false');
-  }
-
-  function addMessage(text, sender) {
-    const message = document.createElement('div');
-    message.className = `msg ${sender}`;
-    message.textContent = text;
-    chatMessages?.appendChild(message);
-    if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
-  }
-
-  async function getAIResponse(message) {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message,
-        history: chatHistory.slice(-6)
-      })
-    });
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      authExpired(response);
-      throw new Error(data.error || 'The AI service is unavailable right now.');
-    }
-    return data.reply || 'I could not generate a response right now.';
-  }
-
-  aiToggle?.addEventListener('click', () => {
-    chatWindow?.classList.contains('open') ? closeChat() : openChat();
-  });
-
-  chatClose?.addEventListener('click', closeChat);
-
-  chatForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-
-    const text = chatInput?.value.trim();
-    if (!text) return;
-
-    if (!(await requireSignedIn(() => chatForm.requestSubmit()))) return;
-
-    addMessage(text, 'user');
-    chatHistory.push({ role: 'user', content: text });
-    chatInput.value = '';
-    chatTyping?.classList.add('active');
-
-    try {
-      const response = await getAIResponse(text);
-      addMessage(response, 'bot');
-      chatHistory.push({ role: 'assistant', content: response });
-      chatHistory = chatHistory.slice(-8);
-    } catch (error) {
-      addMessage(error.message || 'The AI service is unavailable right now.', 'bot');
-    } finally {
-      chatTyping?.classList.remove('active');
-    }
-  });
-
-  $$('.chat-suggest').forEach((button) => {
-    button.addEventListener('click', () => {
-      if (chatInput) chatInput.value = button.dataset.suggestion || button.textContent.trim();
-      openChat();
-      chatForm?.requestSubmit();
-    });
-  });
-
-  addEventListener('pointerdown', (event) => {
-    if (
-      chatWindow?.classList.contains('open') &&
-      !chatWindow.contains(event.target) &&
-      !aiToggle?.contains(event.target)
-    ) {
-      closeChat();
-    }
-  });
-
   addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     closeAuth();
-    closeChat();
     mobileMenu?.classList.remove('open');
     menuToggle?.classList.remove('open');
     menuToggle?.setAttribute('aria-expanded', 'false');

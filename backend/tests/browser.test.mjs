@@ -158,6 +158,35 @@ test(
     assert.ok(Number(await page.textContent('#statTotal')) >= 0);
     assert.ok(await page.locator('#historyList').isVisible());
 
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#scanner', { timeout: 8000 });
+    await page.click('#loadScamDemo');
+    await page.click('#scanMessageButton');
+    await page.waitForSelector('#scanResults:not([hidden])', { timeout: 8000 });
+    assert.equal((await page.textContent('#scanBadge')).trim(), 'High risk');
+    assert.ok(Number(await page.textContent('#scanScore')) >= 58);
+    assert.ok((await page.locator('#scanEvidence .signal-card').count()) >= 3);
+    assert.ok((await page.locator('#scanActions li').count()) >= 1);
+
+    await page.click('[data-scan-tab="link-panel"]');
+    await page.click('#loadPhishingDemo');
+    await page.click('#scanLinkButton');
+    await page.waitForSelector('#scanResults:not([hidden])', { timeout: 8000 });
+    assert.equal((await page.textContent('#scanBadge')).trim(), 'High risk');
+
+    const styleSample =
+      'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
+      'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
+      'and empowers teams to navigate complex challenges. Furthermore, meticulous implementation of ' +
+      'scalable solutions ensures a holistic outcome across every function of the organisation.';
+    await page.fill('#detectText', styleSample);
+    await page.click('#checkTextButton');
+    await page.waitForFunction(() => document.querySelector('#detectScore')?.textContent !== '—', {
+      timeout: 8000
+    });
+    assert.ok((await page.textContent('#detectConfidence')).includes('descriptive'));
+    assert.ok((await page.textContent('#detectCaveat')).includes('cannot prove'));
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(150);
     const overflow = await page.evaluate(

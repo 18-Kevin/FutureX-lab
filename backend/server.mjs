@@ -10,7 +10,6 @@ import { aiStatus } from './config/ai.mjs';
 import { generalLimiter } from './middleware/rateLimiter.mjs';
 import { csrfCookie, csrfProtection, csrfToken } from './middleware/csrf.mjs';
 import authRoutes from './routes/auth.mjs';
-import chatRoutes from './routes/chat.mjs';
 import analyzeRoutes from './routes/analyze.mjs';
 import historyRoutes from './routes/history.mjs';
 import profileRoutes from './routes/profile.mjs';
@@ -112,7 +111,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/analyze', analyzeRoutes);
 app.use('/api', historyRoutes);
 app.use('/api/profile', profileRoutes);
-app.use('/api', chatRoutes);
 app.use('/api', trustRoutes);
 app.use('/api/extension', extensionRoutes);
 app.use('/api/admin', adminRoutes);
@@ -180,7 +178,7 @@ async function start() {
       console.log(
         ai.configured
           ? `AI provider: ${ai.preferred} (${ai.models[ai.preferred]})`
-          : 'AI provider: not configured (chat and AI summaries will be unavailable)'
+          : 'AI provider: not configured (optional AI explanations will be unavailable)'
       );
       console.log(
         emailConfigured()

@@ -26,8 +26,9 @@
       </a>
       <nav class="nav-links" aria-label="Account navigation">
         <a class="nav-link" href="/#trust">Trust analyzers</a>
-        <a class="nav-link" href="/#ai-detect">Provenance</a>
-        <a class="nav-link" href="/#refine">Writing</a>
+        <a class="nav-link" href="/#scanner">Message scanner</a>
+        <a class="nav-link" href="/#authenticity">Authenticity</a>
+        <a class="nav-link" href="/#authenticity">Authenticity</a>
         <a class="nav-link active" href="/dashboard">My account</a>
         <a class="nav-link" id="adminLink" href="/admin" hidden>Admin</a>
       </nav>
@@ -72,10 +73,10 @@
       <div>
         <p class="eyebrow">Account / Dashboard</p>
         <h1>Welcome back, <em id="firstName">there</em>.</h1>
-        <p class="lede">Every analysis is saved here automatically. Review evidence, adjust your preferences, export your data or tighten account security.</p>
+        <p class="lede">Every scan is saved here automatically. Review evidence, adjust your preferences, export your data or tighten account security.</p>
       </div>
       <div class="account-actions">
-        <a class="btn btn-primary" href="/#trust">Run an analysis</a>
+        <a class="btn btn-primary" href="/#scanner">Scan a message</a>
         <button class="btn" id="exportButton" type="button">Export my data</button>
         <button class="btn" type="button" data-cookie-settings>Cookie settings</button>
       </div>
@@ -85,7 +86,7 @@
       <div class="stat-card"><span>Total analyses</span><strong id="statTotal">0</strong><small>Saved reports</small></div>
       <div class="stat-card"><span>Last 30 days</span><strong id="statRecent">0</strong><small>Recent activity</small></div>
       <div class="stat-card"><span>Average score</span><strong id="statAverage">—</strong><small>Across scored reports</small></div>
-      <div class="stat-card"><span>AI conversations</span><strong id="statChats">0</strong><small>Messages to the Lab Guide</small></div>
+      <div class="stat-card"><span>Languages tested</span><strong>4</strong><small>English · Hindi · German · Arabic</small></div>
     </section>
 
     <div class="dash-layout">
@@ -95,15 +96,13 @@
             <h2 id="historyHeading">Analysis history</h2>
             <select id="historyFilter" aria-label="Filter history by type">
               <option value="all">All types</option>
+              <option value="message">Message scan</option>
+              <option value="link">Link scan</option>
+              <option value="authenticity">Content authenticity</option>
               <option value="privacy">Privacy policy</option>
               <option value="terms">Terms &amp; conditions</option>
               <option value="platform">App / platform</option>
               <option value="website">Website trust</option>
-              <option value="text">Text provenance</option>
-              <option value="document">Document provenance</option>
-              <option value="image">Image provenance</option>
-              <option value="video">Video provenance</option>
-              <option value="refine">Writing refinement</option>
             </select>
           </div>
           <div id="historyList"><div class="loading">Loading history…</div></div>
@@ -239,6 +238,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="/site.js?v=2"></script>
-  <script src="/dashboard.js?v=5"></script>
+  <script src="/dashboard.js?v=6"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ import { lookupUrls, threatIntelStatus } from '../services/threatIntel.mjs';
 import { extractUrls } from '../../shared/detection/url.mjs';
 import { authenticateToken } from '../middleware/auth.mjs';
 import { analysisLimiter } from '../middleware/rateLimiter.mjs';
-import { aiStatus, explainAnalysis, refineText } from '../config/ai.mjs';
+import { aiStatus, explainAnalysis } from '../config/ai.mjs';
 import { createAnalysis } from '../config/database.mjs';
 
 const router = express.Router();
@@ -76,11 +76,6 @@ const TOOL_LABELS = {
   message: 'message',
   link: 'link'
 };
-
-const REFINE_STYLES = new Set(['natural', 'professional', 'academic', 'simple', 'concise', 'engaging']);
-const REFINE_TONES = new Set(['neutral', 'warm', 'confident', 'friendly', 'authoritative', 'empathetic']);
-const REFINE_LENGTHS = new Set(['shorter', 'same', 'longer']);
-const REFINE_INTENSITIES = new Set(['light', 'moderate', 'extensive']);
 
 function badRequest(message, status = 400) {
   return Object.assign(new Error(message), { status });
@@ -219,7 +214,13 @@ async function finalizeAnalysis(result, { req, source, sourceText, tool }) {
     userId: req.user._id
   });
   const { userId, ...publicAnalysis } = stored;
-  return { ...publicAnalysis, persisted: true };
+  return {
+    ...analysis,
+    ...publicAnalysis,
+    ...(analysis.kind ? { kind: analysis.kind } : {}),
+    ...(analysis.capabilities ? { capabilities: analysis.capabilities } : {}),
+    persisted: true
+  };
 }
 
 router.use((req, res, next) => { req.analysisStartedAt = Date.now(); next(); });
@@ -471,87 +472,6 @@ router.post('/video', authenticateToken, analysisLimiter, async (req, res, next)
       tool: 'video'
     });
     res.json({ analysis });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/refine', authenticateToken, analysisLimiter, async (req, res, next) => {
-  try {
-    const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
-    if (!rawText) throw badRequest('Paste the text you want to refine.');
-    if (rawText.length > 12000) {
-      throw badRequest('Keep refinement requests under 12,000 characters. Split longer documents into sections.');
-    }
-    if (countWords(rawText) < 20) {
-      throw badRequest('Add at least 20 words so the editor has enough context to work with.');
-    }
-
-    const style = REFINE_STYLES.has(req.body?.style) ? req.body.style : 'natural';
-    const tone = REFINE_TONES.has(req.body?.tone) ? req.body.tone : 'neutral';
-    const length = REFINE_LENGTHS.has(req.body?.length) ? req.body.length : 'same';
-    const intensity = REFINE_INTENSITIES.has(req.body?.intensity) ? req.body.intensity : 'moderate';
-
-    const result = await refineText({ text: rawText, style, tone, length, intensity });
-    if (!result) {
-      throw badRequest(
-        'Writing refinement is unavailable because no AI provider is configured or the provider could not be reached. The deterministic analyzers still work.',
-        503
-      );
-    }
-
-    const originalWords = countWords(rawText);
-    const revisedWords = countWords(result.revised);
-    const refinement = {
-      original: rawText,
-      revised: result.revised,
-      notes: result.notes,
-      style,
-      tone,
-      length,
-      intensity,
-      originalWords,
-      revisedWords,
-      provider: result.provider,
-      model: result.model,
-      persisted: false,
-      createdAt: new Date().toISOString()
-    };
-
-    const stored = await createAnalysis({
-      userId: req.user._id,
-      type: 'refine',
-      title: 'Writing refinement',
-      score: null,
-      scoreLabel: 'Writing refinement',
-      verdict: `${style} style · ${tone} tone`,
-      confidence: 'n/a',
-      summary: `AI-assisted revision of ${originalWords.toLocaleString()} words in a ${style} style. Review every change before use.`,
-      takeaways: [
-        `Word count: ${originalWords.toLocaleString()} → ${revisedWords.toLocaleString()}`,
-        `Style: ${style}; tone: ${tone}; editing: ${intensity}`,
-        ...result.notes
-      ],
-      signals: [],
-      metrics: {
-        originalWords,
-        revisedWords,
-        style,
-        tone,
-        length,
-        intensity,
-        durationMs: req.analysisStartedAt ? Math.max(0, Date.now() - req.analysisStartedAt) : undefined
-      },
-      ai: { provider: result.provider, model: result.model },
-      source: { kind: 'text', preview: rawText.slice(0, 300) },
-      caveat:
-        'AI-assisted editing can change meaning or remove nuance. It does not guarantee any detector outcome and must not be used to misrepresent authorship where disclosure is required.'
-    });
-    refinement.persisted = true;
-    refinement.id = stored.id;
-    refinement.createdAt = stored.createdAt;
-
-    res.json({ refinement });
   } catch (error) {
     next(error);
   }
