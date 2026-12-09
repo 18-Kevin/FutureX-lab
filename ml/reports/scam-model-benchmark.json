@@ -1,0 +1,187 @@
+{
+  "generatedAt": "2026-12-09T12:24:12.726Z",
+  "model": {
+    "version": "fx-sms-logreg-1.0.0",
+    "algorithm": "hashed-unigram-bigram-logistic-regression",
+    "hashBuckets": 32768,
+    "threshold": 0.42,
+    "validationLogLoss": 0.054015,
+    "bestEpoch": 45,
+    "calibration": {
+      "slope": 1.685189,
+      "intercept": 0.078371
+    }
+  },
+  "dataset": {
+    "name": "UCI SMS Spam Collection",
+    "licence": "CC BY 4.0",
+    "doi": "10.24432/C5CC84",
+    "sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "rows": 5574,
+    "spam": 747,
+    "ham": 4827,
+    "split": {
+      "train": 3900,
+      "validation": 836,
+      "test": 838
+    }
+  },
+  "test": {
+    "threshold": 0.42,
+    "tp": 106,
+    "tn": 724,
+    "fp": 1,
+    "fn": 7,
+    "precision": 0.9906542056074766,
+    "recall": 0.9380530973451328,
+    "f1": 0.9636363636363636,
+    "specificity": 0.9986206896551724,
+    "falsePositiveRate": 0.0013793103448276334,
+    "falseNegativeRate": 0.06194690265486724,
+    "accuracy": 0.9904534606205251,
+    "brier": 0.009407167534086913,
+    "n": 838,
+    "positives": 113,
+    "negatives": 725,
+    "precision95": [
+      0.9489,
+      0.9983
+    ],
+    "recall95": [
+      0.8776,
+      0.9697
+    ],
+    "ece": 0.006714226868716025
+  },
+  "sweep": [
+    {
+      "threshold": 0.35,
+      "tp": 108,
+      "tn": 721,
+      "fp": 4,
+      "fn": 5,
+      "precision": 0.9642857142857143,
+      "recall": 0.9557522123893806,
+      "f1": 0.96,
+      "specificity": 0.9944827586206897,
+      "falsePositiveRate": 0.0055172413793103114,
+      "falseNegativeRate": 0.04424778761061943,
+      "accuracy": 0.9892601431980907,
+      "brier": 0.009407167534086913,
+      "n": 838,
+      "positives": 113,
+      "negatives": 725,
+      "precision95": [
+        0.9118,
+        0.986
+      ],
+      "recall95": [
+        0.9006,
+        0.981
+      ]
+    },
+    {
+      "threshold": 0.42,
+      "tp": 106,
+      "tn": 724,
+      "fp": 1,
+      "fn": 7,
+      "precision": 0.9906542056074766,
+      "recall": 0.9380530973451328,
+      "f1": 0.9636363636363636,
+      "specificity": 0.9986206896551724,
+      "falsePositiveRate": 0.0013793103448276334,
+      "falseNegativeRate": 0.06194690265486724,
+      "accuracy": 0.9904534606205251,
+      "brier": 0.009407167534086913,
+      "n": 838,
+      "positives": 113,
+      "negatives": 725,
+      "precision95": [
+        0.9489,
+        0.9983
+      ],
+      "recall95": [
+        0.8776,
+        0.9697
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "tp": 105,
+      "tn": 725,
+      "fp": 0,
+      "fn": 8,
+      "precision": 1,
+      "recall": 0.9292035398230089,
+      "f1": 0.9633027522935781,
+      "specificity": 1,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.07079646017699115,
+      "accuracy": 0.9904534606205251,
+      "brier": 0.009407167534086913,
+      "n": 838,
+      "positives": 113,
+      "negatives": 725,
+      "precision95": [
+        0.9647,
+        1
+      ],
+      "recall95": [
+        0.8665,
+        0.9637
+      ]
+    },
+    {
+      "threshold": 0.65,
+      "tp": 105,
+      "tn": 725,
+      "fp": 0,
+      "fn": 8,
+      "precision": 1,
+      "recall": 0.9292035398230089,
+      "f1": 0.9633027522935781,
+      "specificity": 1,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.07079646017699115,
+      "accuracy": 0.9904534606205251,
+      "brier": 0.009407167534086913,
+      "n": 838,
+      "positives": 113,
+      "negatives": 725,
+      "precision95": [
+        0.9647,
+        1
+      ],
+      "recall95": [
+        0.8665,
+        0.9637
+      ]
+    }
+  ],
+  "engineTest": {
+    "risky": {
+      "tp": 105,
+      "tn": 712,
+      "fp": 13,
+      "fn": 8,
+      "precision": 0.8898,
+      "recall": 0.9292,
+      "f1": 0.9091,
+      "falsePositiveRate": 0.0179,
+      "falseNegativeRate": 0.0708
+    },
+    "highOnly": {
+      "tp": 97,
+      "tn": 725,
+      "fp": 0,
+      "fn": 16,
+      "precision": 1,
+      "recall": 0.8584,
+      "f1": 0.9238,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.1416
+    },
+    "note": "Full shared engine (rules + ML + URL) on the UCI SMS held-out split. Uncertain and high are both counted as risky for the first row; \"No significant risk\" is the only negative prediction."
+  }
+}

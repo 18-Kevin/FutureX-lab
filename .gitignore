@@ -28,3 +28,6 @@ Thumbs.db
 # Test/build output
 coverage/
 dist/
+
+# Downloaded ML datasets (re-download with `node ml/train.mjs`; verified by SHA-256)
+ml/data/
