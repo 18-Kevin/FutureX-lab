@@ -41,6 +41,8 @@ PostgreSQL restore and repeat import. The owner must arrange a supported
 production export and verify actual sender delivery before a safe cutover.
 [Release blockers](RELEASE_BLOCKERS.md)
 
+The experimental FAEG prototype is available under `ml/faeg/`. Its source
+holdouts showed more false alarms, so the app still uses FTE 3.1.1.
 The learned models are English SMS and email models. Source-tagged Hindi,
 Arabic and German evaluations exposed routing or recall gaps and lack wider
 controls. No multilingual readiness claim follows from this replay. The

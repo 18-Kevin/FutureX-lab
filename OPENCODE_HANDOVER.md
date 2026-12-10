@@ -31,3 +31,12 @@ CHROMIUM_PATH=/path/to/chromium node backend/scripts/check-staging-browser.mjs F
 See [deployment](DEPLOYMENT.md), [recovery](RECOVERY.md) and
 [release blockers](RELEASE_BLOCKERS.md) for required checks and secure
 configuration. Keep credentials, exports and labeled research inputs out of Git.
+
+## Detection research
+
+Run `node --test ml/faeg/evidence.test.mjs` and
+`node ml/faeg/benchmark.mjs /private/path/examples.jsonl` after preparing the
+pinned inputs. FAEG remains experimental and the staging application uses
+FTE 3.1.1. Prioritize independent two-class contemporary SMS and email
+controls in English, Hindi and Hinglish. Benchmark no-fit cohorts before
+using any candidate in production. [Architecture and protocol](ml/faeg/README.md)

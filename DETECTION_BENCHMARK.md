@@ -1,5 +1,43 @@
 # FutureX detection benchmark
 
+## FAEG source-holdout experiment
+
+| Cohort | Method | Precision | Recall | F1 | FP | FN | Malicious rated low | Uncertain | Brier |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| English SMS, 345 messages | FTE 3.1.1 | 93.23% | 88.57% | 90.84% | 9 | 16 | 0 | 122 | .0597 |
+| | Word logistic | 84.77% | 91.43% | 87.97% | 23 | 12 | 1 | 117 | .0784 |
+| | Subword logistic | 87.59% | 90.71% | 89.12% | 18 | 13 | 1 | 114 | .0750 |
+| | Additive nodes | 87.07% | 91.43% | 89.20% | 19 | 12 | 1 | 110 | .0741 |
+| | FAEG | 86.49% | 91.43% | 88.89% | 20 | 12 | 1 | 109 | .0731 |
+| Private-inbox email, 47 messages | FTE 3.1.1 | 80.00% | 44.44% | 57.14% | 2 | 10 | 0 | 37 | .2647 |
+| | Word logistic | 37.04% | 55.56% | 44.44% | 17 | 8 | 0 | 20 | .3686 |
+| | Subword logistic | 47.37% | 50.00% | 48.65% | 10 | 9 | 0 | 28 | .3260 |
+| | Additive nodes | 47.37% | 50.00% | 48.65% | 10 | 9 | 0 | 28 | .3237 |
+| | FAEG | 50.00% | 50.00% | 50.00% | 9 | 9 | 0 | 29 | .3193 |
+
+High is the positive class. Uncertain counts as a miss for recall.
+The English SMS source includes 205 controls at uncertain collection dates.
+The email set has 29 real benign controls. FAEG reduced SMS misses by 4 and
+email misses by 1 but also produced 11 and 7 more false alarms. It falsely
+reassured on one SMS. The graph lost to additive fusion on SMS F1 and
+improved on it by one fewer email false alarm. Its memory table was 64.25 KiB
+per channel versus 128 KiB for FTE. Held-out p95 timings were 0.353 ms versus
+0.358 ms for SMS and 5.740 ms versus 5.538 ms for email on this machine.
+The benchmark process peaked at 1,193,660 KiB while holding training
+features and rows. That is process-wide research memory. The lookup sizes
+measure the inference coefficients. Brier and ECE compare model-eligible
+rows, 72% of SMS and 94% of email. ECE was 7.88 versus 7.61 points for SMS
+and 30.28 versus 30.56 points for email.
+
+The separate grouped mixed-source set has 2,863 SMS and 318 emails. Graph F1
+there was 94.59% SMS and 94.38% email. FTE measured 94.54% and 31.25%.
+Corpus mixture, source cues and overlap with the historic FTE fit make this
+set unsuitable for a release claim. The source holdouts were collected
+separately and fully withheld from the new experiment. Earlier FTE work
+reported them, so the comparison remains exploratory. Preserve FTE 3.1.1.
+[Reproduction and model](ml/faeg/README.md) · [All metrics](ml/reports/faeg-1.json)
+
+
 ## FTE 3.1.1 runtime replay
 
 FTE 3.1.1 changes the representation of the in-memory weight tables. Training, calibration, feature extraction and decision thresholds are identical to FTE 3.1.0. Across 36,275 corpus rows, both runtimes returned identical results after excluding the engine version field. The full two-channel lookup allocation fell from 512 KiB to 256 KiB. Model files are unchanged. [Aggregate replay](ml/reports/fte311-runtime-replay.json)

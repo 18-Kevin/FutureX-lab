@@ -1,5 +1,17 @@
 # FutureX Trust Engine 3.1
 
+## Experimental adaptive evidence graph
+
+FAEG uses an offline channel-specific logistic readout over typed evidence
+nodes, reliability-scaled edges and bounded hashed lexical features. The
+first prototype conditions evidence on proximity and observed sender/URL
+relationships. It records conflicting evidence and deconstructs the score
+into contributions. Fit, early stopping, calibration and decision thresholds
+use disjoint campaign groups. Its source-holdout tradeoffs do not support
+replacing FTE 3.1.1. Fresh English controls and two-class Hindi and Hinglish
+corpora are still needed. [Formulation and reproduction](ml/faeg/README.md) · [Results and limits](DETECTION_BENCHMARK.md)
+
+
 ## Message routing and limits
 
 The web service, desktop app and Trust Lens use the same offline JavaScript engine. A pasted RFC-style header block routes to the email model. The website and desktop app also accept an explicit Email selection for body-only pastes. Headerless material in automatic mode uses the SMS and chat path. A recognized email header takes precedence over an SMS selection. Message text is bounded to 20,000 characters before parsing. The message model receives the subject and body. Sender claims and URL evidence are handled separately, without opening links or attachments.

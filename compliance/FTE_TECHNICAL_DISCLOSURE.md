@@ -53,3 +53,22 @@ Before a filing or commercial release, a qualified reviewer should check
 earliest public disclosure dates, provenance and attribution, contributor
 records, third-party rights, novelty and jurisdiction-specific requirements.
 Repository visibility is an owner decision. [Licensing audit](LICENSING_AUDIT.md) · [Private repository checklist](PRIVATE_REPOSITORY_CHECKLIST.md)
+
+## FAEG experiment for technical review
+
+The implemented graph links typed request, pressure, protective language,
+sender and URL structure observations. Context gates control when a relation
+contributes. A per-channel readout learns weights on explicitly constructed
+features. Calibration uses a separate corpus fold and explanations
+reconstruct the uncalibrated margin from graph and lexical contributions.
+The graph schema, feature layout and benchmark protocol are the project
+contributions under review. Logistic regression, feature hashing,
+post-hoc calibration and factor-graph methods are established techniques.
+
+The repository contains the source and aggregate results for this experiment.
+Private messages and fitted research weights remain outside Git. Future
+verified provider observations, operator heuristics and server-only source
+adapters can be evaluated for confidentiality through qualified review.
+Offline distributed assets are accessible in the downloaded app. Existing
+third-party notices and dataset license obligations still apply.
+[Method and scope](../ml/faeg/README.md) · [Results](../DETECTION_BENCHMARK.md)

@@ -1,5 +1,19 @@
 # Codex progress
 
+## Adaptive evidence graph experiment (2026-12-10)
+
+- Built a working offline graph with per-channel learned readouts, typed
+  evidence relations, score contributions, grouped splits and separate
+  calibration and decision folds. Four graph checks passed. Held-out
+  recall improved while false alarms rose and F1 decreased against
+  FTE 3.1.1. The graph halved coefficient-table memory and had similar
+  observed latency. FTE 3.1.1 remains active in the app.
+- The benchmark records five baselines and ablations on grouped and
+  source-held-out data. The test sources were used in earlier FTE work.
+  There is no positive and benign validation for Hindi, Hinglish, German
+  or Arabic here. The prospective validation gate remains open.
+  [Method](ml/faeg/README.md) · [Benchmark](DETECTION_BENCHMARK.md)
+
 ## Website analysis resource limits (2026-12-10)
 
 - Applied the existing fetch deadline to DNS resolution on each hop. A slow
