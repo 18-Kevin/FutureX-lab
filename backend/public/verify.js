@@ -29,7 +29,9 @@
         body: JSON.stringify({ token })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The verification link could not be confirmed.');
+      if (!response.ok || data.user?.isVerified !== true) {
+        throw new Error(data.error || 'The verification link could not be confirmed.');
+      }
       icon.textContent = '✓';
       title.textContent = 'Email verified';
       text.textContent = 'Your email address is confirmed.';

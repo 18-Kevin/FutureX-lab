@@ -63,7 +63,9 @@
         })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The password could not be reset.');
+      if (!response.ok || typeof data.message !== 'string' || !data.message.trim()) {
+        throw new Error(data.error || 'The password could not be reset.');
+      }
 
       resetForm.hidden = true;
       resetForm.reset();
@@ -94,7 +96,9 @@
         body: JSON.stringify({ email: requestEmail.value })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+      if (!response.ok || typeof data.message !== 'string' || !data.message.trim()) {
+        throw new Error(data.error || 'The request could not be completed.');
+      }
 
       requestSuccess.textContent = data.message || 'If an account exists, a reset link has been prepared.';
       const devUrl = data.reset?.devResetUrl;

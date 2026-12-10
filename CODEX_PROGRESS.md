@@ -1,5 +1,11 @@
 # Codex progress
 
+## Account entry and production recheck (2026-12-10)
+
+- Continued from `55f0084`. A read-only HTTPS check found that the live Vercel sign-in, registration and authentication API routes returned 404. Render returned 404 for the dedicated account pages and 200 for verification, password reset, the authentication API and health. Health still reported JSON storage and omitted the canonical origin. A configured-mail flag does not verify delivery.
+- The browser now confirms the account API response and the resulting browser session before redirecting after sign-in. Registration stays confirmed if account creation succeeded but the new session cannot be verified, with a sign-in path back to the intended tool. Verification and password recovery reject unrelated success pages.
+- Five Chromium tests and three production-mode HTTPS tests passed. They include a static fallback response, a session that failed to persist, and real registration, recovery and email verification against an isolated provider fixture. Live production and account data were untouched.
+
 ## X Lab AI cybersecurity assistant (2026-12-10)
 
 - Continued from `068cdfc`. Added typed questions, relevant follow-ups, numbered report citations and tool recommendations to the floating panel. The five retained analyzers supply the original findings and verdict. English and Hindi guide answers are supported, while source excerpts retain their original language. Conversation language does not change the coverage of any analyzer.

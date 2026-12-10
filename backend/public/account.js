@@ -23,6 +23,16 @@
 
   form.addEventListener('input', () => { errorText.hidden = true; });
 
+  async function sessionReady(userId) {
+    try {
+      const response = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!response.ok) return false;
+      return (await response.json()).user?.id === userId;
+    } catch {
+      return false;
+    }
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submit.disabled) return;
@@ -54,8 +64,15 @@
         body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || 'The account service is unavailable. Try again shortly.');
+      if (!response.ok || typeof result.user?.id !== 'string' || !result.user.id) {
+        throw new Error(result.error || 'The account service did not confirm this request. Try again shortly.');
+      }
+
+      const sessionConfirmed = await sessionReady(result.user.id);
       if (!registering) {
+        if (!sessionConfirmed) {
+          throw new Error('The sign-in session could not be confirmed. Check that essential cookies are enabled and try again.');
+        }
         location.replace(next);
         return;
       }
@@ -63,7 +80,8 @@
       form.reset();
       document.querySelector('#account-message').textContent = result.message;
       const continuation = document.querySelector('#account-continue');
-      continuation.href = next;
+      continuation.href = sessionConfirmed ? next : '/sign-in?next=' + encodeURIComponent(next);
+      if (!sessionConfirmed) continuation.textContent = 'Sign in to continue';
       if (result.verification?.devVerificationUrl) {
         const verification = new URL(result.verification.devVerificationUrl);
         if (verification.pathname === '/verify-email') {

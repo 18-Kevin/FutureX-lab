@@ -369,3 +369,42 @@ test('browser: the phone assistant uses built-in guidance offline and clears the
     await mobile.close();
   }
 });
+
+test('browser: account pages require confirmation from the API before showing success', { skip: !executablePath }, async () => {
+  const isolated = await browser.newContext();
+  try {
+    const page = await isolated.newPage();
+    const proxyPage = route => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Static fallback page</p>' });
+    await page.route('**/api/auth/login', proxyPage);
+    await page.goto(BASE + '/sign-in?next=%2Ftools%2Fmessage');
+    await page.click('[data-consent="essential"]');
+    await page.fill('#account-email', 'test@example.test');
+    await page.fill('#account-password', 'SamplePassword1');
+    await page.click('#account-submit');
+    await page.getByText('The account service did not confirm this request.', { exact: false }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/sign-in');
+
+    await page.unroute('**/api/auth/login', proxyPage);
+    await page.route('**/api/auth/login', route => route.fulfill({ json: { user: { id: 'fixture-account' } } }));
+    await page.route('**/api/auth/me', route => route.fulfill({ json: { user: null } }));
+    await page.click('#account-submit');
+    await page.getByText('The sign-in session could not be confirmed.', { exact: false }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('next'), '/tools/message');
+
+    await page.route('**/api/auth/verify-email', proxyPage);
+    await page.goto(BASE + '/verify-email?token=fixture');
+    await page.click('#verifySubmit');
+    await page.getByText('The verification link could not be confirmed.', { exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('token'), 'fixture');
+
+    await page.route('**/api/auth/reset-password', proxyPage);
+    await page.goto(BASE + '/reset-password?token=fixture');
+    await page.fill('#resetPassword', 'SamplePassword2');
+    await page.fill('#resetConfirm', 'SamplePassword2');
+    await page.click('#resetSubmit');
+    await page.getByText('The password could not be reset.', { exact: true }).waitFor();
+    assert.ok(await page.locator('#resetForm').isVisible());
+  } finally {
+    await isolated.close();
+  }
+});
