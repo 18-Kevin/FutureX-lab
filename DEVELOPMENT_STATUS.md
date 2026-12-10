@@ -1,9 +1,8 @@
 # FutureX Lab — Development Status
 
-Last updated: 2026-12-09
+Last updated: 2026-12-10
 Branch: `main`
-Latest committed milestone: `3464adb` (web experience rebuild); extension work
-is committed immediately after this file.
+Latest committed milestone: `4329b60` (Windows desktop app).
 
 This document is the handover and resume point. Update it at every stable
 milestone. Never record credentials, tokens, database contents or `.env`
@@ -38,7 +37,18 @@ npm run build:extension  # bundles the shared engine and writes dist/ packages
 npm start                # http://localhost:3000
 ```
 
+Desktop, from a second terminal:
+
+```sh
+cd desktop
+npm install
+npm test                 # builds the engine, runs offline/security/sync/UI tests
+npm run dev              # Electron shell; first run uses the installed binary
+npm run dist             # NSIS x64 installer -> desktop/release/
+```
+
 - Node >= 20.11 (tested on Node 24.21.0), npm 11.19.0.
+- Electron 45.6.2, electron-builder 26.18.0, esbuild 0.28.2.
 - No database server is required: the default store is `backend/database.json`.
   PostgreSQL is optional and selected by `DATABASE_URL`.
 - Tests create isolated temp databases; they never touch local user data.
@@ -56,6 +66,7 @@ npm start                # http://localhost:3000
 | `backend/` | Express API, auth, storage, admin, web UI, tests. |
 | `extension/` | Trust Lens MV3 source, build entry, store materials. |
 | `backend/scripts/build-extension.mjs` | esbuild bundle + Chrome/Edge zips. |
+| `desktop/` | Native Electron app, engine bundle, installer, desktop tests. |
 | `dist/` | Generated extension packages (git-ignored). |
 | `render.yaml` | Render deployment blueprint. |
 
@@ -95,7 +106,7 @@ npm start                # http://localhost:3000
 - `/api/analyze/text|image|video|document` use `type: 'authenticity'` with
   `kind`; legacy media records remain readable.
 
-### Milestone 3 — web experience + Trust Lens (current)
+### Milestone 3 — web experience + Trust Lens (`4c98634`)
 - Homepage rebuilt around `#scanner` (message/link, consent, demos, evidence,
   actions) and `#authenticity` (text + file). Chat and writing-refinement
   markup, routes, prompts and CSS removed.
@@ -109,6 +120,33 @@ npm start                # http://localhost:3000
 - Store materials in `extension/README.md`.
 - Full backend suite: **46/46 passing**, including a bundled-engine offline
   regression test.
+
+### Milestone 4 — Windows desktop app (`4329b60`)
+- Native Electron 45 app. The renderer is local HTML/CSS/JS with
+  `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, no remote
+  scripts and `connect-src 'none'`. A narrow preload bridge exposes named
+  methods only; there is no `ipcRenderer` or Node access in the page.
+- Detection runs in the main process through an esbuild bundle of
+  `shared/detection/` plus bounded authenticity and document extraction. It
+  works with no network and no account.
+- Message, link, writing-style and file checks; explicit clipboard check via
+  button, tray item or `Ctrl+Shift+F` (no polling); tray/notifications;
+  single-instance window; permissions denied.
+- Optional account sync uses an `fx_ext_…` Bearer token, HTTPS-only for remote
+  hosts, encrypted with Electron `safeStorage` (DPAPI on Windows) and
+  memory-only when OS encryption is unavailable. Save and history actions are
+  explicit; local verdicts are not replaced by server responses.
+- NSIS x64 installer and uninstaller (`desktop/release/`), selectable install
+  directory, per-user install, user data preserved on uninstall. Build
+  verified on Windows: silent install, packaged launch, uninstall. The
+  installer is unsigned and SmartScreen will warn.
+- Desktop tests: **18/18 passing** (engine contract, file bounds, CSP and
+  sandbox, clipboard/file consent, settings, encrypted token storage, sync
+  client, packaging config, and a real packaged/UI flow). `npm audit
+  --omit=dev` clean; the remaining audit warnings are dev-only build tools.
+- macOS/Linux packaging config and notes exist but are untested on this host.
+  Update checks require an installed build and `FUTUREX_UPDATE_FEED`; without
+  it, the app reports that no feed is configured.
 
 ## 5. Detection engine contract
 
@@ -157,6 +195,20 @@ extension bundle running offline.
 Current result: **46 passing, 0 failing** (browser tests require Chrome or
 Edge installed).
 
+Desktop tests run from `desktop/`:
+
+```sh
+cd desktop
+npm test
+```
+
+Current result: **18 passing, 0 failing**. Includes a 7–20 second Electron UI
+test that launches the real app. The packaged installer was also verified
+manually: silent install, launch, uninstall, and preservation of user data.
+
+Backend and desktop suites are separate because the desktop build bundles the
+shared engine and backend authenticity services with esbuild.
+
 ## 8. Known limitations and blocked items
 
 | Item | Status |
@@ -167,7 +219,9 @@ Edge installed).
 | Legal copy | Requires qualified legal review before commercial launch. |
 | Store publishing | Chrome Web Store / Edge Add-ons accounts and signing are operator tasks. |
 | GitHub Pages | Pages build expects `docs/`, which does not exist; the app deploys via Render/Node. |
-| Windows desktop app | Not started. Planned Electron build in Milestone 4. |
+| Windows installer | Built and verified locally but unsigned; SmartScreen warns until an Authenticode certificate is configured. |
+| Desktop updates | No signed update feed configured; the app can only report that a newer installer must be installed manually. |
+| macOS/Linux app | Packaging config exists but no host was available to build, sign or test. |
 | Licensing/IP | Not yet implemented; no repository visibility change without owner approval. |
 | Video authenticity | Frame/audio analysis disabled; no trusted ffmpeg path in production. |
 | C2PA | Structural marker parsing only; signatures are not verified. |
@@ -175,14 +229,10 @@ Edge installed).
 
 ## 9. Remaining roadmap
 
-1. **Milestone 4 — Windows desktop app (Electron)**: native shell, login and
-   sync, offline message/link/text checks, clipboard and selected-text capture
-   with explicit action, file checks, tray/notifications, `safeStorage`,
-   auto-update, installer/uninstaller; macOS/Linux packaging prep.
-2. **Milestone 5 — licensing/IP**: dependency/model/dataset/assets audit,
+1. **Milestone 5 — licensing/IP**: dependency/model/dataset/assets audit,
    All Rights Reserved notices, contributor ownership, third-party credits,
    trademark notes, detection-logic protection, private-repo readiness.
-3. **Milestone 6 — infrastructure and handover**: health/backup/recovery
+2. **Milestone 6 — infrastructure and handover**: health/backup/recovery
    docs, Pages or removal of the Pages workflow, legal-copy update, final
    regression/performance/install tests, benchmark report refresh,
    Codex handover.
@@ -194,7 +244,8 @@ Edge installed).
 | `00c40ec` | Shared detection engine, calibrated model, benchmarks |
 | `c7ac7aa` | API integration and bounded authenticity analysis |
 | `3464adb` | Web experience rebuilt around scanning and authenticity |
-| (next) | Trust Lens offline engine, packages, store materials |
+| `4c98634` | Trust Lens offline engine, packages, store materials |
+| `4329b60` | Native Windows desktop app, installer, desktop tests |
 
 ## 11. Environment
 
