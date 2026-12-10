@@ -1,8 +1,15 @@
 # Codex progress
 
+## Release preparation and handover (2026-12-10)
+
+- Verified 76 backend checks, 12 isolated PostgreSQL 16 integration checks, 17 desktop checks, Chrome and Edge packaging, and the production dependency license inventory.
+- Added a daily backup timer for an operator-managed Linux host, with a required off-host mount. PostgreSQL backup archives now have portable checksum sidecars. The encrypted-backup test validates decryption and checksums and ensures a failed dump does not publish a new archive. The scheduler's read-only monitor reports missing, stale or altered archives. The scheduler units passed static verification. A real PostgreSQL 16 custom dump was encrypted, checked, restored into a new local database and matched all three synthetic records. A clean repository-root export booted with production dependencies and loaded FTE 3.1.1.
+- Updated the current development status and handover. Added a technical disclosure for qualified IP review with the evidence-fusion design, experiments and offline distribution boundaries. The latest release blockers distinguish verified local work from live actions requiring the operator's storage, sender, provider or signing setup.
+
 ## Policy URLs and FTE 3.1.1 (2026-12-10)
 
 - Privacy and terms workspaces accept fetched HTML, XHTML and plain text again. The previous source check contained a literal control character in the media-type condition. Introduced a shared policy-source reader with exact media-type matching. Plain text retains literal markup. Twelve targeted analyzer and assistant checks passed.
+- The floating assistant confirms a browser session before accepting questions. Built-in guides still work offline after confirmation in the tab.
 - Reduced the in-memory lookup table allocation from 256 KiB to 128 KiB per channel using an exact fixed-point representation. Both FTE versions agreed across 36,275 corpus rows, with only the engine version field differing. The published runtime replay reports corpus counts, timing and German, Hindi and Arabic limitations separately. Thresholds, models and calibration are unchanged.
 
 ## Account entry and production recheck (2026-12-10)

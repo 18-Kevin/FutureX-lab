@@ -74,12 +74,45 @@ private key separately. Use the receiving system’s retention and alerting.
 
 ```sh
 bash backend/scripts/backup-postgres.sh
+cd /path/to/verified-off-host-backups
+sha256sum --check --strict futurex-postgres-YYYYMMDDTHHMMSS-ID.dump.gpg.sha256
 set -o pipefail
-gpg --decrypt backup.dump.gpg | pg_restore --exit-on-error --no-owner -d futurex_restore
+gpg --decrypt futurex-postgres-YYYYMMDDTHHMMSS-ID.dump.gpg \
+  | pg_restore --single-transaction --exit-on-error --no-owner -d futurex_restore
 ```
 
-The backup command emits a SHA-256 checksum after a successful encrypted write.
-The production schedule and private-key custody have yet to be configured.
+Treat an archive as ready once its companion `.sha256` file has been written
+and verifies. Check the digest before decrypting into a fresh staging
+database. A failed dump or encryption attempt leaves previously completed
+archives available.
+
+### Schedule encrypted backups on an operator-managed Linux host
+
+The [systemd service](ops/systemd/futurex-postgres-backup.service) and
+[timer](ops/systemd/futurex-postgres-backup.timer) run daily at 03:30 UTC with
+up to 20 minutes of jitter and catch up after missed runs. Install the units
+on a host with PostgreSQL client tools, GnuPG, a dedicated
+`futurex-backup` account, the checkout at `/opt/futurex`, the recipient public
+key in `/var/lib/futurex-backup-keys`, and an off-host mount at
+`/var/lib/futurex-backups`. The service fails if that path is not a mount point.
+
+Define `PGSERVICE`, `PGSERVICEFILE` and `FUTUREX_BACKUP_RECIPIENT` in the
+protected `/etc/futurex/backup.env` file. Keep the connection secret in
+operator-managed libpq configuration and the decryption key on a separate
+recovery host. Confirm permissions and run the service once. Verify its
+checksum and perform an isolated restore before enabling the timer.
+
+The service checks the completed backup after writing it. A separate monitor
+can run `bash backend/scripts/check-postgres-backup.sh` without the private
+key. It checks freshness and the encrypted archive digest, and exits nonzero
+on missing, stale or altered data. The default maximum age is 30 hours.
+Set `FUTUREX_BACKUP_MAX_AGE_HOURS` to match the chosen schedule.
+
+Check `systemctl list-timers futurex-postgres-backup.timer` and
+`journalctl -u futurex-postgres-backup.service`. Alert when the job fails or
+the off-host destination has no complete archive within the agreed recovery
+window. Set retention in the receiving system. Production still requires an
+approved destination, verified key and an operator-enabled schedule.
 
 ## 4. Lost or rotated `JWT_SECRET`
 

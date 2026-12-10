@@ -12,10 +12,14 @@ fi
 
 timestamp=$(date -u +%Y%m%dT%H%M%S)
 temporary=$(mktemp "$FUTUREX_BACKUP_DIR/.futurex-XXXXXX")
-trap 'rm -f -- "$temporary"' EXIT
+checksum_temporary="$temporary.sha256"
+trap 'rm -f -- "$temporary" "$checksum_temporary"' EXIT
 archive="$FUTUREX_BACKUP_DIR/futurex-postgres-$timestamp-${temporary##*-}.dump.gpg"
 
 pg_dump --format=custom --no-owner --no-acl |
-  gpg --batch --yes --trust-model always --encrypt     --recipient "$FUTUREX_BACKUP_RECIPIENT" --output "$temporary"
+  gpg --batch --yes --trust-model always --encrypt --recipient "$FUTUREX_BACKUP_RECIPIENT" --output "$temporary"
+checksum=$(sha256sum < "$temporary")
+printf '%s  %s\n' "${checksum%% *}" "${archive##*/}" > "$checksum_temporary"
 mv -- "$temporary" "$archive"
-sha256sum -- "$archive"
+mv -- "$checksum_temporary" "$archive.sha256"
+printf '%s  %s\n' "${checksum%% *}" "$archive"
