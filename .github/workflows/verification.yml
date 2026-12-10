@@ -45,7 +45,7 @@ jobs:
           FUTUREX_TEST_POSTGRES_URL: postgres://postgres:futurex-ci-only@127.0.0.1:5432/futurex_ci_test
       - run: npm --prefix backend run build:extension
       - run: npm --prefix desktop test
-      - run: npm --prefix backend audit:licenses
+      - run: npm --prefix backend run audit:licenses
 
   unsigned-desktop-builds:
     strategy:
