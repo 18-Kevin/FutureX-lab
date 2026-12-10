@@ -166,8 +166,18 @@ test(
     await page.check('[name="acceptTerms"]');
     await page.click('#account-submit');
     await page.waitForSelector('#account-confirmation:not([hidden])');
+    const verification = await page.locator('#account-verify').getAttribute('href');
     await page.click('#account-continue');
     assert.equal(new URL(page.url()).pathname, '/tools/message');
+
+    await page.goto(BASE + verification, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#verifySubmit');
+    const verified = () => page.evaluate(async () => (await (await fetch('/api/auth/me')).json()).user.isVerified);
+    assert.equal(await verified(), false, 'viewing an email link does not consume it');
+    await page.click('#verifySubmit');
+    await page.getByRole('heading', { name: 'Email verified' }).waitFor();
+    assert.equal(await verified(), true);
+    assert.equal(new URL(page.url()).search, '', 'the spent token is removed from the address bar');
 
     await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
     await page.goto(BASE + '/tools/message');

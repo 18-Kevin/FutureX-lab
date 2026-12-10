@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import * as jsonStore from './jsonStore.mjs';
+import { RESET_TOKENS, VERIFICATION_TOKENS } from './accountEmailToken.mjs';
 
 dotenv.config();
 
@@ -13,11 +14,16 @@ export function newAnalysisId() {
   return store.newAnalysisId();
 }
 
-export async function connectDB() {
-  const driver = String(process.env.DB_DRIVER || '').toLowerCase();
-  const usePostgres = driver === 'postgres' || (driver !== 'json' && Boolean(process.env.DATABASE_URL));
+export function configuredStorageDriver(env = process.env) {
+  const driver = env.DB_DRIVER?.trim().toLowerCase();
+  if (driver && !['json', 'postgres'].includes(driver)) {
+    throw new Error('DB_DRIVER must be json or postgres.');
+  }
+  return driver || (env.DATABASE_URL ? 'postgres' : 'json');
+}
 
-  if (usePostgres) {
+export async function connectDB() {
+  if (configuredStorageDriver() === 'postgres') {
     if (!process.env.DATABASE_URL) {
       throw new Error('DB_DRIVER=postgres requires DATABASE_URL.');
     }
@@ -47,14 +53,11 @@ export const updateUser = (...args) => store.updateUser(...args);
 export const recordLogin = (...args) => store.recordLogin(...args);
 export const deleteUser = (...args) => store.deleteUser(...args);
 
-export const createVerificationToken = (...args) => store.createVerificationToken(...args);
-export const deleteVerificationTokensForUser = (...args) =>
-  store.deleteVerificationTokensForUser(...args);
-
+export const createAccountToken = (...args) => store.createAccountToken(...args);
+export const finishAccountTokenDelivery = (...args) => store.finishAccountTokenDelivery(...args);
 export const findResetToken = (...args) => store.findResetToken(...args);
-export const createResetToken = (...args) => store.createResetToken(...args);
-export const verifyAccountEmail = (token) => store.applyAccountToken('email_verifications', token, { isVerified: true });
-export const resetAccountPassword = (token, passwordHash) => store.applyAccountToken('password_reset_tokens', token, { passwordHash });
+export const verifyAccountEmail = (token) => store.applyAccountToken(VERIFICATION_TOKENS, token, { isVerified: true });
+export const resetAccountPassword = (token, passwordHash) => store.applyAccountToken(RESET_TOKENS, token, { passwordHash });
 
 export const createAnalysis = (...args) => store.createAnalysis(...args);
 export const listAnalyses = (...args) => store.listAnalyses(...args);

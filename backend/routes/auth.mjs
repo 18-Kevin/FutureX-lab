@@ -4,17 +4,16 @@ import {
   createUser,
   updateUser,
   verifyAccountEmail,
-  createVerificationToken,
+  createAccountToken,
+  finishAccountTokenDelivery,
   findResetToken,
-  createResetToken,
   resetAccountPassword,
   recordLogin,
   recordActivity,
-  toPublicUser,
-  notificationExists,
-  markNotification
+  toPublicUser
 } from '../config/database.mjs';
-import { hashPassword, verifyPassword, generateRandomToken } from '../config/auth.mjs';
+import { hashPassword, verifyPassword } from '../config/auth.mjs';
+import { newAccountEmailToken, VERIFICATION_TOKENS, RESET_TOKENS } from '../config/accountEmailToken.mjs';
 import { sendVerificationEmail, sendPasswordResetEmail, emailConfigured } from '../config/email.mjs';
 import {
   authenticateToken,
@@ -66,6 +65,18 @@ function devLink(result) {
   return result.url;
 }
 
+async function sendAccountEmail(collection, attempt, user, transport) {
+  const result = await transport(user.email, attempt.token, user.name);
+  const outcome = result.sent ? 'sent' : isProduction() ? 'failed' : 'development';
+  try {
+    await finishAccountTokenDelivery(collection, attempt, outcome);
+  } catch (error) {
+    // Delivery can already have happened. Preserve the result and let the lease expire.
+    console.error('Could not finalize account email delivery:', error.code || error.name);
+  }
+  return result;
+}
+
 router.get('/me', optionalAuth, (req, res) => {
   res.json({ user: req.user ? toPublicUser(req.user) : null });
 });
@@ -105,6 +116,7 @@ router.post('/register', authLimiter, async (req, res) => {
 
     const context = loginContext(req);
     const hashedPassword = await hashPassword(password);
+    const attempt = newAccountEmailToken(VERIFICATION_TOKENS);
     const user = await createUser({
       name: sanitizedName,
       email: sanitizedEmail,
@@ -119,23 +131,17 @@ router.post('/register', authLimiter, async (req, res) => {
           device: context.device
         }
       }
-    });
+    }, attempt);
 
     if (!user) return res.status(409).json({ error: 'An account with that email already exists.' });
 
-    const verificationToken = generateRandomToken();
-    await createVerificationToken({
-      userId: user._id,
-      token: verificationToken,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-    });
-
-    const emailResult = await sendVerificationEmail(sanitizedEmail, verificationToken, sanitizedName);
+    attempt.userId = user._id;
+    setAuthCookie(res, user);
+    const emailResult = await sendAccountEmail(VERIFICATION_TOKENS, attempt, user, sendVerificationEmail);
     await logActivity(user._id, 'account', 'Account created', {
       location: context.location,
       device: context.device.label
     });
-    setAuthCookie(res, user);
 
     res.status(201).json({
       message: emailResult.sent
@@ -234,29 +240,20 @@ router.post('/resend-verification', authenticateToken, requireSession, verificat
       return res.status(400).json({ error: 'This email address is already verified.' });
     }
 
-    const bucket = `verification:${req.user._id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`;
-    if (await notificationExists(bucket)) {
+    const attempt = newAccountEmailToken(VERIFICATION_TOKENS, req.user._id);
+    if (!await createAccountToken(VERIFICATION_TOKENS, attempt)) {
       return res.status(429).json({
-        error: 'A verification email was sent recently. Wait ten minutes before requesting another.'
+        error: 'A verification email is being sent or was sent recently. Please wait before trying again.'
       });
     }
-    const token = generateRandomToken();
-    await createVerificationToken({
-      userId: req.user._id,
-      token,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-    });
-
-    const emailResult = await sendVerificationEmail(req.user.email, token, req.user.name);
-    if (emailResult.sent) await markNotification(req.user._id, bucket, 'verification');
-    res.status(!emailResult.sent && isProduction() ? 503 : 200).json({
+    const emailResult = await sendAccountEmail(VERIFICATION_TOKENS, attempt, req.user, sendVerificationEmail);
+    if (!emailResult.sent && isProduction()) {
+      return res.status(503).json({ error: 'Verification email is temporarily unavailable. Please try again later.' });
+    }
+    res.json({
       message: emailResult.sent
         ? 'A new verification email has been sent.'
-        : isProduction()
-          ? 'The verification email could not be delivered. Check the server email configuration and try again.'
-          : emailConfigured()
-            ? 'The verification email could not be delivered. Use the development link below.'
-            : 'Email delivery is not configured. Use the development link below.',
+        : 'The email could not be delivered. Use the development link below.',
       verification: {
         emailSent: emailResult.sent,
         devVerificationUrl: devLink({
@@ -278,24 +275,17 @@ router.post('/forgot-password', passwordResetLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
+    if (isProduction() && !emailConfigured()) {
+      return res.status(503).json({ error: 'Password recovery email is temporarily unavailable. Please try again later.' });
+    }
+
     const user = await findUserByEmail(sanitizedEmail);
     const genericMessage = 'If an account exists, check your inbox for a password reset link.';
-
     if (!user) return res.json({ message: genericMessage });
 
-    const bucket = `reset:${user._id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`;
-    if (await notificationExists(bucket)) {
-      return res.json({ message: genericMessage });
-    }
-    const resetToken = generateRandomToken();
-    await createResetToken({
-      userId: user._id,
-      token: resetToken,
-      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
-    });
-
-    const emailResult = await sendPasswordResetEmail(sanitizedEmail, resetToken, user.name);
-    if (emailResult.sent) await markNotification(user._id, bucket, 'password-reset');
+    const attempt = newAccountEmailToken(RESET_TOKENS, user._id);
+    if (!await createAccountToken(RESET_TOKENS, attempt)) return res.json({ message: genericMessage });
+    const emailResult = await sendAccountEmail(RESET_TOKENS, attempt, user, sendPasswordResetEmail);
     if (isProduction()) return res.json({ message: genericMessage });
     res.json({
       message: genericMessage,

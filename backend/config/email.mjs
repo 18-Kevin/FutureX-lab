@@ -1,10 +1,9 @@
-import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import { getPublicOrigin } from './origin.mjs';
+import { deliver } from './mailTransport.mjs';
+export { emailConfigured, initEmailService } from './mailTransport.mjs';
 
 dotenv.config();
-
-let transporter = null;
-let initAttempted = false;
 
 function escapeHtml(value) {
   return String(value || '')
@@ -13,70 +12,6 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-function looksPlaceholder(value) {
-  return /PASTE_|your[_-]|change[_-]?me|placeholder|example\.com/i.test(value) || value.includes('<');
-}
-
-export function emailConfigured() {
-  const user = (process.env.EMAIL_USER || '').trim();
-  const password = (process.env.EMAIL_PASSWORD || '').trim();
-  if (!user || !password) return false;
-  if (looksPlaceholder(user) || looksPlaceholder(password)) return false;
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user);
-}
-
-export function initEmailService() {
-  if (initAttempted) return transporter;
-  initAttempted = true;
-
-  if (!emailConfigured()) {
-    console.warn(
-      'Email is not configured (EMAIL_USER / EMAIL_PASSWORD missing). Verification links will be shown in development only.'
-    );
-    return null;
-  }
-
-  const options = process.env.EMAIL_SERVICE
-    ? {
-        service: process.env.EMAIL_SERVICE,
-        auth: {
-          user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASSWORD
-        }
-      }
-    : {
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT) || 587,
-        secure: String(process.env.SMTP_SECURE).toLowerCase() === 'true',
-        auth: {
-          user: process.env.EMAIL_USER,
-          pass: process.env.EMAIL_PASSWORD
-        }
-      };
-
-  try {
-    transporter = nodemailer.createTransport({
-      ...options,
-      connectionTimeout: 8000,
-      greetingTimeout: 8000,
-      socketTimeout: 12000,
-      dnsTimeout: 8000,
-      requireTLS: true
-    });
-  } catch (error) {
-    console.error(`Could not initialise email transport: ${error.message}`);
-    transporter = null;
-  }
-  return transporter;
-}
-
-function frontendUrl() {
-  return (process.env.FRONTEND_URL || `http://localhost:${process.env.PORT || 3000}`).replace(
-    /\/+$/,
-    ''
-  );
 }
 
 function fromAddress() {
@@ -88,19 +23,6 @@ function fromAddress() {
 
 function supportAddress() {
   return (process.env.CONTACT_EMAIL || process.env.EMAIL_USER || 'futurexlab1@gmail.com').trim();
-}
-
-async function deliver(mailOptions) {
-  const transport = transporter || initEmailService();
-  if (!transport) return { sent: false, reason: 'not-configured' };
-
-  try {
-    const result = await transport.sendMail(mailOptions);
-    return result.accepted?.length ? { sent: true } : { sent: false, reason: 'recipient-rejected' };
-  } catch (error) {
-    console.error('Email delivery failed:', error.code || error.name);
-    return { sent: false, reason: 'delivery-failed' };
-  }
 }
 
 function layout({ title, intro, body, cta, ctaUrl, footnote }) {
@@ -122,7 +44,7 @@ function layout({ title, intro, body, cta, ctaUrl, footnote }) {
           ${body || ''}
           ${
             cta && ctaUrl
-              ? `<p style="margin:24px 0"><a href="${ctaUrl}" style="display:inline-block;background:#101512;color:#f2efe6;text-decoration:none;font-size:13px;font-weight:700;padding:13px 22px;border-radius:999px">${escapeHtml(cta)}</a></p>
+              ? `<p style="margin:24px 0"><a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#101512;color:#f2efe6;text-decoration:none;font-size:13px;font-weight:700;padding:13px 22px;border-radius:999px">${escapeHtml(cta)}</a></p>
                  <p style="margin:0 0 18px;font-size:12px;line-height:1.6;color:#7f8a82;word-break:break-all">Or copy this link:<br>${escapeHtml(ctaUrl)}</p>`
               : ''
           }
@@ -131,7 +53,7 @@ function layout({ title, intro, body, cta, ctaUrl, footnote }) {
           <p style="margin:0;padding-top:16px;border-top:1px solid #e3ddd0;font-size:11px;line-height:1.6;color:#7f8a82">${footnote || 'FutureX Lab sends only account, security and requested support email.'}</p>
         </td></tr>
       </table>
-      <p style="max-width:580px;margin:14px auto 0;font-size:10px;line-height:1.5;color:#8d9690;text-align:center">FutureX Lab · Independent research and product studio · <a href="${frontendUrl()}/privacy" style="color:#59635c">Privacy</a> · <a href="${frontendUrl()}/contact" style="color:#59635c">Support</a></p>
+      <p style="max-width:580px;margin:14px auto 0;font-size:10px;line-height:1.5;color:#8d9690;text-align:center">FutureX Lab · Independent research and product studio · <a href="${getPublicOrigin()}/privacy" style="color:#59635c">Privacy</a> · <a href="${getPublicOrigin()}/contact" style="color:#59635c">Support</a></p>
     </td></tr>
   </table>
 </body>
@@ -139,7 +61,7 @@ function layout({ title, intro, body, cta, ctaUrl, footnote }) {
 }
 
 export async function sendVerificationEmail(email, token, userName) {
-  const verificationUrl = `${frontendUrl()}/verify-email?token=${encodeURIComponent(token)}`;
+  const verificationUrl = `${getPublicOrigin()}/verify-email?token=${encodeURIComponent(token)}`;
   const result = await deliver({
     from: fromAddress(),
     to: email,
@@ -161,7 +83,7 @@ export async function sendVerificationEmail(email, token, userName) {
 }
 
 export async function sendPasswordResetEmail(email, token, userName) {
-  const resetUrl = `${frontendUrl()}/reset-password?token=${encodeURIComponent(token)}`;
+  const resetUrl = `${getPublicOrigin()}/reset-password?token=${encodeURIComponent(token)}`;
   const result = await deliver({
     from: fromAddress(),
     to: email,
@@ -193,7 +115,7 @@ function contextLines(context) {
 }
 
 export async function sendLoginAlertEmail({ email, userName, context, suspicious }) {
-  const securityUrl = `${frontendUrl()}/dashboard#securityPanel`;
+  const securityUrl = `${getPublicOrigin()}/dashboard#securityPanel`;
   const title = suspicious
     ? 'A new sign-in needs your attention.'
     : 'New sign-in to your account.';
@@ -227,7 +149,7 @@ export async function sendLoginAlertEmail({ email, userName, context, suspicious
 }
 
 export async function sendPasswordChangedEmail({ email, userName, context, viaReset = false }) {
-  const securityUrl = `${frontendUrl()}/dashboard#securityPanel`;
+  const securityUrl = `${getPublicOrigin()}/dashboard#securityPanel`;
   return deliver({
     from: fromAddress(),
     to: email,
@@ -259,7 +181,7 @@ export async function sendAccountDeletedEmail({ email, userName, context }) {
       body: `${contextLines(context)}
         <p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">If you did not request this deletion, contact support immediately. Some backup and security logs may persist for a limited period as described in the privacy policy.</p>`,
       cta: 'Read the privacy policy',
-      ctaUrl: `${frontendUrl()}/privacy`,
+      ctaUrl: `${getPublicOrigin()}/privacy`,
       footnote: 'This is the final transactional message for this account.'
     }),
     text: `Your FutureX Lab account was deleted. If this was not you, contact ${supportAddress()} immediately.`
@@ -292,7 +214,7 @@ export async function sendSupportAcknowledgement({ email, name }) {
       intro: `Hi ${escapeHtml(name || 'there')}, thank you for contacting FutureX Lab. A person will review your message. We do not use automated legal or security conclusions in support replies.`,
       body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">Please do not send passwords, API keys, private documents or other secrets by email. If your message concerns account security, use the dashboard to reset your password and sign out other sessions.</p>',
       cta: 'Open the lab',
-      ctaUrl: frontendUrl(),
+      ctaUrl: getPublicOrigin(),
       footnote: 'This acknowledgement confirms receipt only; it is not a support ticket number.'
     }),
     text: 'Thank you for contacting FutureX Lab. A person will review your message. Do not send passwords or secrets by email.'

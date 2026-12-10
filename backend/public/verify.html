@@ -29,8 +29,11 @@
     <div class="auth-card">
       <div class="auth-icon" id="verifyIcon">⌁</div>
       <p class="eyebrow">Email verification</p>
-      <h1 id="verifyTitle">Checking your link…</h1>
-      <p id="verifyText">Please wait while we confirm your email address.</p>
+      <h1 id="verifyTitle">Confirm your email</h1>
+      <p id="verifyText">Select Verify email to confirm your address.</p>
+      <form id="verifyForm" method="post" action="/api/auth/verify-email" hidden>
+        <button id="verifySubmit" type="submit" class="btn btn-primary">Verify email</button>
+      </form>
       <p class="form-error" id="verifyError" role="alert"></p>
       <div class="auth-links" id="verifyLinks" hidden>
         <a href="/dashboard">Go to dashboard</a>
@@ -40,6 +43,6 @@
   </main>
 
   <script src="/site.js?v=3"></script>
-  <script src="/verify.js?v=3"></script>
+  <script src="/verify.js?v=4"></script>
 </body>
 </html>

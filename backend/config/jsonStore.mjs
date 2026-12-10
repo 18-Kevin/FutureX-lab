@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import { isAdminUser, adminEmails } from './admin.mjs';
+import { maySendAccountEmail, resolveAccountEmailDelivery } from './accountEmailToken.mjs';
 
 dotenv.config();
 
@@ -104,6 +105,10 @@ export function normalizeUser(user) {
 }
 
 export async function connectDB() {
+  if (process.env.NODE_ENV === 'production' &&
+      (!process.env.DATABASE_PATH || !path.isAbsolute(process.env.DATABASE_PATH) || !fs.existsSync(DB_PATH))) {
+    throw new Error('JSON production storage requires an existing database at an absolute DATABASE_PATH. Restore the database before starting.');
+  }
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   if (!fs.existsSync(DB_PATH)) {
     fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_COLLECTIONS, null, 2), { mode: 0o600 });
@@ -184,7 +189,7 @@ export async function findUserByEmail(email) {
   return getDB().users.find((user) => user.email?.toLowerCase() === email.toLowerCase());
 }
 
-export async function createUser(user) {
+export async function createUser(user, verification) {
   const database = getDB();
   if (database.users.some((entry) => entry.email?.toLowerCase() === user.email.toLowerCase())) return null;
   user._id = createId('usr');
@@ -193,7 +198,14 @@ export async function createUser(user) {
   if (adminEmails().has(String(user.email || '').toLowerCase())) user.role = 'admin';
   normalizeUser(user);
   database.users.push(user);
-  saveDB();
+  if (verification) database.email_verifications.push({ ...verification, userId: user._id });
+  try {
+    saveDB();
+  } catch (error) {
+    database.users.pop();
+    if (verification) database.email_verifications.pop();
+    throw error;
+  }
   return user;
 }
 
@@ -278,25 +290,37 @@ export async function deleteUser(id) {
   saveDB();
 }
 
-/* ----------------------------- verification ------------------------------ */
+/* ------------------------------ account email ---------------------------- */
 
-export async function createVerificationToken(tokenData) {
-  const database = getDB();
-  database.email_verifications = database.email_verifications.filter(
-    (item) => item.userId !== tokenData.userId
-  );
-  database.email_verifications.push(tokenData);
-  saveDB();
-  return tokenData;
+function replaceAccountTokens(database, collection, userId, entries) {
+  const prior = database[collection];
+  database[collection] = [...prior.filter(entry => entry.userId !== userId), ...entries];
+  try {
+    saveDB();
+  } catch (error) {
+    database[collection] = prior;
+    throw error;
+  }
 }
 
-export async function deleteVerificationTokensForUser(userId) {
+export async function createAccountToken(collection, attempt) {
   const database = getDB();
-  database.email_verifications = database.email_verifications.filter((item) => item.userId !== userId);
-  saveDB();
+  const user = database.users.find(entry => entry._id === attempt.userId);
+  const entries = database[collection].filter(entry => entry.userId === attempt.userId);
+  if (!maySendAccountEmail(user, entries, collection)) return false;
+  replaceAccountTokens(database, collection, attempt.userId, [
+    ...entries.filter(entry => Date.parse(entry.expiresAt) > Date.now()),
+    attempt
+  ]);
+  return true;
 }
 
-/* -------------------------------- resets -------------------------------- */
+export async function finishAccountTokenDelivery(collection, attempt, outcome) {
+  const database = getDB();
+  const entries = database[collection].filter(entry => entry.userId === attempt.userId);
+  const updated = resolveAccountEmailDelivery(entries, attempt, outcome);
+  if (updated !== entries) replaceAccountTokens(database, collection, attempt.userId, updated);
+}
 
 export async function findResetToken(token) {
   const database = getDB();
@@ -311,16 +335,6 @@ export async function findResetToken(token) {
     return null;
   }
   return entry;
-}
-
-export async function createResetToken(tokenData) {
-  const database = getDB();
-  database.password_reset_tokens = database.password_reset_tokens.filter(
-    (item) => item.userId !== tokenData.userId
-  );
-  database.password_reset_tokens.push(tokenData);
-  saveDB();
-  return tokenData;
 }
 
 export async function applyAccountToken(collection, token, updates) {

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import { isAdminUser } from './admin.mjs';
 import { normalizeUser, toPublicUser, analysisSummary } from './jsonStore.mjs';
+import { VERIFICATION_TOKENS, maySendAccountEmail, resolveAccountEmailDelivery } from './accountEmailToken.mjs';
 
 dotenv.config();
 
@@ -173,7 +174,7 @@ export async function findUserByEmail(email) {
   return result.rows[0]?.data ? normalizeUser(result.rows[0].data) : null;
 }
 
-export async function createUser(user) {
+export async function createUser(user, verification) {
   user._id = newId('usr');
   user.tokenVersion = 0;
   user.status = 'active';
@@ -191,6 +192,7 @@ export async function createUser(user) {
        VALUES ('users', $1, $1, $2, $3, $4::jsonb)`,
       [user._id, email, user.createdAt, JSON.stringify(user)]
     );
+    if (verification) await insertAccountToken(client, VERIFICATION_TOKENS, { ...verification, userId: user._id });
     return user;
   });
 }
@@ -292,31 +294,63 @@ export async function deleteUser(id) {
   );
 }
 
-/* ----------------------------- verification ------------------------------ */
+/* ------------------------------ account email ---------------------------- */
 
-export async function createVerificationToken(tokenData) {
-  await query(
-    `DELETE FROM fx_records WHERE collection = 'email_verifications' AND user_id = $1`,
-    [tokenData.userId]
+async function lockAccount(client, userId) {
+  const user = await client.query(
+    "SELECT data FROM fx_records WHERE collection = 'users' AND id = $1 FOR UPDATE",
+    [userId]
   );
-  const id = `ver_${Date.now()}_${crypto.randomBytes(5).toString('hex')}`;
-  await insertRecord(
-    COLLECTIONS.email_verifications,
-    id,
-    tokenData.userId,
-    tokenData,
-    tokenData.expiresAt
-  );
-  return tokenData;
+  return user.rows[0]?.data;
 }
 
-export async function deleteVerificationTokensForUser(userId) {
-  await query(`DELETE FROM fx_records WHERE collection = 'email_verifications' AND user_id = $1`, [
-    userId
-  ]);
+async function insertAccountToken(client, collection, attempt) {
+  await client.query(
+    `INSERT INTO fx_records (collection, id, user_id, created_at, data)
+     VALUES ($1, $2, $3, $4::timestamptz, $5::jsonb)`,
+    [collection, newId('mail'), attempt.userId, attempt.expiresAt, JSON.stringify(attempt)]
+  );
 }
 
-/* -------------------------------- resets -------------------------------- */
+async function listAccountTokens(client, collection, userId) {
+  const records = await client.query(
+    'SELECT id, data FROM fx_records WHERE collection = $1 AND user_id = $2',
+    [collection, userId]
+  );
+  return records.rows;
+}
+
+export async function createAccountToken(collection, attempt) {
+  return transaction(async (client) => {
+    const user = await lockAccount(client, attempt.userId);
+    if (!user) return false;
+    const records = await listAccountTokens(client, collection, attempt.userId);
+    if (!maySendAccountEmail(user, records.map(row => row.data), collection)) return false;
+    await client.query('DELETE FROM fx_records WHERE collection = $1 AND user_id = $2 AND created_at <= now()',
+      [collection, attempt.userId]);
+    await insertAccountToken(client, collection, attempt);
+    return true;
+  });
+}
+
+export async function finishAccountTokenDelivery(collection, attempt, outcome) {
+  await transaction(async (client) => {
+    if (!await lockAccount(client, attempt.userId)) return;
+    const records = await listAccountTokens(client, collection, attempt.userId);
+    const before = records.map(row => row.data);
+    const after = resolveAccountEmailDelivery(before, attempt, outcome);
+    if (before === after) return;
+    const kept = new Map(after.map(entry => [entry.token, entry]));
+    for (const { id, data } of records) {
+      if (!kept.has(data.token)) {
+        await client.query('DELETE FROM fx_records WHERE collection = $1 AND id = $2', [collection, id]);
+      } else if (kept.get(data.token) !== data) {
+        await client.query('UPDATE fx_records SET data = $3::jsonb WHERE collection = $1 AND id = $2',
+          [collection, id, JSON.stringify(kept.get(data.token))]);
+      }
+    }
+  });
+}
 
 export async function findResetToken(token) {
   const result = await query(
@@ -336,21 +370,6 @@ export async function findResetToken(token) {
   return row.data;
 }
 
-export async function createResetToken(tokenData) {
-  await query(`DELETE FROM fx_records WHERE collection = 'password_reset_tokens' AND user_id = $1`, [
-    tokenData.userId
-  ]);
-  const id = `rst_${Date.now()}_${crypto.randomBytes(5).toString('hex')}`;
-  await insertRecord(
-    COLLECTIONS.password_reset_tokens,
-    id,
-    tokenData.userId,
-    tokenData,
-    tokenData.expiresAt
-  );
-  return tokenData;
-}
-
 export async function applyAccountToken(collection, token, updates) {
   return transaction(async (client) => {
     const match = await client.query(
@@ -361,18 +380,15 @@ export async function applyAccountToken(collection, token, updates) {
     if (!entry) return null;
 
     // Lock the user first so two tokens for the same account share one order of operations.
-    const user = await client.query(
-      "SELECT data FROM fx_records WHERE collection = 'users' AND id = $1 FOR UPDATE",
-      [entry.user_id]
-    );
-    if (!user.rowCount) return null;
+    const user = await lockAccount(client, entry.user_id);
+    if (!user) return null;
     const consumed = await client.query(
       "DELETE FROM fx_records WHERE collection = $1 AND user_id = $2 AND data->>'token' = $3 RETURNING data",
       [collection, entry.user_id, token]
     );
     if (!consumed.rowCount || !(Date.parse(consumed.rows[0].data.expiresAt) > Date.now())) return null;
 
-    const updated = normalizeUser(user.rows[0].data);
+    const updated = normalizeUser(user);
     Object.assign(updated, updates, { updatedAt: nowIso() });
     if (updates.passwordHash) updated.tokenVersion += 1;
 

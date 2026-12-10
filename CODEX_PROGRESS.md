@@ -22,7 +22,7 @@ Short samples with no usable evidence receive an explicit uncertainty outcome. U
 
 - The PostgreSQL adapter serializes account mutations and token-version changes. Import now retains consent and pending account tokens, rejects conflicting input, and retries without overwriting existing PostgreSQL records.
 - Isolated PostgreSQL 16, encrypted backup and recovery, production-mode HTTPS, desktop UI and unpacked extension checks passed. Production services and platform publishing still require the gates in RELEASE_BLOCKERS.md.
-- The final workspace became read-only during release work. A writable recovery checkout preserves the branch, and an incremental Git bundle allows OpenCode to continue from d066353. The GitHub push is pending authorized installation access.
+- The final workspace became read-only during release work. A writable recovery checkout preserves the branch, and an incremental Git bundle allows OpenCode to continue from d066353. The GitHub installation was authorized and the recovered branch was pushed.
 
 ## Final verification
 
@@ -31,3 +31,13 @@ Short samples with no usable evidence receive an explicit uncertainty outcome. U
 - A direct website fetch could not reach example.com from Cloud, and the analyzer returned its controlled error. Verify public fetching on the production network.
 - The private preview contains the current branch bundle, six browser screenshots and unsigned Linux and extension packages. Importing the bundle into an independent checkout reproduced the branch tip.
 - A clean root-level archive installed the production dependencies and imported the engine. A local provider stand-in received only the selected published question after consent. Live production state was not changed.
+
+
+## Production authentication follow-up (2026-12-10)
+
+- Continued the verified remote branch at `70d80e7` in the writable recovery checkout. The previous workspace remains read-only.
+- The production Vercel deployment serves an older static frontend from `d0f0b50`. Its auth, verification and recovery URLs returned 404. The free Render service runs the older Express revision `d066353`, reports JSON storage, and advertises the Vercel origin in CORS. The old mail link builder uses that same frontend setting. Render Free also blocks the Gmail SMTP ports.
+- Added one validated HTTPS browser origin, a Vercel 303 legacy alias, an HTTPS transactional mail transport, and operator preflight checks. The server preserves a usable link when a replacement email fails, sends one message for concurrent recovery requests, and refuses to initialize missing production JSON data.
+- Added regression coverage for production HTTPS cookies, session persistence across restart, single-use recovery, alias path and query preservation, failed resends, concurrent recovery requests and the explicit verification interaction in Chromium.
+- Targeted checks passed on both JSON and PostgreSQL 16 (12 integration checks each), production-mode HTTPS with a local mail provider (3 checks), Chromium (2 checks), and deployment and page tests. The live read-only preflight confirmed the existing origin mismatch.
+- Production configuration, aliases and accounts were left untouched. The release procedure requires a verified live backup and a real mail delivery test. See [RELEASE_BLOCKERS.md](RELEASE_BLOCKERS.md) and [DEPLOYMENT.md](DEPLOYMENT.md).

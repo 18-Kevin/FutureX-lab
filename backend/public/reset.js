@@ -66,6 +66,8 @@
       if (!response.ok) throw new Error(data.error || 'The password could not be reset.');
 
       resetForm.hidden = true;
+      resetForm.reset();
+      history.replaceState(null, '', location.pathname);
       title.textContent = 'Password updated';
       text.textContent = 'Your password has been changed and other sessions were signed out. You can now sign in with the new password.';
       eyebrow.textContent = 'Recovery complete';

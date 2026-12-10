@@ -44,19 +44,21 @@ function usesBearerAuth(req) {
   return /^Bearer\s+\S+$/i.test(String(req.headers.authorization || ''));
 }
 
-export function csrfProtection(req, res, next) {
-  if (SAFE_METHODS.has(req.method) || usesBearerAuth(req)) return next();
+export function csrfProtection(origin) {
+  return (req, res, next) => {
+    if (SAFE_METHODS.has(req.method) || usesBearerAuth(req)) return next();
 
-  const cookieToken = req.cookies?.[CSRF_COOKIE];
-  const headerToken = req.get(CSRF_HEADER);
+    const requestOrigin = req.get('origin');
+    const cookieToken = req.cookies?.[CSRF_COOKIE];
+    const headerToken = req.get(CSRF_HEADER);
+    if ((origin && requestOrigin && requestOrigin !== origin) || !tokensMatch(cookieToken, headerToken)) {
+      return res.set('Cache-Control', 'no-store').status(403).json({
+        error: 'This request could not be verified. Refresh the page and try again.'
+      });
+    }
 
-  if (!tokensMatch(cookieToken, headerToken)) {
-    return res.status(403).json({
-      error: 'This request could not be verified. Refresh the page and try again.'
-    });
-  }
-
-  return next();
+    return next();
+  };
 }
 
 export function csrfToken(req, res) {

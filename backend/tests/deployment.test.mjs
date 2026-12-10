@@ -27,3 +27,14 @@ test('deployment and recovery documentation is present', () => {
   assert.match(recovery, /JWT_SECRET/);
   assert.match(recovery, /deleteAppDataOnUninstall/);
 });
+
+test('the legacy Vercel alias delegates to Render without replaying auth form posts', () => {
+  const config = JSON.parse(read('vercel.json'));
+  assert.deepEqual(config.redirects, [{
+    source: '/:path*',
+    destination: 'https://futurex-lab-api.onrender.com/:path*',
+    statusCode: 303
+  }]);
+  assert.equal(config.rewrites, undefined);
+  assert.match(read(path.join(config.outputDirectory, 'index.html')), /futurex-lab-api\.onrender\.com/);
+});

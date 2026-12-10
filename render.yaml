@@ -38,16 +38,14 @@ services:
         sync: false
       - key: GOOGLE_SAFE_BROWSING_KEY
         sync: false
-      - key: EMAIL_SERVICE
-        value: gmail
-      - key: EMAIL_USER
-        value: futurexlab1@gmail.com
-      - key: EMAIL_PASSWORD
-        sync: false
+      - key: EMAIL_TRANSPORT
+        value: brevo
       - key: EMAIL_FROM
-        value: FutureX Lab <futurexlab1@gmail.com>
-      - key: FRONTEND_URL
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      # Set FRONTEND_URL only when using a verified custom origin.
+      # Render provides RENDER_EXTERNAL_URL for the default hostname.
       - key: ANALYSIS_RETENTION_DAYS
         value: "365"
       - key: RETENTION_INTERVAL_HOURS

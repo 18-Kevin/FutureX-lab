@@ -42,7 +42,12 @@ export async function authenticateToken(req, res, next) {
   const token = readToken(req);
   if (!token) return res.status(401).json({ error: 'Sign in required.' });
 
-  const session = await resolveSession(token);
+  let session;
+  try {
+    session = await resolveSession(token);
+  } catch {
+    return next(Object.assign(new Error('Account storage is temporarily unavailable.'), { status: 503 }));
+  }
   if (!session) {
     return res.status(401).json({ error: 'Your session expired. Please sign in again.' });
   }
@@ -86,9 +91,9 @@ export async function optionalAuth(req, res, next) {
       }
     }
   } catch {
-    /* anonymous request */
+    return next(Object.assign(new Error('Account storage is temporarily unavailable.'), { status: 503 }));
   }
-  next();
+  return next();
 }
 
 /** Sensitive account changes must come from a signed-in browser session. */

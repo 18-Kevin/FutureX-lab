@@ -16,7 +16,7 @@ operator-specific incident process.
 - npm 11+.
 - A persistent disk for the JSON store, or PostgreSQL for multi-instance
   deployments.
-- HTTPS at the public edge. `FRONTEND_URL` must be the public HTTPS origin.
+- HTTPS at the public edge. Use `FRONTEND_URL` for the public HTTPS origin, or Render's `RENDER_EXTERNAL_URL` for the default Render hostname.
 - A long random `JWT_SECRET`. Generate one with `openssl rand -hex 32` or an
   equivalent password manager.
 
@@ -44,16 +44,17 @@ Set at minimum:
 | --- | --- |
 | `NODE_ENV=production` | Secure cookies, stricter defaults |
 | `PORT` | Listen port supplied by the host |
-| `FRONTEND_URL` | Public HTTPS origin, used in email links and CORS |
+| `FRONTEND_URL` | Public HTTPS origin for pages, API, cookies and email links. On Render, omit it to use `RENDER_EXTERNAL_URL` |
 | `JWT_SECRET` | Long random signing secret; never reuse a development value |
 | `DB_DRIVER` | `json` or `postgres` |
-| `DATABASE_PATH` | JSON only; must be on a persistent disk |
+| `DATABASE_PATH` | JSON only, absolute path to an existing database on a persistent disk in production |
 | `DATABASE_URL` | PostgreSQL only |
 | `PGSSL` | `true` when the provider requires TLS |
 | `ADMIN_EMAILS` | Comma-separated operator addresses; bypasses stored roles |
 | `CONTACT_EMAIL` | Support inbox for contact-form notices |
 | `GOOGLE_SAFE_BROWSING_KEY` | Optional link-reputation key; used only with user consent |
-| `EMAIL_*` or `SMTP_*` | Transactional email; Gmail requires an App Password |
+| `EMAIL_TRANSPORT=brevo`, `EMAIL_FROM`, `BREVO_API_KEY` | HTTPS mail for Render Free. Use a sender approved in the provider account and a secure API key binding |
+| `EMAIL_TRANSPORT=smtp`, `EMAIL_*`, `SMTP_*` | SMTP mail on a host with an allowed outbound SMTP connection. SMTP remains the default outside the Render blueprint |
 | `AI_PROVIDER` / `GROQ_API_KEY` / `OLLAMA_*` | Optional explanation provider |
 | `ANALYSIS_RETENTION_DAYS` | Retention window, minimum 30 |
 | `RETENTION_INTERVAL_HOURS` | Retention job interval |
@@ -117,7 +118,7 @@ deploy:
    its Root Directory before changing the build and start commands.
 2. Create or update the intended service during the verified cutover.
 3. Set `DATABASE_URL` (a free PostgreSQL tier from a provider such as Neon or
-   Supabase is enough for evaluation), `FRONTEND_URL`, `ADMIN_EMAILS`,
+   Supabase is enough for evaluation), `ADMIN_EMAILS`,
    `CONTACT_EMAIL` and any provider keys in the dashboard. Do not put secrets in
    the YAML.
 4. Do not switch to the JSON driver on the free plan: the filesystem is
@@ -138,10 +139,16 @@ before restarting.
 
 ## 6. Email, AI and link reputation
 
-- **Email:** Gmail requires 2-step verification and a 16-character App
-  Password. Real delivery has not been verified in this repository because no
-  valid credential was available. Until it is configured, development
-  responses show verification links; production users cannot complete signup.
+- **Email:** [Render Free blocks outbound SMTP ports 25, 465 and 587](https://render.com/docs/free#other-limitations).
+  Gmail SMTP cannot deliver mail from that service. Configure an approved sender
+  address and a free HTTPS transactional mail allowance through the provider.
+  Store `BREVO_API_KEY` in the service's secret configuration. Run
+  `node backend/scripts/verify-email-transport.mjs` from a staging runtime with
+  the intended secret bindings, or `node scripts/verify-email-transport.mjs`
+  from the `backend` directory. The preflight checks the configured transport
+  and active sender. Then confirm actual signup and recovery delivery to a
+  controlled inbox. Production never includes token links in API responses.
+  SMTP remains available on hosts that allow it.
 - **AI:** optional and consent-gated. It rewrites computed findings only; it
   never chooses the verdict. `AI_PROVIDER=off` disables it. Without a provider,
   deterministic results still work and are shown without an explanation.
@@ -203,10 +210,50 @@ accidentally.
 
 ## Same-origin release and GitHub Pages
 
-Point the application URL and `FRONTEND_URL` to the HTTPS host serving both
-Express pages and `/api`. Verify account cookies, tool redirects, recovery,
-and Trust Lens and desktop API addresses on that host. Keep verified data
-snapshots and the previous live configuration available for rollback.
+The live Render service is `futurex-lab-api`. Both pages and `/api` will
+use `https://futurex-lab-api.onrender.com`. The existing service emits the
+Vercel hostname in CORS, which is also the legacy configuration used by the
+email link builder. Clear its old `FRONTEND_URL` so Render supplies the
+canonical hostname. A verified custom domain can be set explicitly later.
+
+### Release sequence
+
+1. Record the live Render and Vercel deployment revisions and service settings.
+   Confirm where the current JSON data is stored. Obtain a read-consistent
+   export, encrypt it, and store the checksum and original deployment
+   details. Restore a copy and check user, analysis and pending-token
+   counts. Use synthetic accounts for browser and mail tests. Keep the active
+   JWT signing key in secret configuration. Switching browser hosts requires
+   a fresh sign-in because the session cookie is host-only.
+2. Stage the reviewed Render revision from the repository root. The existing
+   service has `rootDir=backend`. Clear that setting and use
+   `npm --prefix backend ci --omit=dev` and `npm --prefix backend start`.
+   Use an isolated restored PostgreSQL database and test HTTPS account
+   flows with the actual approved mail sender. A production-mode JSON
+   configuration points to an existing file using an absolute path.
+3. With a verified backup and rollback procedure, migrate the consistent
+   production snapshot, verify the import and release the canonical Render
+   origin. Run the read-only smoke check against it before routing traffic.
+
+   ```sh
+   node backend/scripts/check-auth-origin.mjs https://futurex-lab-api.onrender.com
+   ```
+
+4. Promote the Vercel redirect deployment from the repository root only after
+   the Render checks pass. The root `vercel.json` serves a static legacy alias
+   and sends a reversible HTTP 303 to the same path at Render. The 303
+   makes a stale form's redirected request a navigation without replaying
+   credentials. Check the preserved query with a synthetic email-link marker.
+
+   ```sh
+   node backend/scripts/check-auth-origin.mjs https://futurex-lab-api.onrender.com https://futurexlab.vercel.app
+   ```
+
+5. Confirm the desktop and extension API settings point directly to the
+   Render origin. If rollback is needed, restore the recorded Vercel and
+   Render deployment settings and follow [RECOVERY.md](RECOVERY.md) for
+   storage reconciliation. Preserve writes accepted after cutover before
+   considering a snapshot restore.
 
 The existing GitHub Pages documentation URL answered HTTP 200. The branch
 contains an isolated `docs/` publishing source and a manual
