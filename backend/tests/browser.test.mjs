@@ -225,6 +225,17 @@ test(
     await page.getByRole('button', { name: 'Explain this report' }).click();
     await page.waitForSelector('.assistant-answer strong');
     assert.ok((await page.locator('.assistant-answer').textContent()).includes('risk'));
+    await page.locator('.assistant-topics').getByRole('button', { name: 'Explain evidence 1' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.assistant-answer').length === 2);
+    assert.equal(await page.locator('.assistant-answer').last().locator('.assistant-citation').count(), 1);
+    await page.selectOption('#assistant-language', 'hi');
+    await page.fill('#assistant-question', 'इस जाँच की सीमाएँ क्या हैं?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.waitForFunction(() => document.querySelectorAll('.assistant-answer').length === 3);
+    assert.equal(await page.locator('.assistant-answer').last().getAttribute('lang'), 'hi');
+    assert.match(await page.locator('.assistant-answer').last().textContent(), /जाँच की सीमाएँ/);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.xlab-assistant').getAttribute('open'), null);
 
     await page.goto(BASE + '/tools/message');
     await page.fill('#messageInput', 'Hi hello okay!');
@@ -265,8 +276,11 @@ test(
     await page.locator('#detailDialog[open]').waitFor();
     assert.match(await page.locator('#detailVerdict').textContent(), /High risk/);
     assert.equal(await page.locator('.detail-diagnostics').getAttribute('open'), null);
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Discuss with X Lab AI' }).click();
     await page.locator('#detailDialog[open]').waitFor({ state: 'hidden' });
+    await page.locator('.assistant-answer .assistant-verdict').waitFor();
+    assert.match(await page.locator('.assistant-answer .assistant-verdict').textContent(), /High risk/);
+    assert.equal(await page.locator('.assistant-consent').isVisible(), false);
 
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -326,3 +340,32 @@ test(
     await page.close();
   }
 );
+
+test('browser: the phone assistant uses built-in guidance offline and clears the tab conversation', { skip: !executablePath }, async () => {
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const page = await mobile.newPage();
+    await page.goto(BASE);
+    await page.click('[data-consent="essential"]');
+    await page.locator('.xlab-assistant summary').click();
+    const submissions = [];
+    page.on('request', request => {
+      if (new URL(request.url()).pathname === '/api/assistant/turn') submissions.push(request.url());
+    });
+    await mobile.setOffline(true);
+    await page.fill('#assistant-question', 'What should I look for in the terms of a subscription?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('link', { name: 'Terms analysis' }).waitFor();
+    assert.match(await page.locator('.assistant-status').textContent(), /offline/);
+    assert.deepEqual(submissions, [], 'built-in browser answers need no assistant request');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    assert.equal(await page.locator('.assistant-log').textContent(), '');
+    assert.equal(await page.locator('#assistant-question').inputValue(), '');
+    assert.ok(await page.locator('#assistant-question').evaluate(element => document.activeElement === element));
+    assert.equal(await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]
+      .some(key => /assistant|conversation/i.test(key))), false);
+  } finally {
+    await mobile.close();
+  }
+});

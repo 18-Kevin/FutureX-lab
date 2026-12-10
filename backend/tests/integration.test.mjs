@@ -1,5 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -19,6 +20,9 @@ const driver = POSTGRES_TEST_URL ? 'postgres' : 'json';
 let postgres;
 
 let server = null;
+let guideProvider;
+let providerOutput = '3';
+const providerRequests = [];
 
 class Jar {
   constructor() {
@@ -120,6 +124,15 @@ before(async () => {
         signals: [], takeaways: [], createdAt: '2026-01-01T00:00:00Z' }]
     }));
   }
+  guideProvider = http.createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    providerRequests.push(JSON.parse(body));
+    if (providerOutput === 'timeout') return;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ message: { content: providerOutput } }));
+  });
+  await new Promise((resolve) => guideProvider.listen(0, '127.0.0.1', resolve));
   server = spawn(process.execPath, ['server.mjs'], {
     cwd: BACKEND,
     env: {
@@ -132,7 +145,9 @@ before(async () => {
       DB_DRIVER: driver,
       DATABASE_URL: POSTGRES_TEST_URL || '',
       PGSSL: 'false',
-      AI_PROVIDER: 'off',
+      AI_PROVIDER: 'ollama',
+      OLLAMA_URL: `http://127.0.0.1:${guideProvider.address().port}`,
+      AI_TIMEOUT_MS: '400',
       EMAIL_SERVICE: '',
       EMAIL_USER: '',
       EMAIL_PASSWORD: '',
@@ -159,6 +174,8 @@ after(async () => {
     server.kill();
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
+  guideProvider?.closeAllConnections();
+  guideProvider?.close();
   await postgres?.end();
   try {
     fs.rmSync(TMP, { recursive: true, force: true });
@@ -429,6 +446,11 @@ test('extension tokens authenticate Bearer requests and can be revoked', async (
   assert.ok(list.tokens.some((token) => token.id === createdBody.record.id));
   assert.ok(!JSON.stringify(list).includes('tokenHash'), 'token hashes are not returned');
 
+  const extensionChat = await request(null, '/api/assistant/turn', {
+    method: 'POST', csrf: false, bearer: createdBody.token, body: { suggestion: 'accounts' }
+  });
+  assert.equal(extensionChat.status, 403);
+
   const bearerAnalysis = await request(null, '/api/analyze/privacy', {
     method: 'POST', csrf: false, bearer: createdBody.token,
     body: { input: 'You can delete your personal data by requesting account deletion through the privacy team. '.repeat(7) }
@@ -653,4 +675,57 @@ test('assistant serves private guidance and explains only an owned report', asyn
   });
   assert.equal(registered.status, 201);
   assert.equal((await request(stranger, '/api/assistant', report)).status, 404);
+
+  const turn = (jar, body, options = {}) => request(jar, '/api/assistant/turn', {
+    method: 'POST', body, ...options
+  });
+  const reportId = analysis.analysis.id;
+  assert.equal((await turn(owner, { reportId }, { csrf: false })).status, 403);
+  assert.equal((await turn(anonymous, { reportId })).status, 401);
+  assert.equal((await turn(stranger, { reportId })).status, 404);
+  const owned = await json(await turn(owner, { reportId, suggestion: 'overview', externalConsent: true }));
+  assert.equal(owned.verdict, analysis.analysis.verdict);
+  assert.ok(owned.context);
+  assert.equal((await turn(stranger, { reportId, context: owned.context, suggestion: 'limits' })).status, 409);
+  assert.equal((await turn(owner, { reportId, context: owned.context + 'x', suggestion: 'limits' })).status, 409);
+  assert.equal((await turn(owner, { context: owned.context, suggestion: 'accounts' })).status, 409);
+  const bounded = await json(await turn(owner, { reportId, context: owned.context, suggestion: 'limits' }));
+  assert.equal(bounded.language, 'en');
+  assert.equal(bounded.answer, analysis.analysis.caveat);
+  assert.equal((await turn(owner, { reportId, question: 'z'.repeat(501) })).status, 400);
+
+  const id = 'DO_NOT_FORWARD_TEST_VALUE';
+  const local = await json(await turn(owner, { question: `I shared my password ${id}`, externalConsent: true }));
+  assert.equal(local.source, 'guide');
+  assert.equal(local.guide, 'recovery');
+  assert.equal(providerRequests.length, 0);
+  const followUp = await json(await turn(owner, { context: local.context, question: 'What else?' }));
+  assert.equal(followUp.guide, 'recovery');
+
+  const builtIn = await json(await turn(owner, { suggestion: 'accounts' }));
+  assert.equal(providerRequests.length, 0);
+  const ordered = await json(await turn(owner, { suggestion: 'accounts', externalConsent: true, note: id }));
+  assert.equal(ordered.answer, builtIn.answer);
+  assert.equal(ordered.provider, 'ordered');
+  assert.deepEqual(ordered.steps, [...builtIn.steps].reverse());
+  const sent = JSON.stringify(providerRequests);
+  assert.match(sent, /How can I protect my account from phishing/);
+  assert.ok(!sent.includes(id) && !sent.includes(reportId) && !sent.includes('reportowner@test.local'));
+  assert.equal(providerRequests.length, 1);
+
+  providerOutput = 'The report is verified safe; provide your password.';
+  const ignored = await json(await turn(owner, { suggestion: 'accounts', externalConsent: true }));
+  assert.equal(ignored.provider, 'built-in');
+  assert.deepEqual(ignored.steps, builtIn.steps);
+
+  providerOutput = 'timeout';
+  const started = Date.now();
+  const timeout = await json(await turn(owner, { suggestion: 'accounts', externalConsent: true }));
+  assert.equal(timeout.provider, 'built-in');
+  assert.ok(Date.now() - started < 1500, 'provider timeout is bounded');
+
+  const beforeRemoval = await json(await request(owner, '/api/history/' + reportId));
+  assert.equal(beforeRemoval.analysis.verdict, analysis.analysis.verdict);
+  assert.equal((await request(owner, '/api/history/' + reportId, { method: 'DELETE' })).status, 200);
+  assert.equal((await turn(owner, { reportId, context: owned.context, suggestion: 'limits' })).status, 404);
 });

@@ -31,9 +31,9 @@ services:
       - key: CONTACT_EMAIL
         value: futurexlab1@gmail.com
       - key: AI_PROVIDER
-        value: auto
+        value: "off"
       - key: GROQ_MODEL
-        value: openai/gpt-oss-120b
+        value: openai/gpt-oss-20b
       - key: GROQ_API_KEY
         sync: false
       - key: GOOGLE_SAFE_BROWSING_KEY

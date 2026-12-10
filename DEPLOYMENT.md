@@ -55,7 +55,7 @@ Set at minimum:
 | `GOOGLE_SAFE_BROWSING_KEY` | Optional link-reputation key; used only with user consent |
 | `EMAIL_TRANSPORT=brevo`, `EMAIL_FROM`, `BREVO_API_KEY` | HTTPS mail for Render Free. Use a sender approved in the provider account and a secure API key binding |
 | `EMAIL_TRANSPORT=smtp`, `EMAIL_*`, `SMTP_*` | SMTP mail on a host with an allowed outbound SMTP connection. SMTP remains the default outside the Render blueprint |
-| `AI_PROVIDER` / `GROQ_API_KEY` / `OLLAMA_*` | Optional explanation provider |
+| `AI_PROVIDER` / `GROQ_API_KEY` / `OLLAMA_*` | Optional ordering of published guidance |
 | `ANALYSIS_RETENTION_DAYS` | Retention window, minimum 30 |
 | `RETENTION_INTERVAL_HOURS` | Retention job interval |
 | `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX_REQUESTS` | General API limit |
@@ -149,9 +149,13 @@ before restarting.
   and active sender. Then confirm actual signup and recovery delivery to a
   controlled inbox. Production never includes token links in API responses.
   SMTP remains available on hosts that allow it.
-- **AI:** optional and consent-gated. It rewrites computed findings only; it
-  never chooses the verdict. `AI_PROVIDER=off` disables it. Without a provider,
-  deterministic results still work and are shown without an explanation.
+- **X Lab AI:** built-in guides and private report explanations work with
+  `AI_PROVIDER=off`, the default. Optional `groq`, `ollama` or `auto` configuration
+  orders secondary tips for consented published guides. Keep private report
+  data and typed questions on FutureX. Use a verified free plan or a model
+  on equipment already operated by the project. The default shared provider
+  deadline is 1.8 seconds. Timeouts, quota limits and invalid outputs fall
+  back to the same published guide.
 - **Safe Browsing:** optional. It is called only when the user consents to link
   reputation and the key is configured. Live calls are unverified in this
   repository; tests force the key empty.

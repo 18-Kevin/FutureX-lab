@@ -1,73 +1,119 @@
 import express from 'express';
+import jwt from 'jsonwebtoken';
+import { createHmac } from 'node:crypto';
 import { authenticateToken, requireSession } from '../middleware/auth.mjs';
-import { analysisLimiter } from '../middleware/rateLimiter.mjs';
+import { chatLimiter } from '../middleware/rateLimiter.mjs';
 import { getAnalysis } from '../config/database.mjs';
-import { aiComplete } from '../config/ai.mjs';
+import { rankGuide } from '../config/ai.mjs';
+import { reportTurn } from '../services/assistant.mjs';
+import { answerLanguage, getGuide, guideAnswer } from '../public/assistant-guides.mjs';
 
 const router = express.Router();
-const guidance = new Map([
-  ['scams', {
-    question: 'What should I do if I receive a suspicious message?',
-    answer: 'Pause before responding, opening links or sending money. Contact the organization using a number or app you already trust. If you sent money or shared financial details, contact your bank or payment provider promptly.'
-  }],
-  ['privacy', {
-    question: 'What privacy settings should I check on a new account?',
-    answer: 'Review who can see your profile, which apps have access, and whether the service shares data for advertising. Disable permissions you do not need. Check how to export or delete your data.'
-  }],
-  ['accounts', {
-    question: 'How can I protect my accounts from phishing?',
-    answer: 'Use a different password for each account and turn on passkeys or multi-factor authentication where available. Go to the service directly to verify unusual requests. Treat unexpected requests for verification codes as suspicious.'
-  }]
-]);
+const audience = 'futurex-assistant-context';
+const reportIdPattern = /^[\w-]{1,100}$/;
+const reportActions = /^(?:overview|actions|limits|evidence:[1-9]\d?)$/;
 
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+router.use(authenticateToken, requireSession, chatLimiter);
 
-router.post('/', authenticateToken, requireSession, analysisLimiter, async (req, res, next) => {
+function contextKey() {
+  return createHmac('sha256', process.env.JWT_SECRET).update(audience).digest();
+}
+
+function sessionBinding(req, key) {
+  return createHmac('sha256', key).update(req.token).digest('base64url');
+}
+
+function readContext(req, value) {
+  if (typeof value !== 'string' || value.length > 1400) return null;
+  const key = contextKey();
   try {
-    return await respond(req, res);
+    const state = jwt.verify(value, key, { audience, algorithms: ['HS256'] });
+    return state.session === sessionBinding(req, key) ? state : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeContext(req, { reportId, guide, refs, language }) {
+  const key = contextKey();
+  return jwt.sign({ session: sessionBinding(req, key), reportId, guide, refs, language }, key, {
+    audience, algorithm: 'HS256', expiresIn: '20m'
+  });
+}
+
+async function generalReply({ guide, question, language, previous, consent }) {
+  const result = guideAnswer({ guide, question, language, previous });
+  if (guide && consent === true) {
+    const selected = await rankGuide(getGuide(guide, language));
+    if (selected === 3) result.steps.reverse();
+    result.provider = selected ? 'ordered' : 'built-in';
+  }
+  return result;
+}
+
+router.post('/turn', async (req, res, next) => {
+  try {
+    const { context, reportId, suggestion, question, locale = 'auto', externalConsent } = req.body || {};
+    const typed = typeof question === 'string' && !!question.trim();
+    if (question !== undefined && (!typed || question.length > 500) ||
+        suggestion !== undefined && (typeof suggestion !== 'string' || suggestion.length > 40 || typed) ||
+        reportId !== undefined && (typeof reportId !== 'string' || !reportIdPattern.test(reportId)) ||
+        !['auto', 'en', 'hi'].includes(locale) || !typed && !suggestion && !reportId) {
+      return res.status(400).json({ error: 'Use a suggestion or enter a question of up to 500 characters.' });
+    }
+
+    const previous = context === undefined ? null : readContext(req, context);
+    if (context !== undefined && (!previous || previous.reportId !== reportId)) {
+      return res.status(409).json({ error: 'This conversation expired or changed. Start a new one.' });
+    }
+
+    const language = answerLanguage(locale === 'auto' && !typed ? previous?.language || locale : locale, question);
+    if (reportId) {
+      if (suggestion && !reportActions.test(suggestion)) {
+        return res.status(400).json({ error: 'Choose a report question.' });
+      }
+      const report = await getAnalysis(req.user._id, reportId);
+      if (!report) return res.status(404).json({ error: 'This report is unavailable.' });
+      const answer = reportTurn({ report, question: question?.trim(), suggestion, previous, language });
+      const refs = answer.evidence?.map(item => item.ref) || previous?.refs;
+      return res.json({ ...answer, language, context: writeContext(req, { reportId, refs, language }) });
+    }
+
+    if (suggestion && !getGuide(suggestion, language)) {
+      return res.status(400).json({ error: 'Choose an available guide.' });
+    }
+    const answer = await generalReply({ guide: suggestion, question: question?.trim(), language,
+      previous: previous?.guide, consent: externalConsent });
+    return res.json({ ...answer, language,
+      context: writeContext(req, { guide: answer.guide, language }) });
   } catch (error) {
     return next(error);
   }
 });
 
-async function respond(req, res) {
-  const { topic, reportId, externalConsent } = req.body || {};
-  if (topic === 'report') {
-    if (typeof reportId !== 'string' || !/^[\w-]{1,100}$/.test(reportId)) {
+// Preserve the existing topic API for clients that have an older frontend bundle.
+router.post('/', async (req, res, next) => {
+  try {
+    const { topic, reportId, externalConsent } = req.body || {};
+    if (topic !== 'report') {
+      if (!getGuide(topic)) return res.status(400).json({ error: 'Choose one of the available security topics.' });
+      return res.json(await generalReply({ guide: topic, language: 'en', consent: externalConsent }));
+    }
+    if (typeof reportId !== 'string' || !reportIdPattern.test(reportId)) {
       return res.status(400).json({ error: 'Choose a report to explain.' });
     }
     const report = await getAnalysis(req.user._id, reportId);
     if (!report) return res.status(404).json({ error: 'This report is unavailable.' });
-    if (['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine'].includes(report.type)) {
-      return res.json({ source: 'report', heading: report.title,
-        answer: 'This report is archived. Its original details are available in account history.' });
-    }
-    const evidence = (report.signals || []).slice(0, 4).map(({ title, label, detail, description }) =>
-      [title || label, detail || description].filter(Boolean).join(' — ')
-    ).filter(Boolean);
-    return res.json({
-      source: 'report',
-      heading: report.title,
-      answer: report.summary,
-      evidence,
-      caveat: report.caveat
-    });
+    const { heading, answer, evidence, caveat } = reportTurn({ report, suggestion: 'overview' });
+    return res.json({ source: 'report', heading, answer, caveat,
+      evidence: evidence?.map(({ title, detail }) => [title, detail].filter(Boolean).join(' — ')) });
+  } catch (error) {
+    return next(error);
   }
-
-  const selected = guidance.get(topic);
-  if (!selected) return res.status(400).json({ error: 'Choose one of the available security topics.' });
-  // Only a published question can leave the service. Report data stays on FutureX.
-  if (externalConsent === true) {
-    const model = await aiComplete([
-      { role: 'system', content: 'Give concise, defensive cybersecurity and privacy guidance for a general audience. Use plain text. Never ask for credentials, open links, assess a specific case or issue a security verdict.' },
-      { role: 'user', content: selected.question }
-    ], { maxTokens: 210, timeoutMs: 7000 });
-    if (model) return res.json({ source: 'ai', answer: model.text.slice(0, 1600) });
-  }
-  return res.json({ source: 'guide', answer: selected.answer });
-}
+});
 
 export default router;
