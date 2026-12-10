@@ -7,6 +7,7 @@
  * Usage:
  *   node ml/train.mjs                # download if needed, train, write model + report
  *   node ml/train.mjs --data path    # use a local TSV copy
+ *   node ml/train.mjs --audit        # evaluate grouped splits without publishing weights
  *
  * The script exits non-zero if the dataset hash does not match the pinned
  * UCI file, so a benchmark cannot silently be produced from different data.
@@ -398,8 +399,179 @@ ${report.sweep
 `;
 }
 
+function templateKey(text) {
+  return text.normalize('NFKC').toLowerCase()
+    .replace(/(?:https?:\/\/|www\.)\S+/g, ' url ')
+    .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/g, ' email ')
+    .replace(/[0-9]+/g, '#')
+    .replace(/[^a-z#]+/g, ' ')
+    .trim();
+}
+
+function distinctRows(rows) {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = templateKey(row.text) || row.text;
+    const group = groups.get(key) || [];
+    group.push(row);
+    groups.set(key, group);
+  }
+  const clean = [];
+  let conflictingRows = 0;
+  for (const group of groups.values()) {
+    if (group.some((item) => item.label !== group[0].label)) {
+      conflictingRows += group.length;
+    } else {
+      clean.push(group[0]);
+    }
+  }
+  return { clean, groups: groups.size, conflictingRows };
+}
+
+function overlap(first, second, key) {
+  const seen = new Set(first.map((row) => key(row.text)));
+  const matches = second.filter((row) => seen.has(key(row.text)));
+  return { rows: matches.length, spam: matches.filter((row) => row.label).length };
+}
+
+function latency(samples) {
+  const ordered = samples.slice().sort((a, b) => a - b);
+  return Object.fromEntries([0.5, 0.95].map((p) => ['p' + p * 100, round(ordered[Math.ceil(ordered.length * p) - 1], 3)]));
+}
+
+function calibrateFusion(rows, usesLanguage) {
+  // Single-scale logistic fit with regularization. Learn only on the separate fusion split.
+  const weights = [0, 0, 0];
+  function features(row) {
+    return [1, row.score / 100, usesLanguage ? (row.languageProbability ?? 0) : 0];
+  }
+  function probability(row) {
+    return sigmoid(features(row).reduce((total, feature, index) => total + feature * weights[index], 0));
+  }
+  for (let step = 0; step < 2400; step += 1) {
+    const gradient = [0, 0, 0];
+    for (const row of rows) {
+      const error = probability(row) - row.label;
+      features(row).forEach((feature, index) => { gradient[index] += error * feature; });
+    }
+    gradient.forEach((value, index) => {
+      weights[index] -= 0.6 * (value / rows.length + (index ? 0.002 * weights[index] : 0));
+    });
+  }
+  return { probability, coefficients: weights.map((weight) => round(weight)) };
+}
+
+async function runGroupedAudit(dataset, rows) {
+  const historical = splitDataset(rows);
+  const { clean, groups, conflictingRows } = distinctRows(rows);
+  const { train, validation, test } = splitDataset(clean);
+  const tuning = splitDataset(validation);
+  const fit = prepare(train);
+  const modelValidation = prepare(tuning.train);
+  const best = trainLogistic(fit, modelValidation);
+  const calibration = calibrate(best.weights, best.bias, modelValidation);
+  const threshold = chooseThreshold(best.weights, best.bias, calibration, modelValidation);
+  const { detectMessageWithClassifier } = await import('../shared/detection/index.mjs');
+  function heldOutClassifier(text, { minTokens }) {
+    const features = vectorize(text);
+    if (features.length < minTokens * 3) return { available: false, probability: null };
+    const probability = predict(best.weights, best.bias, calibration, features);
+    return { available: true, probability, threshold, model: 'fx-sms-grouped-candidate' };
+  }
+  let timings = [];
+  function engine(row) {
+    const started = performance.now();
+    const result = detectMessageWithClassifier(row.text, { language: 'en', locale: 'en' }, heldOutClassifier);
+    timings.push(performance.now() - started);
+    return {
+      label: row.label,
+      score: result.score,
+      verdict: result.verdict,
+      languageProbability: result.meta.ml.probability
+    };
+  }
+  function evaluate(rows, cutoff) {
+    return {
+      ...withIntervals(binaryMetrics(rows, cutoff)),
+      ece: expectedCalibrationError(rows)
+    };
+  }
+  function engineMetrics(rows, predicate) {
+    const { brier, threshold, ...metrics } = withIntervals(binaryMetrics(
+      rows.map((row) => ({ label: row.label, p: Number(predicate(row.verdict)) })), 0.5
+    ));
+    return metrics;
+  }
+  const fusionRows = tuning.validation.map(engine);
+  const thresholdRows = tuning.test.map(engine);
+  timings = [];
+  const testRows = test.map(engine);
+  const engineLatency = latency(timings);
+  const language = test.map((row) => {
+    const started = performance.now();
+    const p = predict(best.weights, best.bias, calibration, vectorize(row.text));
+    return { label: row.label, p, elapsed: performance.now() - started };
+  });
+  const uncertain = testRows.filter((row) => row.verdict === 'uncertain');
+  const fusionCandidates = [false, true].map((usesLanguage) => {
+    const candidate = calibrateFusion(fusionRows, usesLanguage);
+    const scores = thresholdRows.map((row) => ({ label: row.label, p: candidate.probability(row) }));
+    let selected = { f1: -1, threshold: 0.5 };
+    for (let n = 10; n <= 90; n += 1) {
+      const metrics = binaryMetrics(scores, n / 100);
+      if (metrics.f1 > selected.f1) selected = metrics;
+    }
+    return {
+      usesSeparateLanguageProbability: usesLanguage,
+      coefficients: candidate.coefficients,
+      test: evaluate(testRows.map((row) => ({ label: row.label, p: candidate.probability(row) })), selected.threshold)
+    };
+  });
+  const report = {
+    dataset: {
+      name: 'UCI SMS Spam Collection',
+      license: 'CC BY 4.0',
+      doi: '10.24432/C5CC84',
+      sha256: dataset.digest,
+      rows: rows.length,
+      templateGroups: groups,
+      conflictingRows,
+      retainedRepresentatives: clean.length,
+      exactHistoricalTestOverlapWithTrain: overlap(historical.train, historical.test, (text) => text),
+      templateHistoricalTestOverlapWithTrain: overlap(historical.train, historical.test, templateKey),
+      templateHistoricalTestOverlapWithTrainOrValidation: overlap([...historical.train, ...historical.validation], historical.test, templateKey),
+      groupedTestOverlapWithTrainOrValidation: overlap([...train, ...validation], test, (text) => templateKey(text) || text),
+      groupedSplit: {
+        train: train.length,
+        modelValidation: tuning.train.length,
+        fusionFit: fusionRows.length,
+        fusionThreshold: thresholdRows.length,
+        test: test.length
+      }
+    },
+    classifier: {
+      ...evaluate(language, threshold),
+      latencyMs: latency(language.map((row) => row.elapsed))
+    },
+    engine: {
+      risky: engineMetrics(testRows, (verdict) => verdict !== 'low'),
+      highOnly: engineMetrics(testRows, (verdict) => verdict === 'high'),
+      abstention: { count: uncertain.length, spam: uncertain.filter((row) => row.label).length, rate: uncertain.length / test.length },
+      latencyMs: engineLatency
+    },
+    fusionCandidates
+  };
+  const output = path.join(ROOT, 'ml', 'reports', 'fte-grouped-audit.json');
+  fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
+  console.log('Grouped evaluation written to', path.relative(ROOT, output));
+}
+
 const dataset = await ensureDataset();
 const rows = parseDataset(dataset.buffer);
+if (process.argv.includes('--audit')) {
+  await runGroupedAudit(dataset, rows);
+  process.exit(0);
+}
 const splits = splitDataset(rows);
 const train = prepare(splits.train);
 const validation = prepare(splits.validation);

@@ -173,3 +173,19 @@ test('supported locales declare validation status and direction', () => {
     assert.equal(SUPPORTED_LOCALES.find((locale) => locale.code === code).status, 'beta');
   }
 });
+
+test('short messages without usable evidence abstain in all four supported languages', () => {
+  for (const [language, text] of [
+    ['en', 'Okay'], ['hi', 'ठीक है'], ['de', 'Hallo'], ['ar', 'مرحبا']
+  ]) {
+    const report = detectMessage(text, { language, locale: language });
+    assert.equal(report.verdict, 'uncertain');
+    assert.equal(report.meta.abstention, 'insufficient-evidence');
+    assert.ok(report.evidence.some((item) => item.id === 'insufficient-evidence' &&
+      item.detail !== 'detail.insufficientMessage'));
+  }
+
+  const unsupported = detectMessage('Проверка вашего нового аккаунта');
+  assert.equal(unsupported.meta.ml.available, false);
+  assert.ok(unsupported.evidence.some((item) => item.id === 'ml-not-applied'));
+});

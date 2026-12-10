@@ -4,12 +4,17 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import pg from 'pg';
+import { ENGINE_VERSION } from '../../shared/detection/index.mjs';
 
 const BACKEND = path.resolve(import.meta.dirname, '..');
 const PORT = 4600 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'futurex-test-'));
 const DB_PATH = path.join(TMP, 'database.json');
+const POSTGRES_TEST_URL = process.env.FUTUREX_TEST_POSTGRES_URL;
+const driver = POSTGRES_TEST_URL ? 'postgres' : 'json';
+let postgres;
 
 let server = null;
 
@@ -95,6 +100,15 @@ function waitForServer() {
 }
 
 before(async () => {
+  if (POSTGRES_TEST_URL) {
+    const url = new URL(POSTGRES_TEST_URL);
+    assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname),
+      'use an isolated local PostgreSQL instance for integration tests');
+    assert.match(url.pathname, /_test$/, 'the integration database name must end in _test');
+    postgres = new pg.Pool({ connectionString: POSTGRES_TEST_URL });
+    const check = await postgres.query("SELECT to_regclass('public.fx_records') AS records");
+    assert.equal(check.rows[0].records, null, 'use a fresh integration database');
+  }
   server = spawn(process.execPath, ['server.mjs'], {
     cwd: BACKEND,
     env: {
@@ -104,7 +118,9 @@ before(async () => {
       FRONTEND_URL: BASE,
       JWT_SECRET: 'futurex-integration-test-secret-do-not-use-in-production',
       DATABASE_PATH: DB_PATH,
-      DB_DRIVER: 'json',
+      DB_DRIVER: driver,
+      DATABASE_URL: POSTGRES_TEST_URL || '',
+      PGSSL: 'false',
       AI_PROVIDER: 'off',
       EMAIL_SERVICE: '',
       EMAIL_USER: '',
@@ -132,6 +148,7 @@ after(async () => {
     server.kill();
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
+  await postgres?.end();
   try {
     fs.rmSync(TMP, { recursive: true, force: true });
   } catch {
@@ -146,7 +163,7 @@ test('health and CSRF bootstrap are public', async () => {
   assert.equal(health.status, 200);
   const body = await health.json();
   assert.equal(body.status, 'ok');
-  assert.ok(['json', 'postgres'].includes(body.storage));
+  assert.equal(body.storage, driver);
   assert.equal(body.checks.storage.ok, true);
   assert.ok(Number.isFinite(body.checks.storage.latencyMs));
 });
@@ -265,7 +282,7 @@ test('message and link detection endpoints persist evidence-first results', asyn
   assert.ok(scamBody.analysis.signals.length >= 3);
   assert.ok(scamBody.analysis.takeaways.some((item) => /link/i.test(item)));
   assert.equal(scamBody.analysis.persisted, true);
-  assert.equal(scamBody.engine.version, '2.0.0');
+  assert.equal(scamBody.engine.version, ENGINE_VERSION);
   assert.match(scamBody.engine.model, /^fx-sms-logreg/);
   assert.equal(scamBody.analysis.metrics.externalChecks.linkReputation.consent, false);
 
@@ -524,10 +541,18 @@ test('suspicious logins are recorded even when email delivery is off', async () 
 
   let events = [];
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const database = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
-    events = (database.security_events || []).filter(
-      (event) => event.userId === registeredBody.user.id
-    );
+    if (postgres) {
+      const result = await postgres.query(
+        "SELECT data FROM fx_records WHERE collection = 'security_events' AND user_id = $1",
+        [registeredBody.user.id]
+      );
+      events = result.rows.map((row) => row.data);
+    } else {
+      const database = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+      events = (database.security_events || []).filter(
+        (event) => event.userId === registeredBody.user.id
+      );
+    }
     if (events.length) break;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -607,4 +632,46 @@ test('concurrent registration creates one account and recovery signs out the pre
   });
   assert.equal(response.status, 200);
   assert.ok((await json(response)).user.isVerified);
+});
+
+
+test('assistant serves private guidance and explains only an owned report', async () => {
+  const anonymous = new Jar();
+  await bootstrap(anonymous);
+  const guidance = { method: 'POST', body: { topic: 'accounts' } };
+  assert.equal((await request(anonymous, '/api/assistant', guidance)).status, 401);
+
+  const owner = new Jar();
+  await bootstrap(owner);
+  const signup = await request(owner, '/api/auth/register', {
+    method: 'POST',
+    body: { name: 'Report Owner', email: 'reportowner@test.local', password: PASSWORD, acceptTerms: true }
+  });
+  assert.equal(signup.status, 201);
+  const response = await request(owner, '/api/assistant', guidance);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal((await json(response)).source, 'guide');
+
+  const analysis = await json(await request(owner, '/api/analyze/message', {
+    method: 'POST',
+    body: { input: 'We will meet at the usual time outside the library today.' }
+  }));
+  assert.ok(analysis.analysis?.id);
+
+  const report = { method: 'POST', body: {
+    topic: 'report', reportId: analysis.analysis.id, externalConsent: true, answer: 'untrusted'
+  }};
+  const explanation = await json(await request(owner, '/api/assistant', report));
+  assert.equal(explanation.source, 'report');
+  assert.equal(explanation.answer, analysis.analysis.summary);
+  assert.notEqual(explanation.answer, 'untrusted');
+
+  const stranger = new Jar();
+  await bootstrap(stranger);
+  const registered = await request(stranger, '/api/auth/register', {
+    method: 'POST',
+    body: { name: 'Other Account', email: 'otherreport@test.local', password: PASSWORD, acceptTerms: true }
+  });
+  assert.equal(registered.status, 201);
+  assert.equal((await request(stranger, '/api/assistant', report)).status, 404);
 });

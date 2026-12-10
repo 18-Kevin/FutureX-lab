@@ -13,3 +13,7 @@
 The first five sections introduce the brand, problem, engine, product ecosystem and privacy choices. The sixth links to workspaces. The message and link scanner, policy and terms analyzers, website credibility check and provenance view each have their own authenticated URL. The former app-policy workflow remains compatible through its API for existing clients and saved history. The public interface no longer offers news, alternate scanner tabs or the app-policy selector.
 
 X Lab AI explains an owned saved report using its evidence and provides built-in defensive security guidance. For general topics, it can request an AI answer after separate consent. Only the selected published question goes to the provider. In-browser reports stay on FutureX, and the assistant cannot write or change a verdict.
+
+## FutureX Trust Engine 2.1
+
+Short samples with no usable evidence receive an explicit uncertainty outcome. Unsupported scripts no longer run through the English model by default. The research audit found 97 normalized test templates overlapping the old training or validation sets, and zero overlap under the new protocol. An independently collected Arabic corpus showed poor spam detection despite strong language identification. The learned fusion is an experiment and is excluded from production scoring. See DETECTION_BENCHMARK.md and FTE_TECHNICAL_SPEC.md.

@@ -1,5 +1,5 @@
 /*
- * FutureX Detection Engine — shared by the web backend, Trust Lens extension
+ * FutureX Trust Engine (FTE) — shared by the web backend, Trust Lens extension
  * and Windows desktop app.
  *
  * Layers: deterministic manipulation rules, an offline calibrated scam-language
@@ -18,7 +18,7 @@ import { analyzeUrls, analyzeUrl } from './url.mjs';
 import { CATEGORY_ACTIONS } from './lexicons.mjs';
 import { SUPPORTED_LOCALES, normalizeLocale, t } from './i18n.mjs';
 
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '2.1.0';
 
 const HIGH_RISK = 58;
 const UNCERTAIN = 26;
@@ -143,6 +143,11 @@ function combineRisk({ rulePoints, mlProbability, urlScore, senderScore, categor
  * @param {{ language?: string, locale?: string }} options
  */
 export function detectMessage(raw, options = {}) {
+  return detectMessageWithClassifier(raw, options, classifyScamLanguage);
+}
+
+// Used by the offline benchmark to evaluate a fresh classifier on held-out data.
+export function detectMessageWithClassifier(raw, options, classify) {
   const text = normalizeText(raw);
   if (!text) {
     const locale = normalizeLocale(options.locale);
@@ -160,8 +165,12 @@ export function detectMessage(raw, options = {}) {
   const words = text.split(/\s+/).filter(Boolean);
 
   const rules = analyzeTextRules(text, { language, locale });
-  const ml = classifyScamLanguage(text, { minTokens: 3 });
-  const mlApplied = ml.available && ['en', 'unknown'].includes(language);
+  const canUseEnglishModel = language === 'en' ||
+    (language === 'unknown' && /\p{Script=Latin}/u.test(text) &&
+      !/[\p{Letter}&&\P{Script=Latin}]/v.test(text));
+  const ml = canUseEnglishModel
+    ? classify(text, { minTokens: 3 }) : { available: false, threshold: null, model: modelInfo().version };
+  const mlApplied = ml.available;
   const mlProbability = mlApplied ? ml.probability : null;
 
   const sender = analyzeSender(raw);
@@ -241,7 +250,6 @@ export function detectMessage(raw, options = {}) {
     protective: rules.protective,
     wordCount: words.length
   });
-  const verdict = verdictFor(score);
   const confidence = confidenceFor({
     text,
     language,
@@ -251,6 +259,20 @@ export function detectMessage(raw, options = {}) {
     categories,
     evidence: deduped
   });
+  const insufficient = !mlApplied && words.length < 5 && !urls.count &&
+    !sender.present && categories.length === 0;
+  if (insufficient) {
+    confidence.reasons.push('insufficient-evidence');
+    deduped.push({
+      id: 'insufficient-evidence',
+      category: 'coverage',
+      severity: 'info',
+      weight: 0,
+      title: t(locale, 'evidence.limited'),
+      detail: t(locale, 'detail.insufficientMessage')
+    });
+  }
+  const verdict = insufficient && score < UNCERTAIN ? 'uncertain' : verdictFor(score);
 
   return {
     ok: true,
@@ -275,6 +297,7 @@ export function detectMessage(raw, options = {}) {
     categories,
     meta: {
       language,
+      abstention: insufficient ? 'insufficient-evidence' : verdict === 'uncertain' ? 'mixed-evidence' : null,
       languageStatus:
         SUPPORTED_LOCALES.find((item) => item.code === language)?.status || 'limited',
       locale,

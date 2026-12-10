@@ -1,0 +1,88 @@
+{
+  "engineVersion": "2.1.0",
+  "dataset": {
+    "record": 24934692,
+    "name": "Arabic SMS Spam Dataset",
+    "license": "CC BY 4.0",
+    "collectionYears": "2020–2023",
+    "sha256": "32cf9ca6f209c8c73e203424b3c51c91b785827af639c2a8f0537c5026b591d0",
+    "rows": 28429
+  },
+  "results": [
+    {
+      "language": "auto",
+      "detectedLanguageCounts": {
+        "ar": 28428,
+        "unknown": 1
+      },
+      "risky": {
+        "tp": 71,
+        "fp": 5451,
+        "tn": 19654,
+        "fn": 3253,
+        "precision": 0.012857660268018834,
+        "recall": 0.021359807460890494,
+        "f1": 0.016052453086140627,
+        "falsePositiveRate": 0.21712806213901614,
+        "falseNegativeRate": 0.9786401925391095
+      },
+      "highOnly": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 25105,
+        "fn": 3324,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1
+      },
+      "abstention": {
+        "count": 5522,
+        "spam": 71,
+        "rate": 0.19423827781490732
+      },
+      "latencyMs": {
+        "p50": 0.05035500000008142,
+        "p95": 0.22510299999999006
+      }
+    },
+    {
+      "language": "ar",
+      "detectedLanguageCounts": {
+        "ar": 28429
+      },
+      "risky": {
+        "tp": 71,
+        "fp": 5451,
+        "tn": 19654,
+        "fn": 3253,
+        "precision": 0.012857660268018834,
+        "recall": 0.021359807460890494,
+        "f1": 0.016052453086140627,
+        "falsePositiveRate": 0.21712806213901614,
+        "falseNegativeRate": 0.9786401925391095
+      },
+      "highOnly": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 25105,
+        "fn": 3324,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1
+      },
+      "abstention": {
+        "count": 5522,
+        "spam": 71,
+        "rate": 0.19423827781490732
+      },
+      "latencyMs": {
+        "p50": 0.0483909999993557,
+        "p95": 0.19512699999995675
+      }
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "dataset": {
+    "name": "UCI SMS Spam Collection",
+    "license": "CC BY 4.0",
+    "doi": "10.24432/C5CC84",
+    "sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+    "rows": 5574,
+    "templateGroups": 5100,
+    "conflictingRows": 0,
+    "retainedRepresentatives": 5100,
+    "exactHistoricalTestOverlapWithTrain": {
+      "rows": 82,
+      "spam": 25
+    },
+    "templateHistoricalTestOverlapWithTrain": {
+      "rows": 90,
+      "spam": 31
+    },
+    "templateHistoricalTestOverlapWithTrainOrValidation": {
+      "rows": 97,
+      "spam": 35
+    },
+    "groupedTestOverlapWithTrainOrValidation": {
+      "rows": 0,
+      "spam": 0
+    },
+    "groupedSplit": {
+      "train": 3569,
+      "modelValidation": 534,
+      "fusionFit": 115,
+      "fusionThreshold": 116,
+      "test": 766
+    }
+  },
+  "classifier": {
+    "threshold": 0.48,
+    "tp": 81,
+    "tn": 673,
+    "fp": 3,
+    "fn": 9,
+    "precision": 0.9642857142857143,
+    "recall": 0.9,
+    "f1": 0.9310344827586207,
+    "specificity": 0.9955621301775148,
+    "falsePositiveRate": 0.004437869822485174,
+    "falseNegativeRate": 0.09999999999999998,
+    "accuracy": 0.9843342036553525,
+    "brier": 0.012253135969050376,
+    "n": 766,
+    "positives": 90,
+    "negatives": 676,
+    "precision95": [
+      0.9002,
+      0.9878
+    ],
+    "recall95": [
+      0.8208,
+      0.9465
+    ],
+    "ece": 0.007388076243004959,
+    "latencyMs": {
+      "p50": 0.022,
+      "p95": 0.058
+    }
+  },
+  "engine": {
+    "risky": {
+      "tp": 80,
+      "tn": 635,
+      "fp": 41,
+      "fn": 10,
+      "precision": 0.6611570247933884,
+      "recall": 0.8888888888888888,
+      "f1": 0.7582938388625592,
+      "specificity": 0.9393491124260355,
+      "falsePositiveRate": 0.06065088757396453,
+      "falseNegativeRate": 0.11111111111111116,
+      "accuracy": 0.933420365535248,
+      "n": 766,
+      "positives": 90,
+      "negatives": 676,
+      "precision95": [
+        0.573,
+        0.7394
+      ],
+      "recall95": [
+        0.8074,
+        0.9385
+      ]
+    },
+    "highOnly": {
+      "tp": 72,
+      "tn": 676,
+      "fp": 0,
+      "fn": 18,
+      "precision": 1,
+      "recall": 0.8,
+      "f1": 0.888888888888889,
+      "specificity": 1,
+      "falsePositiveRate": 0,
+      "falseNegativeRate": 0.19999999999999996,
+      "accuracy": 0.9765013054830287,
+      "n": 766,
+      "positives": 90,
+      "negatives": 676,
+      "precision95": [
+        0.9493,
+        1
+      ],
+      "recall95": [
+        0.7059,
+        0.8696
+      ]
+    },
+    "abstention": {
+      "count": 49,
+      "spam": 8,
+      "rate": 0.0639686684073107
+    },
+    "latencyMs": {
+      "p50": 0.108,
+      "p95": 0.282
+    }
+  },
+  "fusionCandidates": [
+    {
+      "usesSeparateLanguageProbability": false,
+      "coefficients": [
+        -3.5556,
+        6.586,
+        0
+      ],
+      "test": {
+        "threshold": 0.18,
+        "tp": 78,
+        "tn": 670,
+        "fp": 6,
+        "fn": 12,
+        "precision": 0.9285714285714286,
+        "recall": 0.8666666666666667,
+        "f1": 0.896551724137931,
+        "specificity": 0.9911242603550295,
+        "falsePositiveRate": 0.00887573964497046,
+        "falseNegativeRate": 0.1333333333333333,
+        "accuracy": 0.9765013054830287,
+        "brier": 0.02129934853584413,
+        "n": 766,
+        "positives": 90,
+        "negatives": 676,
+        "precision95": [
+          0.8528,
+          0.9669
+        ],
+        "recall95": [
+          0.7813,
+          0.9221
+        ],
+        "ece": 0.04093603410552289
+      }
+    },
+    {
+      "usesSeparateLanguageProbability": true,
+      "coefficients": [
+        -4.4236,
+        2.9037,
+        4.9786
+      ],
+      "test": {
+        "threshold": 0.25,
+        "tp": 79,
+        "tn": 676,
+        "fp": 0,
+        "fn": 11,
+        "precision": 1,
+        "recall": 0.8777777777777778,
+        "f1": 0.9349112426035503,
+        "specificity": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.12222222222222223,
+        "accuracy": 0.9856396866840731,
+        "brier": 0.014073414519715862,
+        "n": 766,
+        "positives": 90,
+        "negatives": 676,
+        "precision95": [
+          0.9536,
+          1
+        ],
+        "recall95": [
+          0.7943,
+          0.9304
+        ],
+        "ece": 0.01785974646260722
+      }
+    }
+  ]
+}
