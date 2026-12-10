@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-10
 Branch: `main`
-Latest committed milestone: `e696ae8` (licensing and IP readiness).
+Latest committed milestone: `1c8f911` (infrastructure, recovery and handover).
 
 This document is the handover and resume point. Update it at every stable
 milestone. Never record credentials, tokens, database contents or `.env`
@@ -70,6 +70,9 @@ npm run dist             # NSIS x64 installer -> desktop/release/
 | `compliance/` | Licensing audit, dependency inventory, CLA template, private-repo checklist (kept out of `docs/` so the Pages setting does not publish them). |
 | `dist/` | Generated extension packages (git-ignored). |
 | `render.yaml` | Render deployment blueprint. |
+| `DEPLOYMENT.md` | Production configuration, storage, backups, release checklist. |
+| `RECOVERY.md` | Restore, incident and rollback procedures. |
+| `HANDOVER.md` | Short maintainer/agent orientation and release gates. |
 
 ## 4. Milestones
 
@@ -180,6 +183,40 @@ npm run dist             # NSIS x64 installer -> desktop/release/
 - Desktop package test extended to verify the shipped licence documents.
   Desktop suite: **19/19 passing**.
 
+### Milestone 6 — infrastructure, recovery and handover (`1c8f911`)
+- `/api/health` now verifies storage on each request through the active
+  adapter, reports `checks.storage` (`ok`, `driver`, `latencyMs`) and returns
+  `503` with `status: "degraded"` when the check fails. The integration test
+  asserts a healthy storage check.
+- `render.yaml` is now a genuinely free-tier blueprint: PostgreSQL for durable
+  storage (free `DATABASE_URL` supplied in the dashboard) and no persistent
+  disk, because Render free web services have no disk. The JSON driver remains
+  documented for single-instance/self-hosted use.
+- Added `backend/scripts/backup-json.mjs` (`npm run backup:json`): parses the
+  source before and after copying, requires `users`/`analyses`, writes a
+  timestamped copy and prints a SHA-256. `tests/backup.test.mjs` covers success
+  and refusal of corrupt input.
+- Added `tests/performance.test.mjs`: repeated message/link scans must stay
+  interactive (120 message and 150 link scans, p95 under 250 ms; observed
+  total 66 ms and 9 ms).
+- Added [`DEPLOYMENT.md`](DEPLOYMENT.md), [`RECOVERY.md`](RECOVERY.md) and
+  [`HANDOVER.md`](HANDOVER.md): configuration, storage and backup rules,
+  restore and incident procedures, release gates and resume commands.
+  `tests/deployment.test.mjs` guards the free-tier blueprint and key recovery
+  content.
+- Added `desktop/scripts/verify-installer.ps1`: silently installs to a
+  temporary directory, checks the executable, uninstaller and licence
+  resources, uninstalls, and confirms a user-data marker survives. Verified
+  successfully on the development machine.
+- Regenerated legal pages with effective date **10 December 2026**. Removed
+  stale chat/humanizer/refinement claims, documented the desktop app scope,
+  clarified consent-gated AI explanations and restated that the model never
+  selects the verdict.
+- Updated `.env.example` with the optional Safe Browsing key, README with
+  deployment/recovery links, and desktop README with the installer check.
+- Final regression: backend **52/52 passing**, desktop **19/19 passing**,
+  extension packages rebuilt, installer verified, licence audit passing.
+
 ## 5. Detection engine contract
 
 - `detectMessage(text, { locale })` and `detectLink(url, { locale })`.
@@ -221,11 +258,12 @@ npm test
 Coverage includes: engine fixtures (EN/HI/DE/AR), sender spoofing, punycode
 and look-alike links, prompt-injection handling, input bounds, stylometry
 caveats, benchmark floor, API persistence and consent, authenticity
-capabilities, auth/CSRF/admin/deletion, page-shell and asset checks, a real
-Chromium browser flow (scanner and authenticity workbench), and the built
-extension bundle running offline.
+capabilities, auth/CSRF/admin/deletion, storage health, page-shell and asset
+checks, a real Chromium browser flow (scanner and authenticity workbench), the
+built extension bundle running offline, repeated-scan performance, JSON backup
+validation, and the deployment blueprint.
 
-Current result: **46 passing, 0 failing** (browser tests require Chrome or
+Current result: **52 passing, 0 failing** (browser tests require Chrome or
 Edge installed).
 
 Desktop tests run from `desktop/`:
@@ -236,8 +274,9 @@ npm test
 ```
 
 Current result: **19 passing, 0 failing**. Includes a 7–20 second Electron UI
-test that launches the real app. The packaged installer was also verified
-manually: silent install, launch, uninstall, and preservation of user data.
+test that launches the real app. The packaged installer is verified with
+`scripts/verify-installer.ps1`: silent install, packaged files and licence
+resources, uninstall, and preservation of user data.
 
 Licence inventory:
 
@@ -268,14 +307,15 @@ shared engine and backend authenticity services with esbuild.
 
 ## 9. Remaining roadmap
 
-1. **Milestone 6 — infrastructure and handover**: health/backup/recovery
-   docs, Pages or removal of the Pages workflow, legal-copy update, final
-   regression/performance/install tests, benchmark report refresh, Codex
-   handover.
-2. **Release gates**: owner approval for repository visibility and proprietary
+Phase 2 engineering is complete: Milestones 1–6 are committed. Remaining work
+is commercial release preparation, not product construction:
+
+1. **Release gates**: owner approval for repository visibility and proprietary
    terms; counsel review of licence and legal pages; Authenticode certificate;
    Chrome Web Store / Edge Add-ons accounts; live PostgreSQL, SMTP and Safe
-   Browsing verification on a configured host.
+   Browsing verification on a configured host; macOS/Linux build hosts.
+2. **Operations**: schedule backups, record a restore test, configure provider
+   health checks and incident contacts.
 
 ## 10. Commit log (Phase 2)
 
@@ -287,6 +327,7 @@ shared engine and backend authenticity services with esbuild.
 | `4c98634` | Trust Lens offline engine, packages, store materials |
 | `4329b60` | Native Windows desktop app, installer, desktop tests |
 | `e696ae8` | Proprietary licence, third-party inventory, IP audit |
+| `1c8f911` | Health checks, backup tool, performance tests, deployment/recovery/handover docs |
 
 ## 11. Environment
 

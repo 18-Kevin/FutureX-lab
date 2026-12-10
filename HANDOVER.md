@@ -20,9 +20,9 @@ verdict. An optional language model may only rewrite computed findings.
 
 ## Current state
 
-Phase 1 (production web platform) and Phase 2 Milestones 1–5 are committed and
-pushed on `main`. Milestone 6 (infrastructure, recovery docs, final
-verification and handover) is the final engineering pass.
+Phase 1 (production web platform) and Phase 2 Milestones 1–6 are committed and
+pushed on `main`. Milestone 6 completed the infrastructure, recovery,
+performance, installer-verification and handover work.
 
 Deliverables:
 
