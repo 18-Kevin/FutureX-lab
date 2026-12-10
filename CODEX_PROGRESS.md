@@ -1,5 +1,10 @@
 # Codex progress
 
+## Policy URLs and FTE 3.1.1 (2026-12-10)
+
+- Privacy and terms workspaces accept fetched HTML, XHTML and plain text again. The previous source check contained a literal control character in the media-type condition. Introduced a shared policy-source reader with exact media-type matching. Plain text retains literal markup. Twelve targeted analyzer and assistant checks passed.
+- Reduced the in-memory lookup table allocation from 256 KiB to 128 KiB per channel using an exact fixed-point representation. Both FTE versions agreed across 36,275 corpus rows, with only the engine version field differing. The published runtime replay reports corpus counts, timing and German, Hindi and Arabic limitations separately. Thresholds, models and calibration are unchanged.
+
 ## Account entry and production recheck (2026-12-10)
 
 - Continued from `55f0084`. A read-only HTTPS check found that the live Vercel sign-in, registration and authentication API routes returned 404. Render returned 404 for the dedicated account pages and 200 for verification, password reset, the authentication API and health. Health still reported JSON storage and omitted the canonical origin. A configured-mail flag does not verify delivery.

@@ -7,11 +7,21 @@ export function channelModelEligible({ language, words }) {
 }
 
 export function makeChannelClassifier(model) {
-  const weights = new Float64Array(32768);
-  for (const [index, value] of model.weights) weights[index] = value;
+  // Released weights are serialized to five decimal places. Use a smaller table
+  // only when decoding reconstructs each original Number exactly.
+  const fixedPointScale = 100_000;
+  const canPack = model.weights.every(([, value]) => {
+    const scaled = Math.round(value * fixedPointScale);
+    return scaled >= -2_147_483_648 && scaled <= 2_147_483_647 && scaled / fixedPointScale === value;
+  });
+  const scale = canPack ? fixedPointScale : 1;
+  const weights = canPack ? new Int32Array(32768) : new Float64Array(32768);
+  for (const [index, value] of model.weights) {
+    weights[index] = canPack ? Math.round(value * fixedPointScale) : value;
+  }
   return context => {
     let margin = model.bias;
-    for (const [index, value] of channelFeatures(context, model.architecture)) margin += value * weights[index];
+    for (const [index, value] of channelFeatures(context, model.architecture)) margin += value * (weights[index] / scale);
     return sigmoid(model.calibration.slope * margin + model.calibration.intercept);
   };
 }

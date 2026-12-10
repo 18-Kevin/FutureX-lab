@@ -20,7 +20,7 @@ import { analyzeUrls, analyzeUrl } from './url.mjs';
 import { CATEGORY_ACTIONS } from './lexicons.mjs';
 import { SUPPORTED_LOCALES, normalizeLocale, t } from './i18n.mjs';
 
-export const ENGINE_VERSION = '3.1.0';
+export const ENGINE_VERSION = '3.1.1';
 
 const HIGH_RISK = 58;
 const UNCERTAIN = 26;

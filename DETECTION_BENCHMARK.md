@@ -1,5 +1,19 @@
 # FutureX detection benchmark
 
+## FTE 3.1.1 runtime replay
+
+FTE 3.1.1 changes the representation of the in-memory weight tables. Training, calibration, feature extraction and decision thresholds are identical to FTE 3.1.0. Across 36,275 corpus rows, both runtimes returned identical results after excluding the engine version field. The full two-channel lookup allocation fell from 512 KiB to 256 KiB. Model files are unchanged. [Aggregate replay](ml/reports/fte311-runtime-replay.json)
+
+After 150 warm-up rows, alternating the order of the two runs gave p50 latencies of 0.1915 ms for 3.1.0 and 0.1910 ms for 3.1.1. The p95 was 1.6239 ms for 3.1.0 and 1.6438 ms for 3.1.1. These are in-process measurements from one machine. They establish memory savings with similar observed latency.
+
+The replay is a compatibility check. Its rows include training and validation sources, so its pooled statistics are unsuitable for a new accuracy claim. The IMC German, Hindi and Arabic source-tagged slices are positive-only. Automatic high-risk recall on them was 12/810, 21/175 and 0/58 respectively. The automatic route applied the English model to 6 German-tagged and 21 Hindi-tagged rows, exposing limitations in language identification on collected messages. There were zero low verdicts in these three slices. Precision, cross-source calibration and multilingual deployment coverage remain unverified.
+
+```sh
+mkdir -p /path/outside/repo/fte31-baseline
+git archive 55f0084 shared/detection | tar -x -C /path/outside/repo/fte31-baseline
+node ml/replay-runtime.mjs /path/outside/repo/fte31-baseline /path/outside/repo/examples.jsonl
+```
+
 ## FTE 3.1 deployment candidate
 
 High is the positive decision. Uncertain prompts verification and counts as a miss for high-risk recall. **False reassurance** counts labeled malicious messages rated low, separately from messages directed to verify. All counts use the shipped thresholds and replay the exact FTE 3.0 comparator on the same inputs. The earlier 32.54% SMS recall and 25.50% email F1 used wider collections with different partitions. [Machine-readable report](ml/reports/fte31-reliability.json)
