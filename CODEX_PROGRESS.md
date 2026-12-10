@@ -1,5 +1,15 @@
 # Codex progress
 
+## Visual identity and user experience (2026-12-10)
+
+- Continued from `caad98a`. Reviewed Aladdin's product story, Devpost's Trust Guard submission and TrustGuard AI's public homepage. Its specified careers URL returned 404.
+- Introduced the FXL mark and a compact original prism illustration. Bundled Manrope and removed browser requests to the legacy font provider. Reworked the five introductory homepage sections with interactive examples and scroll reveals. Kept the separate tool catalog, dedicated workspaces and floating X Lab AI.
+- Rebuilt sign-in and registration layouts with mobile-first form ordering, focusable errors and pending states. Balanced the cookie choices and made customization a keyboard-accessible dialog. Added dashboard and admin section navigation and kept sign-out available at phone widths.
+- Put verdicts, practical actions and observed evidence ahead of risk indexes. Flagged limited coverage and placed diagnostic scores in disclosures. Updated the offline-first desktop and Trust Lens interfaces and the transactional email templates. FTE 3.1, account security, consent storage and saved report data remain compatible.
+- Captured and inspected Chromium screenshots at 1440, 768 and 390 pixels. Fixed hero overflow on tablet, wrapping in the mobile administrator audit trail and the dashboard grid at 320 pixels. Also captured the Electron renderer, the unpacked Trust Lens popup and verification and reset messages from a local mail fixture.
+- Passed 68 backend checks, including Chromium accessibility, responsive layout and authentication journeys. Passed 17 desktop checks, Chrome and Edge extension builds, an unpacked Chromium extension smoke check and the dependency-license audit.
+- No paid services or production changes. Email rendering and authentication were verified against a local mail fixture. Live inbox delivery and platform-store release were outside this design pass.
+
 ## Account reliability
 
 - Working branch: `codex/futurex-product`, based on `d066353`.

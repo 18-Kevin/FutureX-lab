@@ -65,13 +65,13 @@ function setStatus(node, message, kind = '') {
 function confidenceText(confidence) {
   if (!confidence) return '';
   if (typeof confidence === 'string') return confidence;
-  return confidence.label || confidence.level || '';
+  return confidence.level || confidence.label || '';
 }
 
 function riskClass(result) {
   if (result.verdict === 'high' || result.state === 'concerns') return 'high';
-  if (result.verdict === 'uncertain' || result.state === 'uncertain') return 'uncertain';
-  return 'low';
+  if (result.verdict === 'low' || result.state === 'clear') return 'low';
+  return 'uncertain';
 }
 
 function severityClass(severity) {
@@ -95,11 +95,9 @@ function renderAnalysis(result, target) {
   const head = el('div', 'result-head');
 
   const scoreWrap = el('div', 'result-score');
-  const score = el('b', '', Number.isFinite(Number(result.score)) ? String(result.score) : '—');
-  const scoreLabel = result.scoreLabel
-    ? result.scoreLabel.toLowerCase()
-    : 'risk score';
-  const scoreUnit = el('small', '', `/100 ${scoreLabel}`);
+  const score = el('b', '', Number.isFinite(result.score) ? String(result.score) : '—');
+  const scoreUnit = el('small', '', '/100 risk index');
+  scoreWrap.title = 'This index summarizes the engine’s signals. It is not a probability.';
   scoreWrap.append(score, scoreUnit);
 
   const verdictWrap = el('div', 'result-verdict');
@@ -108,10 +106,10 @@ function renderAnalysis(result, target) {
   const confidenceLine = el(
     'span',
     '',
-    confidence ? `${confidence}${/confidence/i.test(confidence) ? '' : ' confidence'}` : 'Advisory result'
+    risk === 'uncertain' || !confidence || /low|limited/i.test(confidence) ? 'Limited evidence' : 'Advisory result'
   );
   verdictWrap.append(verdict, confidenceLine);
-  head.append(scoreWrap, verdictWrap);
+  head.append(verdictWrap, scoreWrap);
 
   const summary = el('p', 'result-summary', result.summary || '');
 
@@ -151,7 +149,7 @@ function renderAnalysis(result, target) {
   }
   actionColumn.appendChild(actionList);
 
-  grid.append(evidenceColumn, actionColumn);
+  grid.append(actionColumn, evidenceColumn);
 
   const caveat = el('p', 'result-caveat', result.caveat || 'Automated findings are advisory, not proof.');
 
@@ -178,7 +176,12 @@ function appendSyncNote(target, sync) {
 
 function switchView(view) {
   if (!VIEW_TITLES[view]) return;
-  $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.view === view));
+  $$('.nav-item').forEach((item) => {
+    const active = item.dataset.view === view;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
   $$('.view').forEach((panel) => panel.classList.toggle('active', panel.dataset.viewPanel === view));
   $('#viewTitle').textContent = VIEW_TITLES[view];
 
@@ -193,6 +196,7 @@ function switchScanMode(mode) {
     const active = tab.dataset.scanMode === mode;
     tab.classList.toggle('active', active);
     tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    tab.tabIndex = active ? 0 : -1;
   });
   $$('[data-scan-panel]').forEach((panel) => panel.classList.toggle('active', panel.dataset.scanPanel === mode));
   $('#scanHeading').textContent = SCAN_COPY[mode].heading;
@@ -233,7 +237,10 @@ async function runScan({ save = false } = {}) {
     renderAnalysis(response.result, target);
     appendSyncNote(target, response.sync);
     setStatus(status, save ? 'Analysis complete.' : 'Local analysis complete. Nothing was uploaded.', 'ok');
-    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    target.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'nearest'
+    });
   } catch {
     setStatus(status, 'The check failed unexpectedly. Try again.', 'error');
   } finally {
@@ -408,6 +415,18 @@ function bind() {
 
   $$('[data-scan-mode]').forEach((tab) => {
     tab.addEventListener('click', () => switchScanMode(tab.dataset.scanMode));
+    tab.addEventListener('keydown', (event) => {
+      const tabKey = {
+        ArrowLeft: app.scanMode === 'link' ? 'message' : 'link',
+        ArrowRight: app.scanMode === 'link' ? 'message' : 'link',
+        Home: 'message',
+        End: 'link'
+      }[event.key];
+      if (!tabKey) return;
+      event.preventDefault();
+      switchScanMode(tabKey);
+      $$('[data-scan-mode]').find((item) => item.dataset.scanMode === tabKey).focus();
+    });
   });
 
   $('#demoButton').addEventListener('click', () => {

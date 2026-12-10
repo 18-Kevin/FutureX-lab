@@ -75,11 +75,8 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/account.css?v=5" />
+  <link rel="stylesheet" href="/brand.css?v=2" />
+  <link rel="stylesheet" href="/account.css?v=6" />
   ${styles}
 </head>
 <body id="top"${bodyClass ? ` class="${bodyClass}"` : ''}>
@@ -114,7 +111,7 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
 ${body}
   </main>
 ${footer}
-  <script src="/site.js?v=3"></script>
+  <script src="/site.js?v=4"></script>
   ${scripts}
 </body>
 </html>
@@ -235,7 +232,6 @@ const privacy = legalDoc({
       <li><strong>Hosting and database infrastructure</strong> selected by the operator. A PostgreSQL database may store the same records described here.</li>
       <li><strong>Groq</strong> for AI explanations when Groq is configured and you consent.</li>
       <li><strong>Gmail / Google SMTP</strong> for transactional email delivery from the project support address.</li>
-      <li><strong>Google Fonts</strong> to load typography. Your browser contacts Google and your IP address is visible to that provider; fonts are not used for tracking by FutureX Lab.</li>
       <li><strong>Authorities</strong> only where a valid legal request requires disclosure, or to protect the service and its users from abuse.</li>
     </ul>
     <p>Administrators can see account, usage and feedback records needed to operate the service. They cannot see passwords, plaintext extension tokens, raw uploaded files or the full text of analyses through the admin dashboard.</p>
@@ -386,7 +382,7 @@ const cookies = legalDoc({
     <p>The browser extension stores its access token and per-site settings in the extension's own storage. It requests access to a site only when you choose to check that site, and it does not keep a list of the pages you visit. Selected text is sent for analysis only after you confirm. Revoking a token on the website stops the extension from authenticating.</p>
 
     <h2 id="thirdparty">5. Third-party requests</h2>
-    <p>Some account and information pages load fonts from Google Fonts, which means your browser contacts Google's font service and your IP address is visible to Google. The site does not embed third-party advertising, social pixels or cross-site analytics. When AI is used, the server contacts Groq or the configured Ollama endpoint; those requests come from the server, not from a tracking script in your browser.</p>
+    <p>FutureX Lab serves its typeface from this website. The site does not embed third-party advertising, social pixels or cross-site analytics. When AI is used, the server contacts Groq or the configured Ollama endpoint; those requests come from the server, not from a tracking script in your browser.</p>
 
     <h2 id="controls">6. Your controls</h2>
     <ul>

@@ -47,7 +47,10 @@ test('desktop UI runs local message and link checks with no retired media entry 
     assert.ok((await window.locator('#scanResult .result-grid li').count()) >= 3);
     assert.match(await window.textContent('#scanResult .result-caveat'), /not a guarantee|not proof/i);
 
-    await window.click('[data-scan-mode="link"]');
+    await window.getByRole('tab', { name: 'Message' }).focus();
+    await window.keyboard.press('ArrowRight');
+    assert.equal(await window.getByRole('tab', { name: 'Link' }).getAttribute('aria-selected'), 'true');
+    assert.equal(await window.evaluate(() => document.activeElement.id), 'linkTab');
     await window.click('#demoButton');
     await window.click('#scanLocalButton');
     await window.waitForFunction(() => {

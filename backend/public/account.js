@@ -21,8 +21,11 @@
     toggle.setAttribute('aria-pressed', String(show));
   });
 
+  form.addEventListener('input', () => { errorText.hidden = true; });
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (submit.disabled) return;
     errorText.hidden = true;
     const fields = new FormData(form);
     const payload = { email: fields.get('email').trim(), password: fields.get('password') };
@@ -40,7 +43,8 @@
       }
     }
 
-    const label = submit.textContent;
+    const label = [...submit.childNodes];
+    form.setAttribute('aria-busy', 'true');
     submit.disabled = true;
     submit.textContent = registering ? 'Creating account…' : 'Signing in…';
     try {
@@ -73,9 +77,11 @@
     } catch (error) {
       errorText.textContent = error instanceof TypeError ? 'Could not connect. Check your connection and try again.' : error.message;
       errorText.hidden = false;
+      errorText.focus();
     } finally {
       submit.disabled = false;
-      submit.textContent = label;
+      submit.replaceChildren(...label);
+      form.removeAttribute('aria-busy');
     }
   });
 })();

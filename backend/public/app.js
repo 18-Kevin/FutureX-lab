@@ -103,13 +103,15 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     resultTitle.textContent = analysis.title || 'Analysis complete';
     resultDesc.textContent = analysis.summary || 'No summary was produced.';
 
-    const meta = [config.label, analysis.verdict, `${analysis.confidence} confidence`];
+    const meta = [config.label, analysis.verdict, analysis.confidence === 'low' ? 'Limited evidence' : 'Scope described below'];
     if (analysis.metrics?.wordCount) meta.push(`${analysis.metrics.wordCount.toLocaleString()} words`);
     if (analysis.metrics?.domain) meta.push(analysis.metrics.domain);
     if (analysis.metrics?.domainAge?.ageYears) meta.push(`domain age ${analysis.metrics.domainAge.ageYears}y`);
     meta.push(analysis.persisted ? 'Saved to your history' : 'Not saved');
     resultMeta.textContent = meta.filter(Boolean).join(' · ');
     resultCaveat.textContent = analysis.caveat || '';
+    trustResults?.focus({ preventScroll: true });
+    trustResults?.scrollIntoView({ block: 'nearest' });
 
     resultSignals.replaceChildren();
     for (const signal of analysis.signals || []) {
@@ -260,16 +262,14 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
   const scanCaveat = $('#scanCaveat');
 
   const SCAN_STATES = {
-    high: { text: 'High risk', tone: 'bad' },
-    uncertain: { text: 'Uncertain', tone: 'warn' },
-    low: { text: 'No significant risk detected', tone: 'good' }
+    high: { text: 'High risk', tone: 'bad', title: 'Pause before you act.' },
+    uncertain: { text: 'Uncertain', tone: 'warn', title: 'Verify before you act.' },
+    low: { text: 'No significant risk detected', tone: 'good', title: 'Review what was checked.' }
   };
 
   function scanState(analysis) {
     const level = analysis?.metrics?.riskLevel;
-    if (SCAN_STATES[level]) return SCAN_STATES[level];
-    const score = Number(analysis?.score) || 0;
-    return score >= 70 ? SCAN_STATES.high : score >= 40 ? SCAN_STATES.uncertain : SCAN_STATES.low;
+    return Object.hasOwn(SCAN_STATES, level) ? SCAN_STATES[level] : SCAN_STATES.uncertain;
   }
 
   function signalStatus(signal) {
@@ -329,7 +329,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
   function renderScanAnalysis(analysis) {
     publishReport(analysis);
     const state = scanState(analysis);
-    const score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
+    const score = Number.isFinite(analysis.score) ? Math.max(0, Math.min(100, Math.round(analysis.score))) : null;
 
     if (scanError) scanError.hidden = true;
     if (scanResults) scanResults.hidden = false;
@@ -340,17 +340,20 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
       scanBadge.className = `scan-badge ${state.tone}`;
     }
     if (scanLabel) {
-      scanLabel.textContent = analysis.type === 'link' ? 'Link assessment' : 'Message assessment';
+      scanLabel.textContent = analysis.type === 'link' ? 'Link assessment' :
+        analysis.metrics?.channel === 'email' ? 'Email assessment' : 'Message assessment';
     }
-    if (scanTitle) scanTitle.textContent = analysis.verdict || state.text;
+    if (scanTitle) scanTitle.textContent = state.title;
     if (scanSummary) scanSummary.textContent = analysis.summary || '';
-    if (scanScore) scanScore.textContent = String(score);
+    if (scanScore) {
+      scanScore.closest('details').hidden = score === null;
+      scanScore.textContent = score === null ? '—' : String(score);
+    }
 
-    const meta = [`Risk score ${score}/100`, `${analysis.confidence || 'low'} confidence`];
+    const meta = [];
+    if (analysis.confidence === 'low') meta.push('Limited evidence');
     if (analysis.metrics?.engineVersion) meta.push(`engine ${analysis.metrics.engineVersion}`);
-    const model = analysis.metrics?.ml;
-    if (model?.available && model.model) meta.push(`model ${model.model}`);
-    if (analysis.metrics?.coverage === 'rules-only') meta.push('rules only · limited coverage');
+    if (analysis.metrics?.coverage === 'rules-only') meta.push('Rule-based check only');
     else if (analysis.metrics?.languageStatus === 'beta') meta.push('limited language coverage');
     if (analysis.metrics?.abstention === 'insufficient-evidence') meta.push('insufficient evidence');
 
@@ -386,6 +389,9 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
 
     fillEvidence(scanEvidence, analysis.signals);
     if (scanCaveat) scanCaveat.textContent = analysis.caveat || '';
+    scanResults?.querySelector('.score-detail')?.removeAttribute('open');
+    scanResults?.focus({ preventScroll: true });
+    scanResults?.scrollIntoView({ block: 'nearest' });
   }
 
   async function runScan(mode, button) {

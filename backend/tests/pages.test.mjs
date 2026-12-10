@@ -35,7 +35,7 @@ test('every registered page exists with the shared shell and no placeholder char
     const html = read(file);
     assert.ok(html.includes('<!doctype html>'), `${file} has a doctype`);
     assert.ok(html.includes('FutureX'), `${file} is branded`);
-    assert.ok(html.includes('/brand.css?v=1'), `${file} loads the brand stylesheet`);
+    assert.ok(html.includes('/brand.css?v=2'), `${file} loads the brand stylesheet`);
     assert.ok(!html.includes('\uFFFD'), `${file} has no replacement characters`);
     assert.ok(!/href="\/?undefined"/.test(html), `${file} has no undefined links`);
   }
@@ -45,13 +45,13 @@ test('shared scripts and styles are versioned consistently', () => {
   for (const file of PAGES) {
     const html = read(file);
     if (html.includes('account.css')) {
-      assert.ok(html.includes('/account.css?v=5'), `${file} uses the current account stylesheet`);
+      assert.ok(html.includes('/account.css?v=6'), `${file} uses the current account stylesheet`);
     }
   }
   for (const file of [...PAGES, 'index.html']) {
     const html = read(file);
     if (html.includes('site.js')) {
-      assert.ok(html.includes('/site.js?v=3'), `${file} uses the current shared script`);
+      assert.ok(html.includes('/site.js?v=4'), `${file} uses the current shared script`);
     }
   }
 });
@@ -59,9 +59,15 @@ test('shared scripts and styles are versioned consistently', () => {
 test('CSRF-protected POST pages load the shared site script', () => {
   for (const file of ['verify.html', 'reset.html']) {
     const html = read(file);
-    assert.ok(html.includes('/site.js?v=3'), `${file} must bootstrap CSRF before posting`);
-    assert.ok(html.includes('https://fonts.googleapis.com'), `${file} uses the brand typography`);
+    assert.ok(html.includes('/site.js?v=4'), `${file} must bootstrap CSRF before posting`);
   }
+});
+
+test('shared typography is served locally', () => {
+  for (const file of [...PAGES, 'index.html', 'register.html', 'sign-in.html', 'workspace.html']) {
+    assert.doesNotMatch(read(file), /fonts\.(?:googleapis|gstatic)\.com/);
+  }
+  assert.ok(read('brand.css').includes('/brand/fonts/manrope-latin.woff2'));
 });
 
 test('legal pages describe real processing and the support address', () => {
@@ -94,7 +100,7 @@ test('legal pages describe real processing and the support address', () => {
 test('contact and extension pages load their controllers', () => {
   assert.ok(read('contact.html').includes('/contact.js?v=1'));
   assert.ok(read('extension.html').includes('/extension.js?v=1'));
-  assert.ok(read('admin.html').includes('/admin.js?v=1'));
+  assert.ok(read('admin.html').includes('/admin.js?v=2'));
   assert.ok(read('admin.html').includes('noindex'));
 });
 

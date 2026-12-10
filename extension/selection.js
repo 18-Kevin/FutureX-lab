@@ -33,7 +33,7 @@
       display: grid;
       place-items: end center;
       padding: 22px;
-      background: rgba(8, 12, 10, 0.28);
+      background: rgba(11, 23, 51, 0.36);
       backdrop-filter: blur(3px);
       pointer-events: auto;
       font-family: "Public Sans", "Segoe UI", system-ui, sans-serif;
@@ -43,59 +43,60 @@
       max-height: min(78vh, 660px);
       overflow: auto;
       padding: 20px;
-      border: 1px solid #d7d1c2;
+      border: 1px solid #c9d6eb;
       border-radius: 18px;
-      background: #f2efe6;
-      color: #101512;
-      box-shadow: 0 24px 70px rgba(8, 12, 10, 0.28);
+      background: #f7f8fc;
+      color: #122141;
+      box-shadow: 0 24px 70px rgba(11, 23, 51, 0.36);
       animation: rise 0.22s ease both;
     }
     @keyframes rise { from { transform: translateY(14px); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
     .eyebrow {
       margin: 0 0 6px;
-      font: 500 8px Consolas, monospace;
+      font: 500 10px Consolas, monospace;
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: #8d9690;
+      color: #4d5c75;
     }
     h2 {
       margin: 0 0 8px;
       font: 700 22px/1.1 "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
       letter-spacing: -0.04em;
     }
-    p { margin: 7px 0; color: #59635c; font-size: 12px; line-height: 1.6; }
+    p { margin: 7px 0; color: #4d5c75; font-size: 12px; line-height: 1.6; }
     .preview {
       margin: 12px 0;
       padding: 11px 12px;
-      border: 1px solid #d7d1c2;
+      border: 1px solid #c9d6eb;
       border-radius: 10px;
-      background: #faf8f2;
+      background: #ffffff;
       font: 500 10.5px/1.6 Consolas, monospace;
-      color: #101512;
+      color: #122141;
       white-space: pre-wrap;
       max-height: 150px;
       overflow: auto;
     }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     button {
-      border: 1px solid #d7d1c2;
-      border-radius: 999px;
-      background: #f2efe6;
-      color: #101512;
+      border: 1px solid #c9d6eb;
+      border-radius: 9px;
+      background: #f7f8fc;
+      color: #122141;
       padding: 10px 15px;
       font: 600 11.5px "Public Sans", "Segoe UI", system-ui, sans-serif;
       cursor: pointer;
     }
-    button.primary { background: #101512; border-color: #101512; color: #f2efe6; }
+    button.primary { background: #244bc5; border-color: #244bc5; color: #ffffff; }
+    :focus-visible { outline: 2px solid #3864dc; outline-offset: 3px; }
     button:disabled { opacity: 0.55; cursor: wait; }
     .error { color: #a6321d; font-size: 11px; }
-    .result { margin-top: 12px; padding-top: 10px; border-top: 1px solid #d7d1c2; }
+    .result { margin-top: 12px; padding-top: 10px; border-top: 1px solid #c9d6eb; }
     .score { display: flex; align-items: baseline; gap: 7px; }
-    .score b { font: 700 34px/1 "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -0.06em; }
-    .score small { font: 500 8px Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #8d9690; }
-    .caveat { font: 500 8.5px/1.6 Consolas, monospace; color: #8d9690; }
-    a { color: #59635c; }
+    .score b { font: 700 17px/1 "Bricolage Grotesque", "Segoe UI", sans-serif; letter-spacing: -0.06em; }
+    .score small { font: 500 10px Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #4d5c75; }
+    .caveat { font: 500 11px/1.6 Consolas, monospace; color: #4d5c75; }
+    a { color: #4d5c75; }
   `;
 
   const overlay = document.createElement('div');
@@ -178,9 +179,9 @@
     const score = document.createElement('div');
     score.className = 'score';
     const value = document.createElement('b');
-    value.textContent = Number.isFinite(Number(engineResult.score)) ? `${engineResult.score}` : '—';
+    value.textContent = Number.isFinite(engineResult.score) ? `${engineResult.score}` : '—';
     const unit = document.createElement('small');
-    unit.textContent = '/100 scam-risk score';
+    unit.textContent = '/100 risk index';
     score.append(value, unit);
 
     const verdict = document.createElement('h2');
@@ -204,11 +205,11 @@
 
     const caveat = document.createElement('p');
     caveat.className = 'caveat';
-    caveat.textContent = `${engineResult.confidence?.label || 'Unknown confidence'} · local analysis · ${
+    caveat.textContent = `${engineResult.verdict === 'uncertain' || engineResult.confidence?.level === 'low' ? 'Limited evidence' : 'Local check'} · ${
       engineResult.caveat || 'Advisory only. Review the source and context before acting.'
     }`;
 
-    result.append(score, verdict, summary, evidence, caveat);
+    result.append(verdict, summary, evidence, caveat, score);
     result.hidden = false;
     local.hidden = true;
     cancel.textContent = 'Close';
@@ -277,9 +278,9 @@
         const score = document.createElement('div');
         score.className = 'score';
         const value = document.createElement('b');
-        value.textContent = Number.isFinite(Number(analysis.score)) ? `${analysis.score}` : '—';
+        value.textContent = Number.isFinite(analysis.score) ? `${analysis.score}` : '—';
         const unit = document.createElement('small');
-        unit.textContent = '/100 scam-risk score';
+        unit.textContent = '/100 risk index';
         score.append(value, unit);
 
         const verdict = document.createElement('h2');
@@ -292,11 +293,11 @@
 
         const caveat = document.createElement('p');
         caveat.className = 'caveat';
-        caveat.textContent = `${analysis.confidence || 'unknown'} confidence · saved to your history · ${
+        caveat.textContent = `${analysis.confidence === 'low' ? 'Limited evidence · ' : ''}Saved to your history · ${
           analysis.caveat || 'Advisory only. Review the source and context before acting.'
         }`;
 
-        result.append(score, verdict, summary, caveat);
+        result.append(verdict, summary, caveat, score);
         result.hidden = false;
         local.hidden = true;
         send.hidden = true;

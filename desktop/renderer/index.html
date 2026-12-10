@@ -15,18 +15,18 @@
     <aside class="sidebar">
       <div class="brand">
         <img src="../assets/icon.png" alt="" width="38" height="38" />
-        <div><b>Future<em>X</em></b><small>Lab desktop</small></div>
+        <div><b>FXL</b><small>FutureX Lab</small></div>
       </div>
 
       <nav class="nav" aria-label="Sections">
-        <button class="nav-item active" type="button" data-view="scan">
-          <span class="nav-index">01</span> Scan
+        <button class="nav-item active" type="button" data-view="scan" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8V5h3m8 0h3v3m0 8v3h-3m-8 0H5v-3m4-4h6"/></svg> Scan
         </button>
         <button class="nav-item" type="button" data-view="history">
-          <span class="nav-index">02</span> History
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6m-3 0h3v-3m6-8v5l3 2"/></svg> History
         </button>
         <button class="nav-item" type="button" data-view="settings">
-          <span class="nav-index">03</span> Settings
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h4m4 0h8M4 17h8m4 0h4M8 4v6m8 4v6"/></svg> Settings
         </button>
       </nav>
 
@@ -40,7 +40,7 @@
     <main class="main">
       <header class="topbar">
         <div>
-          <p class="kicker">FutureX Lab / Desktop</p>
+          <p class="kicker">Desktop workspace</p>
           <h1 id="viewTitle">Scan a message or link</h1>
         </div>
         <button class="account-pill" id="accountPill" type="button" data-view="settings">
@@ -50,8 +50,8 @@
 
       <section class="view active" data-view-panel="scan">
         <div class="tabs" role="tablist" aria-label="Scan type">
-          <button class="tab active" type="button" role="tab" aria-selected="true" data-scan-mode="message">Message</button>
-          <button class="tab" type="button" role="tab" aria-selected="false" data-scan-mode="link">Link</button>
+          <button class="tab active" type="button" role="tab" aria-selected="true" id="messageTab" aria-controls="messagePanel" data-scan-mode="message">Message</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" id="linkTab" aria-controls="linkPanel" data-scan-mode="link" tabindex="-1">Link</button>
         </div>
 
         <div class="card">
@@ -63,7 +63,7 @@
             <button class="btn ghost small" id="clipboardButton" type="button">Check clipboard</button>
           </div>
 
-          <div class="scan-panel active" data-scan-panel="message">
+          <div class="scan-panel active" role="tabpanel" aria-labelledby="messageTab" id="messagePanel" data-scan-panel="message">
             <label class="field-label" for="messageInput">Message text</label>
             <textarea id="messageInput" rows="7" maxlength="20000" placeholder="Paste an SMS, email, chat message or notification…"></textarea>
             <label class="field-label" for="messageChannel">Message type</label>
@@ -75,10 +75,10 @@
             <p class="counter"><span id="messageCount">0</span> / 20,000 characters</p>
           </div>
 
-          <div class="scan-panel" data-scan-panel="link">
+          <div class="scan-panel" role="tabpanel" aria-labelledby="linkTab" id="linkPanel" data-scan-panel="link">
             <label class="field-label" for="linkInput">Link or URL</label>
             <input id="linkInput" type="url" maxlength="4000" placeholder="https://example.com/account/verify" autocomplete="off" spellcheck="false" />
-            <p class="hint">The link is parsed locally: look-alike domains, punycode, risky endings, credentials and pressure keywords.</p>
+            <p class="hint">The local check reads the address for signs such as look-alike domains. It does not open the page.</p>
           </div>
 
 

@@ -18,7 +18,7 @@
     firstName: $('#firstName'),
     statTotal: $('#statTotal'),
     statRecent: $('#statRecent'),
-    statAverage: $('#statAverage'),
+    statEmail: $('#statEmail'),
     historyList: $('#historyList'),
     historyFilter: $('#historyFilter'),
     historyPrev: $('#historyPrev'),
@@ -173,10 +173,15 @@
   const RISK_TYPES = new Set(['message', 'link']);
 
   function scoreTone(item) {
-    if (!RISK_TYPES.has(item.type) || item.score == null) return 'muted';
+    if (!RISK_TYPES.has(item.type)) return 'muted';
+    const riskLevel = item.metrics?.riskLevel;
+    if (riskLevel === 'high') return 'bad';
+    if (riskLevel === 'uncertain') return 'warn';
+    if (riskLevel === 'low') return 'good';
     if (/high risk/i.test(item.verdict || '')) return 'bad';
     if (/uncertain/i.test(item.verdict || '')) return 'warn';
-    return 'good';
+    if (/no significant risk detected|low risk/i.test(item.verdict || '')) return 'good';
+    return 'muted';
   }
 
   function showGate() {
@@ -196,7 +201,7 @@
     els.navName.textContent = user.name;
     els.navEmail.textContent = user.email;
     els.navAvatar.textContent = initials(user.name);
-    els.navAvatar.style.background = user.profile?.avatarColor || '#d9ff57';
+    els.navAvatar.style.setProperty('--profile-color', user.profile?.avatarColor || '#9bb6ff');
     els.firstName.textContent = user.name.split(/\s+/)[0];
     if (els.adminLink) els.adminLink.hidden = user.role !== 'admin';
     if (els.sessionBadge) {
@@ -229,7 +234,7 @@
   function renderStats(analysisStats, user) {
     els.statTotal.textContent = analysisStats?.total ?? 0;
     els.statRecent.textContent = analysisStats?.last30Days ?? 0;
-    els.statAverage.textContent = analysisStats?.averageScore ?? '—';
+    els.statEmail.textContent = user.isVerified ? 'Verified' : 'Pending';
 
     els.accountFacts.replaceChildren(
       factRow('Email', user.email),
@@ -318,8 +323,9 @@
       row.className = 'history-item';
 
       const score = document.createElement('div');
-      score.className = `score-dot ${scoreTone(item)}`;
-      score.textContent = RISK_TYPES.has(item.type) ? (item.score ?? '—') : '—';
+      const tone = scoreTone(item);
+      score.className = `score-dot ${tone}`;
+      score.textContent = { bad: 'High', warn: 'Review', good: 'Low' }[tone] || '—';
 
       const body = document.createElement('div');
       const title = document.createElement('h3');
@@ -338,7 +344,7 @@
         typeBadge,
         date,
         document.createTextNode(
-          item.confidence && item.confidence !== 'n/a' ? `${item.confidence} confidence` : ''
+          item.confidence === 'low' ? 'Limited evidence' : ''
         )
       );
 
@@ -451,16 +457,17 @@
     ];
     const archived = ARCHIVED_TYPES.has(analysis.type);
     if (archived) meta.push('Archived tool');
-    if (RISK_TYPES.has(analysis.type) && analysis.score != null) {
-      meta.push(`score ${analysis.score}/100`);
-    }
-    if (analysis.confidence && analysis.confidence !== 'n/a') {
-      meta.push(`${analysis.confidence} confidence`);
-    }
-    meta.push(
-      analysis.ai?.provider ? `AI: ${analysis.ai.provider} / ${analysis.ai.model}` : 'Rules-only analysis'
-    );
+    if (analysis.confidence === 'low') meta.push('Limited evidence');
+    if (analysis.metrics?.coverage === 'rules-only') meta.push('Rule-based check only');
+    if (analysis.metrics?.engineVersion) meta.push(`Engine ${analysis.metrics.engineVersion}`);
+    if (analysis.ai?.provider) meta.push(`AI: ${analysis.ai.provider} / ${analysis.ai.model}`);
 
+    const verdict = $('#detailVerdict');
+    verdict.hidden = archived || !analysis.verdict;
+    verdict.textContent = analysis.verdict || '';
+    verdict.dataset.tone = scoreTone(analysis);
+
+    document.dispatchEvent(new CustomEvent('futurex:report', { detail: analysis.id }));
     els.detailTitle.textContent = analysis.title;
     els.detailMeta.textContent = meta.join(' · ');
 
@@ -496,6 +503,7 @@
     }
 
     els.detailMetrics.replaceChildren();
+    els.detailMetrics.closest('details').open = false;
     const metrics = analysis.metrics && typeof analysis.metrics === 'object' ? analysis.metrics : {};
     for (const [key, value] of Object.entries(metrics).slice(0, 18)) {
       if (value === null || value === undefined) continue;
@@ -597,7 +605,7 @@
     currentUser = result.data.user;
     els.navName.textContent = currentUser.name;
     els.navAvatar.textContent = initials(currentUser.name);
-    els.navAvatar.style.background = currentUser.profile.avatarColor;
+    els.navAvatar.style.setProperty('--profile-color', currentUser.profile.avatarColor);
     els.firstName.textContent = currentUser.name.split(/\s+/)[0];
     message(els.profileMessage, 'Profile saved.', true);
     toast('Profile updated.');

@@ -32,6 +32,8 @@ const siteSelection = document.querySelector('#siteSelection');
 const notifyToggle = document.querySelector('#notifyToggle');
 const tokenStatus = document.querySelector('#tokenStatus');
 const reauth = document.querySelector('#reauth');
+const backToLens = document.querySelector('#backToLens');
+let connectedToApi = false;
 const openExtensionPage = document.querySelector('#openExtensionPage');
 const privacyLink = document.querySelector('#privacyLink');
 
@@ -98,14 +100,15 @@ async function validateToken() {
   tokenStatus.textContent = result.error || 'token rejected';
   tokenDot.classList.remove('on');
   if (result.auth) {
-    setupPanel.hidden = false;
-    setStatus(setupStatus, 'The saved token is no longer valid. Local checks still work; create a new token to save reports.', true);
+    setStatus(mainStatus, 'The saved token is no longer valid. Local checks still work; create a new token to save reports.', true);
   }
   return false;
 }
 
 function showMain(connected = false) {
-  setupPanel.hidden = connected;
+  connectedToApi = connected;
+  setupPanel.hidden = true;
+  reauth.textContent = connected ? 'Change token' : 'Connect account';
   mainPanel.hidden = false;
   apiBaseInput.value = config.apiBase;
   tokenInput.value = config.token;
@@ -115,6 +118,7 @@ function showMain(connected = false) {
   checkSite.disabled = !currentHost || !connected;
   checkLinkLocal.disabled = !currentHost;
   checkSelectionLocal.disabled = !currentHost;
+  siteSelection.disabled = !currentHost;
   updateSiteMode();
 }
 
@@ -131,6 +135,7 @@ function resultCard(analysis) {
   if (!siteResult) return;
   siteResult.replaceChildren();
   if (!analysis) return;
+  delete siteResult.dataset.verdict;
 
   const verdict = document.createElement('h3');
   verdict.textContent = analysis.verdict || 'Analysis complete';
@@ -140,7 +145,7 @@ function resultCard(analysis) {
 
   const meta = document.createElement('p');
   meta.className = 'caveat';
-  meta.textContent = `${analysis.confidence || 'unknown'} evidence confidence`;
+  meta.textContent = ['low', 'unknown'].includes(analysis.confidence || 'unknown') ? 'Limited evidence' : 'Advisory result';
 
   const caveat = document.createElement('p');
   caveat.className = 'caveat';
@@ -167,14 +172,21 @@ function resultCard(analysis) {
 function renderEngineResult(engineResult) {
   if (!siteResult) return;
   siteResult.replaceChildren();
+  siteResult.dataset.verdict = engineResult.verdict || 'uncertain';
 
   const score = document.createElement('div');
   score.className = 'score';
   const value = document.createElement('b');
-  value.textContent = Number.isFinite(Number(engineResult.score)) ? `${engineResult.score}` : '—';
+  value.textContent = Number.isFinite(engineResult.score) ? `${engineResult.score}` : '—';
   const unit = document.createElement('small');
-  unit.textContent = engineResult.kind === 'link' ? '/100 link-risk score' : '/100 scam-risk score';
+  unit.textContent = '/100 risk index';
   score.append(value, unit);
+  const scoring = document.createElement('details');
+  const scoringTitle = document.createElement('summary');
+  scoringTitle.textContent = 'About the risk index';
+  const scoreExplanation = document.createElement('p');
+  scoreExplanation.textContent = 'The index summarizes detected signals. It is not a probability.';
+  scoring.append(scoringTitle, score, scoreExplanation);
 
   const verdict = document.createElement('h3');
   verdict.textContent = engineResult.label || 'Check complete';
@@ -183,12 +195,9 @@ function renderEngineResult(engineResult) {
   summary.textContent = engineResult.summary || '';
 
   const list = document.createElement('ul');
-  list.style.margin = '6px 0 0';
-  list.style.paddingLeft = '16px';
+  list.className = 'result-evidence';
   for (const item of (engineResult.evidence || []).slice(0, 5)) {
     const li = document.createElement('li');
-    li.style.fontSize = '10px';
-    li.style.marginBottom = '4px';
     const strong = document.createElement('b');
     strong.textContent = `${item.title}: `;
     li.append(strong, document.createTextNode(item.detail || ''));
@@ -197,7 +206,8 @@ function renderEngineResult(engineResult) {
 
   const meta = document.createElement('p');
   meta.className = 'caveat';
-  meta.textContent = `${engineResult.confidence?.label || 'Unknown confidence'} · engine ${
+  const coverage = engineResult.verdict === 'uncertain' || engineResult.confidence?.level === 'low' ? 'Limited evidence' : 'Local check';
+  meta.textContent = `${coverage} · engine ${
     engineResult.meta?.engineVersion || globalThis.FutureXEngine?.version || '—'
   } · no network request`;
 
@@ -205,7 +215,7 @@ function renderEngineResult(engineResult) {
   caveat.className = 'caveat';
   caveat.textContent = engineResult.caveat || 'Automated evidence is not proof. Verify through an official channel.';
 
-  siteResult.append(score, verdict, summary, list, meta, caveat);
+  siteResult.append(verdict, summary, list, caveat, meta, scoring);
   siteResult.hidden = false;
 }
 
@@ -387,6 +397,7 @@ async function toggleSiteSelection() {
 
 saveTokenButton?.addEventListener('click', async () => {
   saveTokenButton.disabled = true;
+  backToLens.disabled = true;
   setStatus(setupStatus, 'Checking the API and token…');
   try {
     const base = globalThis.FutureXApiOrigin(apiBaseInput.value);
@@ -402,6 +413,7 @@ saveTokenButton?.addEventListener('click', async () => {
 
     await saveSettings({ apiBase: base, token });
     await loadSettings();
+    connectedToApi = false;
     const valid = await validateToken();
     if (!valid) {
       throw new Error('The token was rejected. Create a new token on the FutureX Lab website.');
@@ -413,6 +425,7 @@ saveTokenButton?.addEventListener('click', async () => {
     setStatus(setupStatus, error.message, true);
   } finally {
     saveTokenButton.disabled = false;
+    backToLens.disabled = false;
   }
 });
 
@@ -440,7 +453,13 @@ reauth?.addEventListener('click', () => {
   mainPanel.hidden = true;
   setupPanel.hidden = false;
   tokenInput.value = '';
-  setStatus(setupStatus, 'Paste a new token to reconnect.');
+  setStatus(setupStatus, connectedToApi ? 'Paste a new token to reconnect.' : '');
+  tokenInput.focus();
+});
+
+backToLens?.addEventListener('click', () => {
+  showMain(connectedToApi);
+  reauth.focus();
 });
 
 openExtensionPage?.addEventListener('click', () => {
@@ -480,11 +499,6 @@ function openConfiguredPage(path) {
   }
 
   showMain();
-  if (!config.token) {
-    setStatus(setupStatus, 'Local checks are ready. Add a token to save server reports.');
-    return;
-  }
-
-  const valid = await validateToken();
-  if (valid) showMain(true);
+  connectedToApi = await validateToken();
+  if (setupPanel.hidden) showMain(connectedToApi);
 })();

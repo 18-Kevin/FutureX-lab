@@ -9,20 +9,18 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/account.css?v=5" />
+  <link rel="stylesheet" href="/brand.css?v=2" />
+  <link rel="stylesheet" href="/account.css?v=6" />
+  <link rel="stylesheet" href="/product.css?v=2" />
 </head>
-<body>
+<body class="account-surface dashboard-surface">
   <a class="skip-link" href="#dashApp">Skip to your account</a>
 
   <header class="site-header" id="navbar">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="FutureX Lab home">
         <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
-        <span><b>Future<em>X</em></b><small>Lab</small></span>
+        <span><b>FXL</b><small>FutureX Lab</small></span>
       </a>
       <nav class="nav-links" aria-label="Account navigation">
         <a class="nav-link" href="/#tools">Trust analyzers</a>
@@ -46,7 +44,7 @@
   </header>
 
   <div class="account-main" id="loadingWrap">
-    <div class="loading">Loading your account…</div>
+    <div class="loading" role="status">Loading your account…</div>
   </div>
 
   <div class="account-main" id="gateWrap" hidden>
@@ -71,9 +69,9 @@
   <main class="account-main" id="dashApp" hidden>
     <section class="account-hero">
       <div>
-        <p class="eyebrow">Account / Dashboard</p>
+        <p class="eyebrow">Your account</p>
         <h1>Welcome back, <em id="firstName">there</em>.</h1>
-        <p class="lede">Every scan is saved here automatically. Review evidence, adjust your preferences, export your data or tighten account security.</p>
+        <p class="lede">Review saved reports, manage your profile and control what you share.</p>
       </div>
       <div class="account-actions">
         <a class="btn btn-primary" href="/tools/message">Scan a message</a>
@@ -85,10 +83,10 @@
     <section class="dash-stats" aria-label="Account statistics">
       <div class="stat-card"><span>Total analyses</span><strong id="statTotal">0</strong><small>Saved reports</small></div>
       <div class="stat-card"><span>Last 30 days</span><strong id="statRecent">0</strong><small>Recent activity</small></div>
-      <div class="stat-card"><span>Average score</span><strong id="statAverage">—</strong><small>Across scored reports</small></div>
-      <div class="stat-card"><span>Languages tested</span><strong>4</strong><small>English · Hindi · German · Arabic</small></div>
+      <div class="stat-card account-stat"><span>Email status</span><strong id="statEmail">—</strong><small>Account verification</small></div>
     </section>
 
+    <nav class="account-jump" aria-label="Sections in your account"><a href="#historyHeading">Reports</a><a href="#profilePanel">Profile</a><a href="#securityPanel">Security</a><a href="#activityHeading">Activity</a></nav>
     <div class="dash-layout">
       <div>
         <section class="panel" aria-labelledby="historyHeading">
@@ -101,11 +99,11 @@
               <option value="authenticity">Authenticity (archived)</option>
               <option value="privacy">Privacy policy</option>
               <option value="terms">Terms &amp; conditions</option>
-              <option value="platform">App / platform</option>
+              <option value="platform">Platform policy (archived)</option>
               <option value="website">Website trust</option>
             </select>
           </div>
-          <div id="historyList"><div class="loading">Loading history…</div></div>
+          <div id="historyList" aria-live="polite"><div class="loading">Loading history…</div></div>
           <div class="pager">
             <button class="btn btn-small" id="historyPrev" type="button" disabled>Previous</button>
             <span id="historyPageLabel">Page 1</span>
@@ -222,13 +220,17 @@
       <button class="btn btn-small" id="detailClose" type="button">Close</button>
     </div>
     <div class="dialog-body">
+      <p id="detailVerdict" class="detail-verdict" hidden></p>
       <p id="detailSummary"></p>
       <h4>Key takeaways</h4>
       <ul id="detailTakeaways"></ul>
       <h4>Signals</h4>
       <div class="signal-list" id="detailSignals"></div>
-      <h4>Metrics</h4>
-      <div class="metric-grid" id="detailMetrics"></div>
+      <details class="detail-diagnostics">
+        <summary>Technical details</summary>
+        <p>Risk and evidence scores summarize engine signals. They are not probabilities.</p>
+        <div class="metric-grid" id="detailMetrics"></div>
+      </details>
       <h4>Source</h4>
       <p id="detailSource"></p>
       <p id="detailCaveat" style="font:500 9.5px/1.65 var(--mono);color:var(--faint)"></p>
@@ -237,7 +239,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="/site.js?v=3"></script>
-  <script src="/dashboard.js?v=6"></script>
+  <script src="/site.js?v=4"></script>
+  <script src="/product.js?v=2"></script>
+  <script src="/dashboard.js?v=7"></script>
 </body>
 </html>

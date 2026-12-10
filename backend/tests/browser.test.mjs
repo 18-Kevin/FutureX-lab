@@ -136,8 +136,10 @@ test(
     await page.click('[data-consent="custom"]');
     await page.waitForSelector('.consent-modal.open');
     assert.equal(await page.getByRole('checkbox', { name: 'Optional analytics' }).isChecked(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'consentSettingsTitle');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.consent-banner');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.consent), 'custom');
     assert.equal(analyticsRequests.length, 0);
     await page.click('[data-consent="essential"]');
     await page.waitForSelector('.consent-banner', { state: 'detached' });
@@ -152,7 +154,19 @@ test(
       assert.equal(await section.locator('form, textarea, input[type="file"]').count(), 0);
     }
 
-    await page.locator('.product-tools summary').click();
+    await page.getByRole('button', { name: 'Link', exact: true }).click();
+    assert.equal(await page.locator('[data-case="link"]').getAttribute('aria-pressed'), 'true');
+    assert.ok(await page.locator('#case-link').isVisible());
+    assert.ok(!(await page.locator('#case-message').isVisible()));
+
+    const toolsMenu = page.locator('.product-tools summary');
+    await toolsMenu.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.product-menu a[href="/tools/message"]').focus();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.product-tools').getAttribute('open'), null);
+    assert.ok(await toolsMenu.evaluate((element) => element === document.activeElement));
+    await toolsMenu.click();
     await page.locator('.product-menu a[href="/tools/message"]').click();
     assert.equal(new URL(page.url()).pathname, '/sign-in');
     assert.equal(new URL(page.url()).searchParams.get('next'), '/tools/message');
@@ -200,6 +214,10 @@ test(
     await page.waitForSelector('#scanResults:not([hidden])', { timeout: 8000 });
     assert.equal((await page.textContent('#scanBadge')).trim(), 'High risk');
     assert.ok(Number(await page.textContent('#scanScore')) >= 58);
+    assert.equal(await page.locator('.score-detail').getAttribute('open'), null);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'scanResults');
+    await page.locator('.score-detail summary').click();
+    assert.ok(await page.locator('#scanScore').isVisible());
     assert.ok((await page.locator('#scanEvidence .signal-card').count()) >= 3);
     assert.ok((await page.locator('#scanActions li').count()) >= 1);
 
@@ -231,10 +249,18 @@ test(
     await page.goto(BASE + '/tools/provenance');
     assert.equal(new URL(page.url()).pathname, '/dashboard');
     assert.equal(await page.locator('#authenticityUpload').count(), 0);
+    await page.selectOption('#historyFilter', 'message');
+    await page.locator('.history-item .score-dot.bad').waitFor();
+    await page.getByRole('button', { name: 'View', exact: true }).first().click();
+    await page.locator('#detailDialog[open]').waitFor();
+    assert.match(await page.locator('#detailVerdict').textContent(), /High risk/);
+    assert.equal(await page.locator('.detail-diagnostics').getAttribute('open'), null);
+    await page.keyboard.press('Escape');
+    await page.locator('#detailDialog[open]').waitFor({ state: 'hidden' });
 
-    for (const width of [1440, 768, 390]) {
+    for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const route of ['/', '/sign-in', '/tools/message']) {
+      for (const route of ['/', '/sign-in', '/register', '/tools/message', '/dashboard']) {
         await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -246,6 +272,31 @@ test(
     assert.equal(analyticsRequests.length, 0, 'rejecting optional analytics persists across pages');
     assert.deepEqual(errors, [], `no uncaught browser errors: ${errors.join(' | ')}`);
     await page.close();
+  }
+);
+
+test(
+  'browser: homepage reveals content on scroll and respects reduced motion',
+  { skip: !executablePath },
+  async () => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 390, height: 844 });
+    try {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(BASE);
+      const caseFile = page.locator('[data-case-file]');
+      assert.ok(await caseFile.evaluate((element) => element.classList.contains('reveal-ready')));
+      await caseFile.scrollIntoViewIfNeeded();
+      await page.waitForSelector('[data-case-file].is-visible');
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      assert.equal(await caseFile.evaluate((element) => element.classList.contains('reveal-ready')), false);
+      assert.equal(await page.locator('.signal-figure').evaluate((element) => getComputedStyle(element).animationName), 'none');
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
+    } finally {
+      await page.close();
+    }
   }
 );
 

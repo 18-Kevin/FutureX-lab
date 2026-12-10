@@ -29,31 +29,31 @@ function layout({ title, intro, body, cta, ctaUrl, footnote }) {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f2efe6;color:#101512;font-family:Arial,Helvetica,sans-serif">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2efe6;padding:28px 12px">
+<body style="margin:0;padding:0;background:#edf1f8;color:#132347;font-family:Arial,Helvetica,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#edf1f8;padding:28px 12px">
     <tr><td align="center">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#faf8f2;border:1px solid #d7d1c2;border-radius:18px;overflow:hidden">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;background:#ffffff;border:1px solid #cfdbef;border-radius:16px;overflow:hidden">
         <tr>
-          <td style="background:#101512;padding:20px 26px">
-            <span style="font-size:22px;font-weight:800;letter-spacing:-.04em;color:#f2efe6">Future<span style="color:#e2522f">X</span> <span style="font-family:monospace;font-size:10px;letter-spacing:.18em;color:#8d9690">LAB</span></span>
+          <td style="background:#132347;border-bottom:4px solid #7f9dff;padding:20px 28px">
+            <span style="font-size:24px;font-weight:800;letter-spacing:-.05em;color:#ffffff">FX<span style="color:#9eb7ff">L</span></span>&nbsp;&nbsp;<span style="vertical-align:3px;font-size:13px;font-weight:700;color:#dce7ff">FutureX Lab</span>
           </td>
         </tr>
-        <tr><td style="padding:30px 28px 8px">
-          <h1 style="margin:0 0 14px;font-size:26px;line-height:1.15;letter-spacing:-.03em">${escapeHtml(title)}</h1>
-          <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#59635c">${intro}</p>
+        <tr><td style="padding:32px 28px 10px">
+          <h1 style="margin:0 0 14px;font-size:30px;line-height:1.16;letter-spacing:-.03em">${escapeHtml(title)}</h1>
+          <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#40516d">${intro}</p>
           ${body || ''}
           ${
             cta && ctaUrl
-              ? `<p style="margin:24px 0"><a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#101512;color:#f2efe6;text-decoration:none;font-size:13px;font-weight:700;padding:13px 22px;border-radius:999px">${escapeHtml(cta)}</a></p>
-                 <p style="margin:0 0 18px;font-size:12px;line-height:1.6;color:#7f8a82;word-break:break-all">Or copy this link:<br>${escapeHtml(ctaUrl)}</p>`
+              ? `<p style="margin:24px 0"><a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background:#244bc5;color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;line-height:20px;padding:14px 22px;border-radius:9px">${escapeHtml(cta)}</a></p>
+                 <p style="margin:0 0 18px;font-size:12px;line-height:1.6;color:#4b5e7c;word-break:break-all">Or copy this link into your browser:<br><span style="color:#244bc5">${escapeHtml(ctaUrl)}</span></p>`
               : ''
           }
         </td></tr>
         <tr><td style="padding:0 28px 28px">
-          <p style="margin:0;padding-top:16px;border-top:1px solid #e3ddd0;font-size:11px;line-height:1.6;color:#7f8a82">${footnote || 'FutureX Lab sends only account, security and requested support email.'}</p>
+          <p style="margin:0;padding-top:16px;border-top:1px solid #dde5f2;font-size:11px;line-height:1.6;color:#4b5e7c">${footnote || 'FutureX Lab sends only account, security and requested support email.'}</p>
         </td></tr>
       </table>
-      <p style="max-width:580px;margin:14px auto 0;font-size:10px;line-height:1.5;color:#8d9690;text-align:center">FutureX Lab · Independent research and product studio · <a href="${getPublicOrigin()}/privacy" style="color:#59635c">Privacy</a> · <a href="${getPublicOrigin()}/contact" style="color:#59635c">Support</a></p>
+      <p style="max-width:580px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#4b5e7c;text-align:center">FutureX Lab · <a href="${getPublicOrigin()}/privacy" style="color:#40516d">Privacy</a> · <a href="${getPublicOrigin()}/contact" style="color:#40516d">Support</a></p>
     </td></tr>
   </table>
 </body>
@@ -70,7 +70,7 @@ export async function sendVerificationEmail(email, token, userName) {
       title: `Welcome to the lab, ${userName}.`,
       intro:
         'Your account is ready. Confirm this email address so account recovery works and we can reach you about security.',
-      body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">This link expires in 24 hours. If you did not create this account, ignore this email and no account changes will be made.</p>',
+      body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#40516d">This link expires in 24 hours. If you did not create this account, ignore this email and no account changes will be made.</p>',
       cta: 'Verify email',
       ctaUrl: verificationUrl,
       footnote:
@@ -91,7 +91,7 @@ export async function sendPasswordResetEmail(email, token, userName) {
     html: layout({
       title: 'Choose a new password.',
       intro: `Hi ${escapeHtml(userName)}, a password reset was requested for your FutureX Lab account.`,
-      body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">This link expires in one hour and can be used once. If you did not request it, ignore this message; your current password remains active.</p>',
+      body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#40516d">This link expires in one hour and can be used once. If you did not request it, ignore this message; your current password remains active.</p>',
       cta: 'Reset password',
       ctaUrl: resetUrl,
       footnote:
@@ -105,11 +105,11 @@ export async function sendPasswordResetEmail(email, token, userName) {
 
 function contextLines(context) {
   return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border:1px solid #e3ddd0;border-radius:12px;background:#f2efe6">
-      <tr><td style="padding:14px 16px;font-size:12px;line-height:1.8;color:#59635c">
-        <strong style="color:#101512">Time</strong><br>${escapeHtml(context.time || new Date().toUTCString())}<br><br>
-        <strong style="color:#101512">Approximate location</strong><br>${escapeHtml(context.location || 'Unavailable')}<br><br>
-        <strong style="color:#101512">Device</strong><br>${escapeHtml(context.device || 'Unavailable')}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0;border:1px solid #dde5f2;border-radius:12px;background:#edf1f8">
+      <tr><td style="padding:14px 16px;font-size:12px;line-height:1.8;color:#40516d">
+        <strong style="color:#132347">Time</strong><br>${escapeHtml(context.time || new Date().toUTCString())}<br><br>
+        <strong style="color:#132347">Approximate location</strong><br>${escapeHtml(context.location || 'Unavailable')}<br><br>
+        <strong style="color:#132347">Device</strong><br>${escapeHtml(context.device || 'Unavailable')}
       </td></tr>
     </table>`;
 }
@@ -133,8 +133,8 @@ export async function sendLoginAlertEmail({ email, userName, context, suspicious
       title,
       intro,
       body: `${contextLines(context)}
-        <p style="margin:0 0 8px;font-size:14px;line-height:1.65;color:#59635c">If this was you, no action is needed. If it was not you:</p>
-        <ol style="margin:0 0 8px;padding-left:20px;font-size:13px;line-height:1.7;color:#59635c">
+        <p style="margin:0 0 8px;font-size:14px;line-height:1.65;color:#40516d">If this was you, no action is needed. If it was not you:</p>
+        <ol style="margin:0 0 8px;padding-left:20px;font-size:13px;line-height:1.7;color:#40516d">
           <li>Reset your password immediately.</li>
           <li>Use “Sign out all devices” on the dashboard.</li>
           <li>Check your email account for unexpected forwarding or recovery changes.</li>
@@ -160,7 +160,7 @@ export async function sendPasswordChangedEmail({ email, userName, context, viaRe
         ? `Hi ${escapeHtml(userName)}, your password was reset through the account recovery flow.`
         : `Hi ${escapeHtml(userName)}, your FutureX Lab password was changed from your account settings.`,
       body: `${contextLines(context)}
-        <p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">Other sessions have been signed out. If you did not make this change, reset your password immediately and contact support.</p>`,
+        <p style="margin:0;font-size:14px;line-height:1.65;color:#40516d">Other sessions have been signed out. If you did not make this change, reset your password immediately and contact support.</p>`,
       cta: 'Open account security',
       ctaUrl: securityUrl,
       footnote:
@@ -179,7 +179,7 @@ export async function sendAccountDeletedEmail({ email, userName, context }) {
       title: 'Your account has been deleted.',
       intro: `Hi ${escapeHtml(userName)}, the FutureX Lab account for this address was deleted. Saved analyses, activity, consent records and extension tokens were removed.`,
       body: `${contextLines(context)}
-        <p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">If you did not request this deletion, contact support immediately. Some backup and security logs may persist for a limited period as described in the privacy policy.</p>`,
+        <p style="margin:0;font-size:14px;line-height:1.65;color:#40516d">If you did not request this deletion, contact support immediately. Some backup and security logs may persist for a limited period as described in the privacy policy.</p>`,
       cta: 'Read the privacy policy',
       ctaUrl: `${getPublicOrigin()}/privacy`,
       footnote: 'This is the final transactional message for this account.'
@@ -197,7 +197,7 @@ export async function sendContactNotification({ name, email, topic, message, pag
     html: layout({
       title: 'New support message.',
       intro: `From ${escapeHtml(name || 'Anonymous')} &lt;${escapeHtml(email)}&gt;${page ? ` on ${escapeHtml(page)}` : ''}`,
-      body: `<div style="white-space:pre-wrap;padding:14px 16px;border:1px solid #e3ddd0;border-radius:12px;background:#f2efe6;font-size:13px;line-height:1.65;color:#101512">${escapeHtml(message)}</div>`,
+      body: `<div style="white-space:pre-wrap;padding:14px 16px;border:1px solid #dde5f2;border-radius:12px;background:#edf1f8;font-size:13px;line-height:1.65;color:#132347">${escapeHtml(message)}</div>`,
       footnote: 'Reply directly to this message to reach the sender.'
     }),
     text: `From ${name || 'Anonymous'} <${email}> (${topic})\n\n${message}`
@@ -212,7 +212,7 @@ export async function sendSupportAcknowledgement({ email, name }) {
     html: layout({
       title: 'Your message reached the lab.',
       intro: `Hi ${escapeHtml(name || 'there')}, thank you for contacting FutureX Lab. A person will review your message. We do not use automated legal or security conclusions in support replies.`,
-      body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#59635c">Please do not send passwords, API keys, private documents or other secrets by email. If your message concerns account security, use the dashboard to reset your password and sign out other sessions.</p>',
+      body: '<p style="margin:0;font-size:14px;line-height:1.65;color:#40516d">Please do not send passwords, API keys, private documents or other secrets by email. If your message concerns account security, use the dashboard to reset your password and sign out other sessions.</p>',
       cta: 'Open the lab',
       ctaUrl: getPublicOrigin(),
       footnote: 'This acknowledgement confirms receipt only; it is not a support ticket number.'

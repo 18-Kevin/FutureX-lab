@@ -86,6 +86,7 @@
   let consentModal = null;
   let modalTrigger = null;
   let consentBanner = null;
+  let bannerSize = null;
   let serverConsentKnown = false;
 
   function analyticsAllowed() {
@@ -143,20 +144,23 @@
 
   function bannerHtml() {
     return `
-      <div class="consent-banner" role="dialog" aria-labelledby="consentTitle" aria-describedby="consentCopy">
-        <h2 id="consentTitle">Your data, your call.</h2>
-        <p id="consentCopy">Essential storage keeps you signed in and protects forms. Optional analytics help us understand which tools are useful. Nothing optional runs before you choose. <a href="/cookies">Read the cookie notice</a>.</p>
+      <section class="consent-banner" aria-labelledby="consentTitle" aria-describedby="consentCopy">
+        <h2 id="consentTitle">Cookie preferences</h2>
+        <p id="consentCopy">Essential storage keeps you signed in and protects forms. Optional analytics start only if you allow them. <a href="/cookies">Read the cookie notice</a>.</p>
         <div class="consent-actions">
-          <button class="btn btn-primary" type="button" data-consent="all">Accept all</button>
-          <button class="btn" type="button" data-consent="essential">Reject optional</button>
+          <button class="btn consent-choice" type="button" data-consent="all">Accept all</button>
+          <button class="btn consent-choice" type="button" data-consent="essential">Reject optional</button>
           <button class="btn" type="button" data-consent="custom">Customize</button>
         </div>
-      </div>`;
+      </section>`;
   }
 
   function closeBanner() {
     consentBanner?.remove();
     consentBanner = null;
+    bannerSize?.disconnect();
+    bannerSize = null;
+    document.body.style.removeProperty('--cookie-offset');
   }
 
   function showBanner() {
@@ -165,20 +169,27 @@
     host.innerHTML = bannerHtml();
     consentBanner = host.firstElementChild;
     document.body.appendChild(consentBanner);
-    consentBanner.querySelector('[data-consent="all"]')?.focus();
+    const syncSize = () => {
+      if (consentBanner) document.body.style.setProperty('--cookie-offset', `${consentBanner.offsetHeight + 26}px`);
+    };
+    syncSize();
+    if ('ResizeObserver' in window) {
+      bannerSize = new ResizeObserver(syncSize);
+      bannerSize.observe(consentBanner);
+    }
   }
 
   function modalHtml() {
     const current = consent || defaultConsent();
     return `
-      <div class="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consentSettingsTitle">
+      <dialog class="consent-modal" aria-labelledby="consentSettingsTitle">
         <div class="consent-card">
           <p class="eyebrow no-rule">Cookie settings</p>
-          <h2 id="consentSettingsTitle">Choose what runs.</h2>
+          <h2 id="consentSettingsTitle" tabindex="-1">Manage your preferences</h2>
           <p>You can change these choices at any time from the footer. Rejecting optional storage does not block the analyzers or your account.</p>
           <div class="consent-group">
             <div><h3>Essential</h3><p>Session cookie, CSRF protection and your consent choice. Always on because the service cannot work without them.</p></div>
-            <label class="switch"><input type="checkbox" checked disabled aria-label="Essential storage is always on" /><span></span></label>
+            <span class="consent-required">Always on</span>
           </div>
           <div class="consent-group">
             <div><h3>Analytics</h3><p>First-party page and feature counts used in aggregate to improve the product. No advertising, cross-site tracking, precise location or raw analysis content.</p></div>
@@ -198,28 +209,29 @@
           </div>
           <div class="form-actions">
             <button class="btn btn-primary" type="button" data-consent-save>Save choices</button>
-            <button class="btn" type="button" data-consent-all>Accept all</button>
+            <button class="btn" type="button" data-consent-reject>Reject optional</button>
             <button class="btn" type="button" data-consent-close>Cancel</button>
           </div>
         </div>
-      </div>`;
+      </dialog>`;
   }
 
   function openModal() {
     if (consentModal) return;
     modalTrigger = document.activeElement;
-    closeBanner();
     const host = document.createElement('div');
     host.innerHTML = modalHtml();
     consentModal = host.firstElementChild;
     document.body.appendChild(consentModal);
     consentModal.classList.add('open');
+    consentModal.showModal();
     document.body.classList.add('no-scroll');
-    consentModal.querySelector('[data-consent-save]')?.focus();
+    consentModal.querySelector('#consentSettingsTitle')?.focus();
   }
 
   function closeModal() {
     if (!consentModal) return;
+    consentModal.close();
     consentModal.remove();
     consentModal = null;
     document.body.classList.remove('no-scroll');
@@ -273,8 +285,9 @@
       closeModal();
       return;
     }
-    if (event.target.closest('[data-consent-all]')) {
-      saveConsent({ analytics: true, preferences: true, marketing: true });
+    if (event.target.closest('[data-consent-reject]')) {
+      applyCursor(false);
+      saveConsent({ analytics: false, preferences: false, marketing: false });
       return;
     }
     if (event.target.closest('[data-consent-save]')) {
@@ -347,7 +360,9 @@
       .then((data) => {
         if (!data?.user) return;
         document.querySelectorAll('[data-auth-link]').forEach((link) => {
-          link.textContent = 'Dashboard';
+          const label = link.querySelector('span');
+          if (label) label.textContent = 'Dashboard';
+          else link.textContent = 'Dashboard';
           link.href = '/dashboard';
         });
         document.querySelectorAll('[data-signin]').forEach((link) => {

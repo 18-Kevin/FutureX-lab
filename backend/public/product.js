@@ -4,7 +4,7 @@
   const routes = {
     '/tools/message': ['scanner', 'message', 'Message scanner', 'Check a suspicious text, email or SMS for social engineering, risky links and sender signals.'],
     '/tools/link': ['scanner', 'link', 'Link analysis', 'Inspect a URL for deceptive domains and suspicious patterns before you open it.'],
-    '/tools/website': ['trust', 'website', 'Website credibility', 'Review the public signals available for a website, including identity details and security headers.'],
+    '/tools/website': ['trust', 'website', 'Website credibility', 'Review the site’s public response, redirects, headers and possible policy links.'],
     '/tools/privacy': ['trust', 'privacy', 'Privacy policy', 'Find how a policy describes collection, sharing, retention and your rights.'],
     '/tools/terms': ['trust', 'terms', 'Terms & conditions', 'Find clauses about renewal, licensing, arbitration and other obligations.']
   };
@@ -37,16 +37,44 @@
     for (const item of workspace.querySelectorAll('.tool-panel')) {
       item.classList.toggle('active', item.id === panel + '-panel');
     }
-    document.querySelector('.product-menu a[href="' + currentPath + '"]')?.setAttribute('aria-current', 'page');
+    document.querySelectorAll('.product-menu a, .workspace-shortcuts nav a').forEach((link) => {
+      if (link.getAttribute('href') === currentPath) link.setAttribute('aria-current', 'page');
+    });
   }
 
-  if (currentPath === '/' || Object.hasOwn(routes, currentPath)) mountAssistant();
+  const cases = document.querySelector('[data-case-file]');
+  if (cases) {
+    const buttons = [...cases.querySelectorAll('[data-case]')];
+    const panels = [...cases.querySelectorAll('[data-case-panel]')];
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        panels.forEach(panel => { panel.hidden = panel.id !== button.getAttribute('aria-controls'); });
+      });
+    }
+  }
+
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: .12 });
+    for (const section of document.querySelectorAll('.problem-slide .case-file, .method-grid, .device-grid, .privacy-overview, .catalog-grid')) {
+      section.classList.add('reveal-ready');
+      observer.observe(section);
+    }
+  }
+
+  if (currentPath === '/' || Object.hasOwn(routes, currentPath) || currentPath === '/dashboard') mountAssistant();
 
   function mountAssistant() {
     const assistant = document.createElement('details');
     assistant.className = 'xlab-assistant';
     assistant.innerHTML = `
-      <summary><span class="assistant-icon" aria-hidden="true">✦</span> X Lab AI</summary>
+      <summary><span class="assistant-icon" aria-hidden="true"><svg class="ui-icon" width="17" height="17" viewBox="0 0 24 24"><use href="/brand/interface.svg#spark"/></svg></span> X Lab AI</summary>
       <div class="assistant-card">
         <h2>How can I help?</h2>
         <p>Get guidance on scams, account security and privacy, or walk through a FutureX report.</p>
@@ -85,6 +113,7 @@
         const topic = button.dataset.topic;
         signIn.hidden = true;
         output.textContent = 'Preparing your answer…';
+        output.setAttribute('aria-busy', 'true');
         topics.forEach((item) => { item.disabled = true; });
         try {
           const response = await fetch('/api/assistant', {
@@ -116,6 +145,7 @@
         } catch (error) {
           output.textContent = error instanceof TypeError ? 'Could not connect. Try again shortly.' : error.message;
         } finally {
+          output.removeAttribute('aria-busy');
           topics.forEach((item) => { item.disabled = false; });
         }
       });

@@ -112,7 +112,7 @@
     navUser.hidden = false;
     navName.textContent = user.name;
     navAvatar.textContent = initials(user.name);
-    navAvatar.style.background = user.profile?.avatarColor || '#d9ff57';
+    navAvatar.style.setProperty('--profile-color', user.profile?.avatarColor || '#9bb6ff');
   }
 
   function rankList(host, entries, emptyText = 'No data yet.') {
