@@ -51,7 +51,7 @@ test('shared scripts and styles are versioned consistently', () => {
   for (const file of [...PAGES, 'index.html']) {
     const html = read(file);
     if (html.includes('site.js')) {
-      assert.ok(html.includes('/site.js?v=2'), `${file} uses the current shared script`);
+      assert.ok(html.includes('/site.js?v=3'), `${file} uses the current shared script`);
     }
   }
 });
@@ -59,7 +59,7 @@ test('shared scripts and styles are versioned consistently', () => {
 test('CSRF-protected POST pages load the shared site script', () => {
   for (const file of ['verify.html', 'reset.html']) {
     const html = read(file);
-    assert.ok(html.includes('/site.js?v=2'), `${file} must bootstrap CSRF before posting`);
+    assert.ok(html.includes('/site.js?v=3'), `${file} must bootstrap CSRF before posting`);
     assert.ok(html.includes('https://fonts.googleapis.com'), `${file} uses the brand typography`);
   }
 });

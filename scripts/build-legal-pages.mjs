@@ -114,7 +114,7 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
 ${body}
   </main>
 ${footer}
-  <script src="/site.js?v=2"></script>
+  <script src="/site.js?v=3"></script>
   ${scripts}
 </body>
 </html>

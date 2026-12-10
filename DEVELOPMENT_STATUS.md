@@ -313,7 +313,7 @@ shared engine and backend authenticity services with esbuild.
 | GitHub Pages | Existing documentation returns HTTP 200. Static publishing source and manual workflow were added. Publish only after GitHub write access is restored. |
 | Windows installer | Built and verified locally but unsigned; SmartScreen warns until an Authenticode certificate is configured. |
 | Desktop updates | No signed update feed configured; the app can only report that a newer installer must be installed manually. |
-| macOS/Linux app | Linux X64 unpacked packaging produced a binary and Linux Electron UI passed. Complete AppImage verification and macOS packaging/signing remain open. |
+| macOS/Linux app | The Linux x64 AppImage and unpacked build launched and passed a local scan. macOS packaging and signing remain open. |
 | Licensing/IP | Engineering audit complete: proprietary licence, notices, inventory and private-repo checklist added. Legal review, trademark clearance and owner sign-off pending. Repository visibility unchanged. |
 | Video authenticity | Frame/audio analysis disabled; no trusted ffmpeg path in production. |
 | C2PA | Structural marker parsing only; signatures are not verified. |

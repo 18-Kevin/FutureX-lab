@@ -81,7 +81,7 @@ Electron 45.6.2, electron-builder 26.18.0 and esbuild 0.28.2 are pinned.
 
 - Linux Chromium covered consent, registration, sign-in return, account history and interactive analyzers across desktop, tablet and mobile viewports. The local HTTPS environment covered verification and password recovery on a restored PostgreSQL copy.
 - PostgreSQL 16 integration passed. Repeat import preserved the target records and consent. Encrypted backup and restore matched the original checksum.
-- Linux Electron UI exercised offline message, link and text checks. Chromium for Testing loaded both unpacked extension packages.
+- Linux Electron UI exercised offline message, link and text checks. The unpacked Linux build and x64 AppImage also launched and completed a scan. Chromium for Testing loaded both extension packages. Firefox QA was blocked by browser profile startup in the recovery environment.
 - The grouped English and independent Arabic evaluations are reproducible. See the benchmark and technical specification for performance and release limits.
 - Both production npm audits returned zero advisories. Live provider results, platform signing and publication remain in RELEASE_BLOCKERS.md.
 

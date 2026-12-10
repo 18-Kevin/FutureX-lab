@@ -23,3 +23,11 @@ Short samples with no usable evidence receive an explicit uncertainty outcome. U
 - The PostgreSQL adapter serializes account mutations and token-version changes. Import now retains consent and pending account tokens, rejects conflicting input, and retries without overwriting existing PostgreSQL records.
 - Isolated PostgreSQL 16, encrypted backup and recovery, production-mode HTTPS, desktop UI and unpacked extension checks passed. Production services and platform publishing still require the gates in RELEASE_BLOCKERS.md.
 - The final workspace became read-only during release work. A writable recovery checkout preserves the branch, and an incremental Git bundle allows OpenCode to continue from d066353. The GitHub push is pending authorized installation access.
+
+## Final verification
+
+- 56 backend checks and 19 desktop checks pass in the recovered checkout.
+- The Linux x64 AppImage and unpacked release both launched and scanned a test message. Both extension packages loaded in Chromium for Testing. Firefox did not initialize a browser profile in the recovered environment.
+- A direct website fetch could not reach example.com from Cloud, and the analyzer returned its controlled error. Verify public fetching on the production network.
+- The private preview contains the current branch bundle, six browser screenshots and unsigned Linux and extension packages. Importing the bundle into an independent checkout reproduced the branch tip.
+- A clean root-level archive installed the production dependencies and imported the engine. A local provider stand-in received only the selected published question after consent. Live production state was not changed.
