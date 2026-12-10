@@ -19,13 +19,17 @@ policy URL intake and improved FTE runtime memory. See [commit-by-commit progres
 
 ## Verification
 
-- Backend **76 checks passed**, including Chromium journeys, production-mode HTTPS auth, policy URL inputs and encrypted backup envelopes. The isolated PostgreSQL 16 suite passed **12 checks**. These used synthetic data and mail fixtures. A PostgreSQL 16 encrypted dump was restored into a separate local database and matched the source checksum for all three fixture records.
-- Desktop **17 checks passed**, including the Linux Electron UI. Chrome and Edge packages built. The production dependency license audit passed.
+- Backend **79 checks passed**, including Chromium journeys, production-mode HTTPS auth, policy URL inputs and encrypted backup envelopes. The isolated PostgreSQL 16 suite passed **12 checks**. These used synthetic data and mail fixtures. A PostgreSQL 16 encrypted dump was restored into a separate local database and matched the source checksum for all three fixture records.
+- The staging build passed the GitHub platform check and unsigned Windows,
+  Linux and macOS packaging jobs. The Chrome and Edge extension packages
+  ran offline in Chrome for Testing. The production dependency license
+  audit passed. [GitHub test artifacts](https://github.com/18-Kevin/FutureX-lab/actions/runs/48625896345)
 - FTE 3.1.1 reproduced 36,275 complete outputs from 3.1.0 after excluding the version field. Each lookup table uses 128 KiB. The recorded corpus replay measures compatibility and includes development data. [Detection benchmark](DETECTION_BENCHMARK.md) · [Technical specification](FTE_TECHNICAL_SPEC.md)
 
 ## Production and release gates
 
-The redesigned application is live on the isolated staging service. Chromium
+The redesigned application is live on the isolated staging service at
+`2ca1878a4c0d40e66f479084080cf77f5a3a3f18`. Chromium
 verified the five tools, authentication and session persistence, saved reports
 and X Lab AI at the hosted URL. Staging uses synthetic JSON storage.
 `/api/version` gives the exact running SHA and FTE 3.1.1. Live email

@@ -8,8 +8,11 @@ and follow the current status before changing traffic or storage.
 ## Live state
 
 - Full isolated preview: https://futurex-lab-staging.onrender.com/.
-  `GET /api/version` confirms the deployed Git SHA. The service has
-  auto-deploy disabled and uses disposable synthetic data.
+  The last verified application commit is
+  `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`, Render deploy
+  `dep-dcdfkhu1egvs73a9uhh0`. `GET /api/version` confirms the running
+  SHA. The service has auto-deploy disabled and uses disposable
+  synthetic data.
 - Vercel alias build fixed. Public production still serves its previous
   release. Render production currently runs `d066353`. PR #6 is open.
 - Existing Render access cannot export the Free runtime's complete JSON

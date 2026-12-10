@@ -1,5 +1,24 @@
 # Codex progress
 
+## Verified staging release (2026-12-10)
+
+- Render deploy `dep-dcdfkhu1egvs73a9uhh0` and the visible application
+  version both attest to `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`.
+  The hosted Chromium smoke passed the complete synthetic test journey
+  and cleaned up the test account. Staging email delivery is unconfigured.
+- The matching GitHub run passed the platform checks and built Windows,
+  Linux and macOS unsigned test installers plus both unpublished Trust
+  Lens archives. Chrome and Edge packages separately loaded in Chrome for
+  Testing and ran offline text and URL checks. The deployed bearer API
+  passed with a test account. Branded Edge, signed installation and store
+  distribution remain separate verification work.
+- Vercel built the corrected repository root. Its protected preview
+  returned a 303 to staging and preserved the synthetic verification
+  query. The public production alias still returns 404 for sign-in.
+  Production Render `d066353` remains in place and PR #6 is open.
+
+[Staging](https://futurex-lab-staging.onrender.com/) · [Live version](https://futurex-lab-staging.onrender.com/api/version) · [Builds and verification](https://github.com/18-Kevin/FutureX-lab/actions/runs/48625896345)
+
 ## Adaptive evidence graph experiment (2026-12-10)
 
 - Built a working offline graph with per-channel learned readouts, typed

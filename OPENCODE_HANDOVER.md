@@ -6,8 +6,9 @@ remote commit before edits. Keep existing Git history and production intact.
 
 ## Hosted service
 
-The full app runs at https://futurex-lab-staging.onrender.com/. Consult
-`/api/version` for the exact SHA. It uses isolated synthetic data and a
+The full app runs at https://futurex-lab-staging.onrender.com/. The last
+verified build is `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`. Consult
+`/api/version` for the exact running SHA. It uses isolated synthetic data and a
 repository-root build. Vercel can build the corrected configuration again.
 `futurexlab.vercel.app` still serves the old production application.
 
