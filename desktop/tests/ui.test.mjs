@@ -16,7 +16,7 @@ function electronExecutable() {
   return fs.existsSync(executable) ? executable : '';
 }
 
-test('desktop UI runs local message, link and writing-style checks', async (t) => {
+test('desktop UI runs local message and link checks with no retired media entry points', async (t) => {
   const executablePath = electronExecutable();
   if (!executablePath) {
     t.skip('Electron binary is not installed; run npm install and relaunch once.');
@@ -55,15 +55,7 @@ test('desktop UI runs local message, link and writing-style checks', async (t) =
       return value && /High risk/.test(value.textContent || '');
     }, { timeout: 15000 });
 
-    await window.click('[data-scan-mode="style"]');
-    await window.click('#demoButton');
-    await window.click('#scanLocalButton');
-    await window.waitForFunction(() => {
-      const value = document.querySelector('#scanResult .result-score b');
-      return value && value.textContent !== '—';
-    }, { timeout: 15000 });
-    assert.match(await window.textContent('#scanResult'), /authorship attribution/i);
-
+    assert.equal(await window.locator('[data-scan-mode="style"], [data-view="files"]').count(), 0);
     await window.click('.nav-item[data-view="settings"]');
     assert.match(await window.textContent('#tokenStorageNote'), /encrypted|memory/i);
     assert.equal(await window.locator('#disconnectButton').isVisible(), false);

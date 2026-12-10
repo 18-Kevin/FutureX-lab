@@ -15,7 +15,7 @@ const nav = `
       <nav class="nav-links" aria-label="Main navigation">
         <a class="nav-link" href="/#tools">Trust analyzers</a>
         <a class="nav-link" href="/tools/message">Message scanner</a>
-        <a class="nav-link" href="/tools/provenance">Authenticity</a>
+
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -26,13 +26,13 @@ const footer = `
     <div class="container footer-main">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
-        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
       </div>
       <div class="footer-col">
         <h3>Tools</h3>
         <a href="/#tools">Trust analyzers</a>
         <a href="/tools/message">Message scanner</a>
-        <a href="/tools/provenance">Authenticity</a>
+
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">
@@ -104,7 +104,7 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
     <div class="container">
       <a href="/#tools">Trust analyzers <span>01</span></a>
       <a href="/tools/message">Message scanner <span>02</span></a>
-      <a href="/tools/provenance">Authenticity <span>03</span></a>
+
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -170,7 +170,7 @@ const privacy = legalDoc({
   reviewNote: true,
   content: `
     <h2 id="scope">1. Scope and operator</h2>
-    <p>This notice applies to the FutureX Lab website, message and link scanners, trust analyzers, content-provenance checks, account area, browser extension and Windows desktop app. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
+    <p>This notice applies to the FutureX Lab website, message and link scanners, trust analyzers, account area, browser extension and Windows desktop app. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
     <p>This repository can be self-hosted. If you use a deployment run by someone else, that operator is responsible for the deployment and may add its own notices. A public operator must replace the contact and jurisdiction details on this page with its own.</p>
 
     <h2 id="data">2. What we collect</h2>
@@ -188,8 +188,8 @@ const privacy = legalDoc({
     <h3>Analyses and history</h3>
     <ul>
       <li>For each signed-in analysis: the tool used, title, score, verdict, confidence, summary, takeaways, signals, metrics, AI provider and model, timestamps, and source metadata.</li>
-      <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted policy, terms, platform or text-provenance content, the analysed URL and page title, or file name and size. Uploaded image, video and document bytes are processed in memory and are not stored.</li>
-      <li>Desktop checks run locally. Their history is kept in the app's own user-data folder and is uploaded only when you explicitly choose to save a result or load account history. Saved results follow the same server-side retention rules described here.</li>
+      <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted input or the analysed URL and page title. Older saved reports can also contain the file name and size.</li>
+      <li>Desktop checks run locally. Only an explicit save sends the chosen input to the account service. Loading history retrieves previously saved reports. Saved results follow the same server-side retention rules described here.</li>
     </ul>
     <h3>Usage and consent</h3>
     <ul>
@@ -208,11 +208,11 @@ const privacy = legalDoc({
 
     <h2 id="ai">3. AI processing</h2>
     <p>X Lab AI explains reports saved to your account using their FutureX evidence. This runs on FutureX without sending the report to an AI provider. When you opt in for a general guidance topic, the service sends the published question to the configured AI provider. The assistant does not retain a chat history.</p>
-    <p>The deterministic analyzers produce the score and signals. On analyzer routes that support optional AI, the model rewrites those findings in plain language when the operator has configured a provider and you explicitly consent to an AI explanation. In that case, an excerpt of the submitted text (up to about 2,600 characters) and the deterministic findings are sent to the configured provider. The verdict is never delegated to the model.</p>
+    <p>Analyzers process the submitted material on FutureX. New analyzer reports contain rule and model findings. Report text and evidence stay outside the optional general guidance request.</p>
     <ul>
       <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>
       <li><strong>Ollama</strong> is an optional self-hosted or operator-hosted model. In that mode, prompts are sent to the endpoint configured by the operator.</li>
-      <li>If no provider is configured or the provider fails, the analyzers still return their deterministic result without an AI explanation.</li>
+      <li>If the optional guidance provider is unavailable, X Lab AI uses its built-in guidance.</li>
     </ul>
     <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or an AI explanation. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
 
@@ -293,7 +293,7 @@ const terms = legalDoc({
   reviewNote: true,
   content: `
     <h2 id="service">1. The service</h2>
-    <p>FutureX Lab provides deterministic analyzers for messages, links, privacy policies, terms, platform practices and website credibility; provenance checks for text, documents, images and video; an account area; a browser extension; and a Windows desktop app. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
+    <p>FutureX Lab provides deterministic analyzers for messages, links, privacy policies, terms and public website evidence; an account area; a browser extension; and a Windows desktop app. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
 
     <h2 id="accounts">2. Accounts</h2>
     <ul>
@@ -319,7 +319,7 @@ const terms = legalDoc({
     <p>Uploaded image, video and document bytes are processed in memory and are not kept as files. Short previews, results and metadata are stored as described in the <a href="/privacy">Privacy Policy</a>. Do not submit material you are not allowed to share with the configured AI provider.</p>
 
     <h2 id="results">5. Results and AI limits</h2>
-    <p>Analyzers use deterministic rules and signals, but they see only the material supplied and cannot verify facts, intent or context. Confidence labels describe evidence coverage, not a guarantee. AI explanations can be incomplete or wrong; they are generated from the findings and a short excerpt and must be checked against the source.</p>
+    <p>Analyzers use deterministic rules and signals, but they see only the material supplied and cannot verify facts, intent or context. Confidence labels describe evidence coverage, not a guarantee. General guidance from a configured AI provider may be incomplete. X Lab AI explains saved reports using their original findings.</p>
     <p>X Lab AI offers general defensive guidance and explains reports owned by your account. It uses saved analysis evidence and cannot alter the report or its verdict.</p>
     <p>Nothing in the service is legal advice, a legal opinion, a compliance certification, a forensic determination or proof that content was generated by AI. Read the <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a> before relying on a result. Always review the evidence and obtain professional advice where the stakes are high.</p>
 
@@ -369,7 +369,7 @@ const cookies = legalDoc({
           <tr><td><code>fx_analytics</code></td><td>cookie</td><td>Records whether optional analytics consent is currently granted, so the server can reject events without consent.</td><td>180 days</td><td>Essential marker</td></tr>
           <tr><td><code>fx_consent_v1</code></td><td>localStorage</td><td>Your cookie and storage choices, including the consent version.</td><td>Until cleared</td><td>Essential</td></tr>
           <tr><td><code>fx_cursor_v1</code></td><td>localStorage</td><td>Whether you enabled the optional custom pointer effect.</td><td>Until cleared</td><td>Preference</td></tr>
-          <tr><td>Extension settings</td><td>chrome.storage</td><td>Extension token, per-site controls, prompt dismissal and notification preference. Never browsing history.</td><td>Until removed or token revoked</td><td>Extension</td></tr>
+          <tr><td>Extension settings</td><td>chrome.storage</td><td>Extension token, per-site controls, notification preference. Never browsing history.</td><td>Until removed or token revoked</td><td>Extension</td></tr>
         </tbody>
       </table>
     </div>
@@ -415,22 +415,21 @@ const disclaimer = legalDoc({
   ],
   content: `
     <h2 id="how">1. How the analyzers work</h2>
-    <p>Trust analyzers use deterministic rules and weighted signals to look for clauses, practices and page characteristics. Provenance tools inspect stylometry or file metadata. The score is a summary of the evidence the rules found in the material supplied; it is not a statistical probability of wrongdoing.</p>
-    <p>Coverage depends on what the tool can see. A policy may be incomplete, a page may block automated access, a document may have no metadata, and a screenshot or scan may hide the original structure. Absence of a signal is not proof that a practice is absent.</p>
+    <p>Policy and terms checks quote matching clauses. Website reports describe one public response. Message and URL checks report risk bands and show evidence.</p>
+    <p>A policy may be incomplete and a website may block automated access. Review the source for conditions and evidence the check could not see.</p>
 
     <h2 id="confidence">2. What confidence means</h2>
     <p>Confidence describes how much evidence the tool had, not how likely a conclusion is to be correct. Low confidence means the text or file was short, sparse or partially extracted. High confidence means more evidence was available. Both labels can coexist with an incorrect interpretation; read the individual signals and their evidence before acting.</p>
 
     <h2 id="ai">3. What AI does and does not do</h2>
-    <p>The deterministic result is the source of truth. When you consent to an AI explanation, AI may rewrite the summary and suggest takeaways. It receives the findings and a short excerpt, not your password or account identity. It can misunderstand context, omit nuance or produce plausible but incorrect language. The model never decides the verdict.</p>
-    <p>AI output is not a legal opinion, compliance certification, forensic report or detector result. When AI is unavailable, the deterministic result remains valid and is shown without an AI explanation.</p>
+    <p>X Lab AI summarizes evidence from saved reports in your account. For general guidance, optional consent sends only the selected published question to the configured provider.</p>
+    <p>Generated guidance can be incomplete or incorrect. The built-in guidance is available when a provider is unavailable.</p>
 
-    <h2 id="authorship">4. AI-authorship and provenance signals</h2>
-    <p>Stylometric and metadata checks can suggest patterns associated with machine assistance or editing, but they cannot establish who wrote a text or how an image or video was made. Human writing can look machine-like; machine-assisted writing can look human. Metadata can be removed, added or altered.</p>
-    <p>Do not use these signals alone to accuse someone of misconduct, reject academic work, deny employment or make a legal decision. If a decision matters, preserve the original file, examine the full context, hear the person's explanation and involve a qualified human reviewer.</p>
+    <h2 id="authorship">4. Archived authenticity reports</h2>
+    <p>Older writing-style and metadata reports remain available in account history. Those checks could not verify authorship, edits or how media was made.</p>
 
     <h2 id="extension">5. Extension results</h2>
-    <p>The extension analyses the page or selected text you explicitly choose. It may miss cookie banners loaded in frames, content behind a login or policies linked from a different domain. Its local prompt and per-site controls are convenience features, not a security guarantee. The extension does not collect browsing history and does not transmit content until you confirm.</p>
+    <p>The extension analyses the page or selected text you explicitly choose. It may miss cookie banners loaded in frames, content behind a login or policies linked from a different domain. Checks start only after your action. The extension does not collect browsing history and does not transmit content until you confirm.</p>
 
     <h2 id="use">6. Responsible use</h2>
     <ul>
@@ -512,7 +511,7 @@ const about = `
         </nav>
         <article class="legal-doc">
           <h2 id="why">Why this exists</h2>
-          <p>Privacy policies, terms, platform permissions and provenance claims are written for institutions, not for the people who have to live with them. The result is a familiar asymmetry: the document is long, the decision is immediate, and the evidence is hard to see.</p>
+          <p>Privacy policies and terms are written for institutions, not for the people who have to live with them. The result is a familiar asymmetry: the document is long, the decision is immediate, and the evidence is hard to see.</p>
           <p>FutureX Lab makes the evidence visible. It reads the fine print, separates strong signals from weak ones, and says what it cannot know. The goal is not to replace judgement. It is to give judgement better material.</p>
 
           <h2 id="how">How we build</h2>
@@ -525,7 +524,7 @@ const about = `
           </ul>
 
           <h2 id="limits">What we refuse</h2>
-          <p>We do not sell personal data, run advertising pixels or claim that a score proves misconduct. We do not present AI-authorship signals as forensic proof. We do not ask for passwords by email or hide optional tracking behind a default. And we do not pretend that a deterministic rule set can replace a lawyer, a journalist, a teacher or a human reviewer.</p>
+          <p>We do not sell personal data, run advertising pixels or claim that a score proves misconduct. We do not ask for passwords by email or hide optional tracking behind a default. And we do not pretend that a deterministic rule set can replace a lawyer, a journalist, a teacher or a human reviewer.</p>
           <p>The platform is a working product, not a certification body. Its legal pages are plain-language drafts that require review by a qualified professional for each deployment jurisdiction.</p>
 
           <h2 id="contact">Work with us</h2>
@@ -607,8 +606,8 @@ const extension = `
             <li>Checks the current link with the shared detection engine entirely in your browser, with no token and no network request.</li>
             <li>Checks selected text locally for scam and manipulation signals; saving a report to your account is a separate, confirmed action.</li>
             <li>Runs a website-credibility check for the current site on request; the server fetches the public page, never your tab.</li>
-            <li>Looks for privacy, terms and cookie-policy links on the page and offers a quiet prompt.</li>
-            <li>Remembers per-site controls and lets you switch off prompts or notifications.</li>
+            <li>Finds privacy, terms and cookie links when you choose to scan the page.</li>
+            <li>Lets you disable selected-text checks for a site or switch off completion notifications.</li>
           </ul>
 
           <h2>What it never does</h2>
@@ -635,9 +634,9 @@ const extension = `
             <table class="legal-table">
               <thead><tr><th>Permission</th><th>Why</th></tr></thead>
               <tbody>
-                <tr><td><code>storage</code></td><td>Save the token, per-site choices and prompt state locally.</td></tr>
+                <tr><td><code>storage</code></td><td>Save the token and your choices locally.</td></tr>
                 <tr><td><code>contextMenus</code></td><td>Add “Check selected text with FutureX (local)”.</td></tr>
-                <tr><td><code>activeTab</code> / optional host access</td><td>Read the current page only after you click the extension or grant that site.</td></tr>
+                <tr><td><code>activeTab</code> / optional host access</td><td>Inspect the current tab on request. Optional host access connects to your chosen FutureX API.</td></tr>
                 <tr><td><code>scripting</code></td><td>Inject the local policy scan and confirmation panel after you act.</td></tr>
                 <tr><td><code>notifications</code></td><td>Optional completion notice; can be switched off.</td></tr>
               </tbody>
@@ -696,7 +695,7 @@ const pages = {
     slug: 'ai-disclaimer',
     title: 'AI & Analysis Disclaimer',
     description:
-      'What FutureX Lab AI and deterministic analyzers can and cannot conclude, what confidence means, and how to use provenance signals responsibly.',
+      'What FutureX Lab AI and deterministic analyzers can and cannot conclude, what confidence means, and how to interpret the evidence.',
     body: disclaimer
   }),
   'data-controls.html': shell({
@@ -710,7 +709,7 @@ const pages = {
     slug: 'about',
     title: 'About',
     description:
-      'FutureX Lab is an independent research and product studio building legible trust and provenance tools.',
+      'FutureX Lab is an independent research and product studio building evidence-based cybersecurity tools.',
     body: about
   }),
   'contact.html': shell({

@@ -53,7 +53,7 @@ test('extension manifest is MV3 with a bounded permission set', () => {
   assert.deepEqual(manifest.optional_host_permissions, ['http://*/*', 'https://*/*']);
   assert.equal(manifest.background.service_worker, 'background.js');
   assert.equal(manifest.action.default_popup, 'popup.html');
-  assert.ok(!('content_scripts' in manifest), 'policy scanning is registered per site, not at install');
+  assert.ok(!('content_scripts' in manifest), 'policy scanning runs only on request');
 });
 
 test('extension pages load the bundled engine and no remote scripts', () => {
@@ -68,7 +68,7 @@ test('extension pages load the bundled engine and no remote scripts', () => {
 });
 
 test('extension entry scripts parse as standalone files', () => {
-  for (const file of ['api-origin.js', 'background.js', 'popup.js', 'selection.js', 'policy.js']) {
+  for (const file of ['api-origin.js', 'background.js', 'popup.js', 'selection.js']) {
     execFileSync(process.execPath, ['--check', path.join(EXTENSION, file)], {
       stdio: 'pipe'
     });
@@ -108,4 +108,25 @@ test('extension accepts HTTPS or a local HTTP API origin', () => {
   for (const invalid of ['http://futurex.example', 'https://user@futurex.example', 'https://futurex.example/subpath']) {
     assert.throws(() => context.FutureXApiOrigin(invalid));
   }
+});
+
+test('Trust Lens sends selected policy URLs to the correct analyzer and ignores unsupported kinds', async () => {
+  let invoke;
+  const urls = [];
+  const context = vm.createContext({ URL, AbortSignal, console, importScripts() {},
+    FutureXApiOrigin: base => base,
+    chrome: {
+      runtime: { onInstalled: { addListener() {} }, onMessage: { addListener(handler) { invoke = handler; } } },
+      contextMenus: { onClicked: { addListener() {} } },
+      storage: { local: { async get() { return { apiBase: 'https://example.com', token: 'fixture' }; } } }
+    },
+    async fetch(url) { urls.push(url); return { ok: true, async json() { return { analysis: {} }; } }; }
+  });
+  vm.runInContext(fs.readFileSync(path.join(EXTENSION, 'background.js'), 'utf8'), context);
+  const send = kind => new Promise(resolve => invoke({ type: 'ANALYZE_POLICY_URL', kind,
+    url: 'https://example.org/policy' }, {}, resolve));
+  assert.equal((await send('Privacy')).ok, true);
+  assert.equal((await send('Terms')).ok, true);
+  assert.equal((await send('Cookie')).ok, false);
+  assert.deepEqual(urls, ['https://example.com/api/analyze/privacy', 'https://example.com/api/analyze/terms']);
 });

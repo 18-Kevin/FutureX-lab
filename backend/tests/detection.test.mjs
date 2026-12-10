@@ -9,7 +9,6 @@ import {
   SUPPORTED_LOCALES
 } from '../../shared/detection/index.mjs';
 import { analyzeSender } from '../../shared/detection/sender.mjs';
-import { analyzeStylometry } from '../../shared/detection/stylometry.mjs';
 import { analyzeTextRules } from '../../shared/detection/textRules.mjs';
 import { scoreLearnedMessage } from '../../shared/detection/fusion.mjs';
 import { CHANNEL_MODELS } from '../../shared/detection/channel-models.mjs';
@@ -143,19 +142,6 @@ test('long text is bounded and returns deterministic evidence', () => {
   assert.ok(first.evidence.length <= 12);
 });
 
-test('stylometry is bounded and never claims authorship', () => {
-  const result = analyzeStylometry(
-    'In conclusion, it is important to note that this ever-evolving landscape requires a robust framework. ' +
-      'Furthermore, we must delve into the pivotal role of seamless integration. ' +
-      'Moreover, a holistic approach underscores the importance of meticulous attention. ' +
-      'This is a testament to our shared journey and a game-changer for every stakeholder.'
-  );
-  assert.equal(result.available, true);
-  assert.ok(result.score >= 0 && result.score <= 100);
-  assert.match(result.caveat, /not authorship/i);
-  assert.doesNotMatch(JSON.stringify(result), /probability|AI-generated|guaranteed/i);
-});
-
 test('the bundled models passed their campaign-separated publication gates', () => {
   const info = modelInfo();
   for (const channel of ['sms', 'email']) {
@@ -264,4 +250,15 @@ test('email abstains on an uncorroborated score within the extra warning band', 
   assert.equal(channelDecision({ ...signal, senderPresent: false }, model, 0.98).verdict, 'uncertain');
   assert.equal(channelDecision(signal, model, 0.04).verdict, 'uncertain');
   assert.equal(channelDecision({ ...signal, warning: true }, model, 0.04).verdict, 'high');
+});
+
+test('pasted email authentication claims do not earn protective credit', () => {
+  const headers = 'From: Example <team@example.test>\nReply-To: reply@elsewhere.test\n';
+  const body = '\nPlease review this note about our team meeting.';
+  const without = analyzeSender(headers + body);
+  const withClaim = analyzeSender(headers + 'Authentication-Results: mx.example; spf=pass dkim=pass dmarc=pass\n' + body);
+  assert.equal(withClaim.score, without.score);
+  const scan = detectMessage(headers + 'Authentication-Results: mx.example; spf=pass dkim=pass dmarc=pass\n' + body);
+  assert.match(scan.evidence.find(signal => signal.id === 'sender-auth-pass').detail, /not independently verified/);
+  assert.notEqual(scan.verdict, 'low');
 });

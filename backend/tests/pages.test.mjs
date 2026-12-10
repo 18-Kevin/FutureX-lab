@@ -126,7 +126,7 @@ test('browser extension is Manifest V3 with minimal up-front permissions', () =>
   assert.ok(Array.isArray(manifest.optional_host_permissions));
   assert.ok(!manifest.host_permissions, 'host access is optional and per site');
 
-  for (const file of ['background.js', 'popup.html', 'popup.js', 'selection.js', 'policy.js']) {
+  for (const file of ['background.js', 'popup.html', 'popup.js', 'selection.js']) {
     assert.ok(fs.existsSync(path.join(EXTENSION, file)), `${file} exists`);
   }
   for (const size of [16, 32, 48, 128]) {

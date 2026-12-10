@@ -169,7 +169,7 @@ function assessMessage(raw, options, { context, classify, fuse, fallbackClassifi
   const locale = context?.locale ?? normalizeLocale(options.locale || (['en', 'hi', 'de', 'ar'].includes(language) ? language : 'en'));
   const words = context?.words ?? text.split(/\s+/).filter(Boolean).length;
 
-  const sender = context?.sender ?? analyzeSender(raw);
+  const sender = context?.sender ?? analyzeSender(raw, { legacyAuthCredit: true });
   const urls = context?.urls ?? analyzeUrls(text, { locale });
   const scope = { language, words, senderPresent: sender.present, urlScore: urls.worst?.score || 0 };
   const inScope = !context && isFusionInScope(scope);

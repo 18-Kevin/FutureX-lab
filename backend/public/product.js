@@ -6,8 +6,7 @@
     '/tools/link': ['scanner', 'link', 'Link analysis', 'Inspect a URL for deceptive domains and suspicious patterns before you open it.'],
     '/tools/website': ['trust', 'website', 'Website credibility', 'Review the public signals available for a website, including identity details and security headers.'],
     '/tools/privacy': ['trust', 'privacy', 'Privacy policy', 'Find how a policy describes collection, sharing, retention and your rights.'],
-    '/tools/terms': ['trust', 'terms', 'Terms & conditions', 'Find clauses about renewal, licensing, arbitration and other obligations.'],
-    '/tools/provenance': ['authenticity', null, 'Provenance inspector', 'Inspect observable metadata and writing patterns. These signals alone cannot establish authorship or prove authenticity.']
+    '/tools/terms': ['trust', 'terms', 'Terms & conditions', 'Find clauses about renewal, licensing, arbitration and other obligations.']
   };
   const currentPath = location.pathname.toLowerCase().replace(/\/$/, '') || '/';
   const returnPath = (value) => Object.hasOwn(routes, value) || ['/', '/dashboard', '/extension'].includes(value)

@@ -25,7 +25,15 @@ router.use((req, res, next) => {
   next();
 });
 
-router.post('/', authenticateToken, requireSession, analysisLimiter, async (req, res) => {
+router.post('/', authenticateToken, requireSession, analysisLimiter, async (req, res, next) => {
+  try {
+    return await respond(req, res);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+async function respond(req, res) {
   const { topic, reportId, externalConsent } = req.body || {};
   if (topic === 'report') {
     if (typeof reportId !== 'string' || !/^[\w-]{1,100}$/.test(reportId)) {
@@ -33,6 +41,10 @@ router.post('/', authenticateToken, requireSession, analysisLimiter, async (req,
     }
     const report = await getAnalysis(req.user._id, reportId);
     if (!report) return res.status(404).json({ error: 'This report is unavailable.' });
+    if (['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine'].includes(report.type)) {
+      return res.json({ source: 'report', heading: report.title,
+        answer: 'This report is archived. Its original details are available in account history.' });
+    }
     const evidence = (report.signals || []).slice(0, 4).map(({ title, label, detail, description }) =>
       [title || label, detail || description].filter(Boolean).join(' — ')
     ).filter(Boolean);
@@ -56,6 +68,6 @@ router.post('/', authenticateToken, requireSession, analysisLimiter, async (req,
     if (model) return res.json({ source: 'ai', answer: model.text.slice(0, 1600) });
   }
   return res.json({ source: 'guide', answer: selected.answer });
-});
+}
 
 export default router;

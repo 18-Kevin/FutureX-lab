@@ -79,7 +79,7 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json({ limit: '30mb' }));
+app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use('/api', generalLimiter);
 
@@ -148,7 +148,9 @@ for (const [route, file] of Object.entries(pages)) {
 }
 
 const toolRoutes = ['/tools/message', '/tools/link', '/tools/website', '/tools/privacy',
-  '/tools/terms', '/tools/provenance'];
+  '/tools/terms'];
+
+app.get('/tools/provenance', (req, res) => res.redirect(303, '/dashboard'));
 
 app.get([...toolRoutes, '/dashboard'], optionalAuth, (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -188,7 +190,7 @@ app.use((err, req, res, next) => {
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({
       error:
-        'That upload is too large. Limits: 8 MB for images, 12 MB for documents, 18 MB for video.'
+        'That request is too large. Paste a shorter excerpt.'
     });
   }
   if (err instanceof SyntaxError && 'body' in err) {
@@ -215,7 +217,7 @@ async function start() {
       console.log(
         ai.configured
           ? `AI provider: ${ai.preferred} (${ai.models[ai.preferred]})`
-          : 'AI provider: not configured (optional AI explanations will be unavailable)'
+          : 'AI provider: not configured (X Lab AI will use the built-in guide)'
       );
       console.log(
         emailConfigured()

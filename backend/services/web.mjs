@@ -1,5 +1,8 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
+import http from 'node:http';
+import https from 'node:https';
+import { Readable } from 'node:stream';
 
 const MAX_BYTES = 2_500_000;
 const MAX_REDIRECTS = 4;
@@ -25,14 +28,16 @@ function isPrivateIPv4(ip) {
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
     return true;
   }
-  const [a, b] = parts;
+  const [a, b, c] = parts;
   return (
     a === 0 ||
     a === 10 ||
     a === 127 ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
+    (a === 192 && (b === 168 || b === 0 && (c === 0 || c === 2))) ||
+    (a === 198 && (b === 18 || b === 19 || b === 51 && c === 100)) ||
+    (a === 203 && b === 0 && c === 113) ||
     (a === 100 && b >= 64 && b <= 127) ||
     a >= 224
   );
@@ -43,18 +48,9 @@ function isPrivateAddress(address) {
   if (net.isIPv4(value)) return isPrivateIPv4(value);
   if (!net.isIPv6(value)) return true;
 
-  const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isPrivateIPv4(mapped[1]);
-
-  return (
-    value === '::' ||
-    value === '::1' ||
-    value.startsWith('fc') ||
-    value.startsWith('fd') ||
-    value.startsWith('fe80') ||
-    value.startsWith('ff') ||
-    value.startsWith('2001:db8')
-  );
+  // Use globally routable unicast addresses and exclude transition and documentation ranges.
+  return !/^[23][a-f0-9]{3}:/i.test(value) ||
+    /^(?:2001:(?:0{0,4}:|0?db8:)|2002:|3fff:)/i.test(value);
 }
 
 export function normalizeUrlInput(raw) {
@@ -76,11 +72,16 @@ export function normalizeUrlInput(raw) {
   if (url.username || url.password) {
     throw new WebError('URLs with embedded credentials are not allowed.', 'URL_CREDENTIALS', 400);
   }
+  const standardPort = url.protocol === 'https:' ? '443' : '80';
+  if (url.port && url.port !== standardPort) {
+    throw new WebError('Only standard HTTP and HTTPS ports can be checked.', 'UNSUPPORTED_PORT', 400);
+  }
+  url.hash = '';
   return url;
 }
 
-export async function assertPublicHttpUrl(input) {
-  const url = input instanceof URL ? input : normalizeUrlInput(input);
+async function publicDestination(input) {
+  const url = normalizeUrlInput(input);
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
 
   if (
@@ -99,7 +100,7 @@ export async function assertPublicHttpUrl(input) {
     if (isPrivateAddress(hostname)) {
       throw new WebError('Private or reserved IP addresses are not allowed.', 'PRIVATE_IP', 400);
     }
-    return url;
+    return { url, records: [{ address: hostname, family: net.isIP(hostname) }] };
   }
 
   let records;
@@ -113,7 +114,28 @@ export async function assertPublicHttpUrl(input) {
     throw new WebError('That domain resolves to a private or reserved address.', 'PRIVATE_IP', 400);
   }
 
-  return url;
+  return { url, records };
+}
+
+function pinnedRequest({ url, records }, headers, signal) {
+  const transport = url.protocol === 'https:' ? https : http;
+  return new Promise((resolve, reject) => {
+    const request = transport.get(url, {
+      headers, signal, agent: false,
+      // The request can only use the previously checked addresses for this hop.
+      lookup: (_host, options, done) => options.all
+        ? done(null, records)
+        : done(null, records[0].address, records[0].family)
+    }, response => {
+      const responseHeaders = new Headers();
+      for (const [name, value] of Object.entries(response.headers)) {
+        if (typeof value === 'string') responseHeaders.set(name, value);
+      }
+      resolve({ status: response.statusCode, ok: response.statusCode >= 200 && response.statusCode < 300,
+        headers: responseHeaders, body: Readable.toWeb(response) });
+    });
+    request.on('error', reject);
+  });
 }
 
 function getCharset(contentType) {
@@ -165,49 +187,39 @@ export async function fetchPage(rawUrl, options = {}) {
   } = options;
 
   const started = Date.now();
-  let current = await assertPublicHttpUrl(rawUrl);
-  const chain = [current.toString()];
-
+  const signal = AbortSignal.timeout(timeout);
+  let destination = await publicDestination(rawUrl);
+  const chain = [destination.url.href];
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const current = destination.url;
     let response;
     try {
-      response = await fetch(current, {
-        redirect: 'manual',
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (compatible; FutureXLab/2.0; +https://futurexlab.example) TrustAnalyzer',
-          Accept: accept,
-          'Accept-Language': 'en-US,en;q=0.8'
-        },
-        signal: AbortSignal.timeout(timeout)
-      });
-    } catch (error) {
-      const message =
-        error.name === 'TimeoutError' || error.name === 'AbortError'
-          ? 'The site took too long to respond.'
-          : 'The site could not be reached.';
-      throw new WebError(message, 'FETCH_FAILED', 422);
+      response = await pinnedRequest(destination, {
+        'User-Agent': 'FutureXLab/3.1 Website Evidence',
+        Accept: accept, 'Accept-Language': 'en-US,en;q=0.8', 'Accept-Encoding': 'identity'
+      }, signal);
+    } catch {
+      throw new WebError(signal.aborted ? 'The site took too long to respond.' : 'The site could not be reached.', 'FETCH_FAILED');
     }
 
     if ([301, 302, 303, 307, 308].includes(response.status)) {
+      await response.body.cancel().catch(() => {});
       const location = response.headers.get('location');
-      if (!location) {
-        throw new WebError('The site returned a redirect without a destination.', 'BAD_REDIRECT', 422);
+      if (!location) throw new WebError('The site returned a redirect without a destination.', 'BAD_REDIRECT');
+      if (hop === MAX_REDIRECTS) throw new WebError('The site redirected too many times.', 'TOO_MANY_REDIRECTS');
+      let next;
+      try { next = new URL(location, current); } catch {
+        throw new WebError('The site returned an invalid redirect destination.', 'BAD_REDIRECT');
       }
-      const next = new URL(location, current);
-      current = await assertPublicHttpUrl(next);
-      chain.push(current.toString());
-      if (hop === MAX_REDIRECTS) {
-        throw new WebError('The site redirected too many times.', 'TOO_MANY_REDIRECTS', 422);
-      }
+      destination = await publicDestination(next);
+      chain.push(destination.url.href);
       continue;
     }
 
     const contentType = response.headers.get('content-type') || '';
     const headers = Object.fromEntries(response.headers.entries());
-    const binary =
-      contentType &&
-      !/text\/|html|xml|json|javascript|x-www-form-urlencoded/i.test(contentType);
+    const encoding = response.headers.get('content-encoding') || 'identity';
+    const binary = encoding !== 'identity' || Boolean(contentType && !/text\/|html|xml|json|javascript|x-www-form-urlencoded/i.test(contentType));
 
     if (binary) {
       await response.body?.cancel().catch(() => {});
@@ -230,7 +242,8 @@ export async function fetchPage(rawUrl, options = {}) {
     const body = await readLimitedBody(response, maxBytes).catch(() => ({
       text: '',
       bytes: 0,
-      truncated: false
+      truncated: false,
+      unavailable: true
     }));
 
     return {
@@ -244,6 +257,7 @@ export async function fetchPage(rawUrl, options = {}) {
       text: body.text,
       bytes: body.bytes,
       truncated: body.truncated,
+      bodyUnavailable: Boolean(body.unavailable),
       binary: false,
       elapsedMs: Date.now() - started
     };
@@ -315,9 +329,11 @@ export function extractLinks(html, baseUrl) {
   while ((match = regex.exec(String(html || ''))) && links.length < 500) {
     const href = decodeHtmlEntities(match[1]).trim();
     const label = htmlToText(match[2]).replace(/\s+/g, ' ').trim();
-    if (!href || /^(javascript|mailto|tel|data):/i.test(href)) continue;
+    if (!href) continue;
     try {
-      links.push({ href: new URL(href, baseUrl).toString(), label });
+      const url = new URL(href, baseUrl);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) continue;
+      links.push({ href: url.href, label });
     } catch {
       /* ignore malformed links */
     }
@@ -349,20 +365,17 @@ function parseRegistrar(entities) {
 
 export async function lookupDomainAge(hostname) {
   const domain = getRegistrableDomain(hostname);
-  if (!domain) return { found: false, domain, reason: 'invalid-domain' };
+  if (!domain || net.isIP(String(hostname).replace(/^\[|\]$/g, ''))) return { found: false, domain, reason: 'invalid-domain' };
 
   try {
-    const response = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
-      headers: { Accept: 'application/rdap+json, application/json' },
-      redirect: 'follow',
-      signal: AbortSignal.timeout(9000)
+    const response = await fetchPage(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
+      accept: 'application/rdap+json, application/json', timeout: 3500, maxBytes: 256000
     });
-
-    if (!response.ok) {
+    if (!response.ok || response.binary || response.truncated) {
       return { found: false, domain, reason: `rdap-${response.status}` };
     }
 
-    const data = await response.json();
+    const data = JSON.parse(response.text);
     const events = Array.isArray(data.events) ? data.events : [];
     const registration = events.find(
       (event) => String(event.eventAction || '').toLowerCase() === 'registration'

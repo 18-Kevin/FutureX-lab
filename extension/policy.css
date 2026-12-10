@@ -1,3 +1,0 @@
-/* The policy prompt renders inside a closed shadow root with scoped styles.
-   This file exists so the dynamically registered content script can attach a
-   stylesheet without affecting the host page. Intentionally minimal. */

@@ -76,7 +76,7 @@
   const TYPE_LABELS = {
     message: 'Message scan',
     link: 'Link scan',
-    authenticity: 'Content authenticity',
+    authenticity: 'Archived authenticity',
     privacy: 'Privacy policy',
     terms: 'Terms & conditions',
     platform: 'App / platform',
@@ -88,7 +88,6 @@
     refine: 'Writing refinement (legacy)'
   };
 
-  const TRUST_TYPES = new Set(['privacy', 'terms', 'platform', 'website']);
 
   let currentUser = null;
   let stats = null;
@@ -170,18 +169,14 @@
     });
   }
 
+  const ARCHIVED_TYPES = new Set(['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine']);
+  const RISK_TYPES = new Set(['message', 'link']);
+
   function scoreTone(item) {
-    if (item.score === null || item.score === undefined) return 'muted';
-    const score = Number(item.score) || 0;
-    const inverted = !TRUST_TYPES.has(item.type);
-    if (inverted) {
-      if (score < 40) return 'good';
-      if (score < 70) return 'warn';
-      return 'bad';
-    }
-    if (score >= 75) return 'good';
-    if (score >= 55) return 'warn';
-    return 'bad';
+    if (!RISK_TYPES.has(item.type) || item.score == null) return 'muted';
+    if (/high risk/i.test(item.verdict || '')) return 'bad';
+    if (/uncertain/i.test(item.verdict || '')) return 'warn';
+    return 'good';
   }
 
   function showGate() {
@@ -324,13 +319,13 @@
 
       const score = document.createElement('div');
       score.className = `score-dot ${scoreTone(item)}`;
-      score.textContent = item.score ?? '—';
+      score.textContent = RISK_TYPES.has(item.type) ? (item.score ?? '—') : '—';
 
       const body = document.createElement('div');
       const title = document.createElement('h3');
       title.textContent = item.title;
       const summary = document.createElement('p');
-      summary.textContent = item.summary || item.verdict || '';
+      summary.textContent = ARCHIVED_TYPES.has(item.type) ? 'Archived result' : item.summary || item.verdict || '';
       const meta = document.createElement('div');
       meta.className = 'history-meta';
 
@@ -454,7 +449,9 @@
       TYPE_LABELS[analysis.type] || analysis.type,
       formatDateTime(analysis.createdAt)
     ];
-    if (analysis.score !== null && analysis.score !== undefined) {
+    const archived = ARCHIVED_TYPES.has(analysis.type);
+    if (archived) meta.push('Archived tool');
+    if (RISK_TYPES.has(analysis.type) && analysis.score != null) {
       meta.push(`score ${analysis.score}/100`);
     }
     if (analysis.confidence && analysis.confidence !== 'n/a') {
@@ -467,7 +464,9 @@
     els.detailTitle.textContent = analysis.title;
     els.detailMeta.textContent = meta.join(' · ');
 
-    els.detailSummary.textContent = analysis.summary || '';
+    els.detailSummary.textContent = archived
+      ? `Historical result from a retired analyzer. ${analysis.summary || ''}`
+      : analysis.summary || '';
     els.detailTakeaways.replaceChildren(
       ...(analysis.takeaways?.length
         ? analysis.takeaways.map((text) => {

@@ -27,7 +27,7 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a class="nav-link" href="/#tools">Trust analyzers</a>
         <a class="nav-link" href="/tools/message">Message scanner</a>
-        <a class="nav-link" href="/tools/provenance">Authenticity</a>
+
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -46,7 +46,7 @@
     <div class="container">
       <a href="/#tools">Trust analyzers <span>01</span></a>
       <a href="/tools/message">Message scanner <span>02</span></a>
-      <a href="/tools/provenance">Authenticity <span>03</span></a>
+
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -69,8 +69,8 @@
             <li>Checks the current link with the shared detection engine entirely in your browser, with no token and no network request.</li>
             <li>Checks selected text locally for scam and manipulation signals; saving a report to your account is a separate, confirmed action.</li>
             <li>Runs a website-credibility check for the current site on request; the server fetches the public page, never your tab.</li>
-            <li>Looks for privacy, terms and cookie-policy links on the page and offers a quiet prompt.</li>
-            <li>Remembers per-site controls and lets you switch off prompts or notifications.</li>
+            <li>Finds privacy, terms and cookie links when you choose to scan the page.</li>
+            <li>Lets you disable selected-text checks for a site or switch off completion notifications.</li>
           </ul>
 
           <h2>What it never does</h2>
@@ -97,9 +97,9 @@
             <table class="legal-table">
               <thead><tr><th>Permission</th><th>Why</th></tr></thead>
               <tbody>
-                <tr><td><code>storage</code></td><td>Save the token, per-site choices and prompt state locally.</td></tr>
+                <tr><td><code>storage</code></td><td>Save the token and your choices locally.</td></tr>
                 <tr><td><code>contextMenus</code></td><td>Add “Check selected text with FutureX (local)”.</td></tr>
-                <tr><td><code>activeTab</code> / optional host access</td><td>Read the current page only after you click the extension or grant that site.</td></tr>
+                <tr><td><code>activeTab</code> / optional host access</td><td>Inspect the current tab on request. Optional host access connects to your chosen FutureX API.</td></tr>
                 <tr><td><code>scripting</code></td><td>Inject the local policy scan and confirmation panel after you act.</td></tr>
                 <tr><td><code>notifications</code></td><td>Optional completion notice; can be switched off.</td></tr>
               </tbody>
@@ -137,13 +137,13 @@
     <div class="container footer-main">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
-        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
       </div>
       <div class="footer-col">
         <h3>Tools</h3>
         <a href="/#tools">Trust analyzers</a>
         <a href="/tools/message">Message scanner</a>
-        <a href="/tools/provenance">Authenticity</a>
+
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">

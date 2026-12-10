@@ -220,6 +220,8 @@ test(
       await page.locator(`[data-type="${tool}"]`).click();
       await page.waitForSelector('#trustResults.active');
       assert.ok(await page.locator('#resultSignals .signal-card').count());
+      assert.match(await page.locator('#resultCaveat').textContent(), /reading aid/);
+      assert.equal(await page.locator('#resultScore').count(), 0);
     }
 
     await page.goto(BASE + '/tools/website');
@@ -227,18 +229,8 @@ test(
     assert.ok(await page.locator('#websiteInput').isVisible());
 
     await page.goto(BASE + '/tools/provenance');
-    const styleSample =
-      'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
-      'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
-      'and empowers teams to navigate complex challenges. Furthermore, meticulous implementation of ' +
-      'scalable solutions ensures a holistic outcome across every function of the organisation.';
-    await page.fill('#detectText', styleSample);
-    await page.click('#checkTextButton');
-    await page.waitForFunction(() => document.querySelector('#detectScore')?.textContent !== '—', {
-      timeout: 8000
-    });
-    assert.ok((await page.textContent('#detectConfidence')).includes('descriptive'));
-    assert.ok((await page.textContent('#detectCaveat')).includes('cannot prove'));
+    assert.equal(new URL(page.url()).pathname, '/dashboard');
+    assert.equal(await page.locator('#authenticityUpload').count(), 0);
 
     for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 });

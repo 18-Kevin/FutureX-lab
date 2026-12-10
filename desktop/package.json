@@ -3,7 +3,7 @@
   "productName": "FutureX Lab",
   "version": "1.0.0",
   "private": true,
-  "description": "FutureX Lab desktop app: offline scam, link and provenance checks with optional account sync.",
+  "description": "FutureX Lab desktop app: offline scam, phishing and link checks with optional account sync.",
   "author": "FutureX Lab",
   "license": "UNLICENSED",
   "type": "module",

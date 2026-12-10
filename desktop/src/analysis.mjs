@@ -7,24 +7,15 @@
  */
 
 import {
-  DocumentError,
   ENGINE_VERSION,
-  analyzeImageAuthenticity,
-  analyzeTextAuthenticity,
-  analyzeVideoAuthenticity,
   detectLink,
   detectMessage,
-  extractDocument,
   modelInfo,
   SUPPORTED_LOCALES
 } from '../build/engine.mjs';
 
 export const LIMITS = {
-  messageChars: 20000,
-  textChars: 60000,
-  imageBytes: 8 * 1024 * 1024,
-  videoBytes: 18 * 1024 * 1024,
-  documentBytes: 12 * 1024 * 1024
+  messageChars: 20000
 };
 
 export { ENGINE_VERSION, modelInfo, SUPPORTED_LOCALES };
@@ -62,73 +53,4 @@ export function scanClipboard(raw, { locale = 'en' } = {}) {
     };
   }
   return /^https?:\/\/\S+$/i.test(text) ? scanLink(text, { locale }) : scanMessage(text, { locale });
-}
-
-export function scanText(raw) {
-  const text = typeof raw === 'string' ? raw.trim() : '';
-  if (!text) return { ok: false, error: 'Paste some text to inspect.' };
-  if (text.length > LIMITS.textChars) {
-    return { ok: false, error: `Keep text under ${LIMITS.textChars.toLocaleString()} characters.` };
-  }
-  const words = text.split(/\s+/).filter(Boolean).length;
-  if (words < 20) {
-    return { ok: false, error: 'Add at least 20 words so the writing-style comparison has something to work with.' };
-  }
-  return { ok: true, result: analyzeTextAuthenticity(text) };
-}
-
-export function fileKind(fileName, mimeType) {
-  const mime = String(mimeType || '').toLowerCase();
-  if (mime.startsWith('image/')) return 'image';
-  if (mime.startsWith('video/')) return 'video';
-  const ext = String(fileName || '').toLowerCase().split('.').pop();
-  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif'].includes(ext)) return 'image';
-  if (['mp4', 'mov', 'webm', 'mkv', 'm4v'].includes(ext)) return 'video';
-  return 'document';
-}
-
-export function analyzeFileBuffer(buffer, { fileName = 'file', mimeType = '' } = {}) {
-  const kind = fileKind(fileName, mimeType);
-  const max = LIMITS[`${kind}Bytes`];
-
-  if (!Buffer.isBuffer(buffer) || !buffer.length) {
-    return { ok: false, error: 'The selected file is empty.' };
-  }
-  if (buffer.length > max) {
-    return {
-      ok: false,
-      error: `That file is ${(buffer.length / 1024 / 1024).toFixed(1)} MB. The limit is ${Math.round(max / 1024 / 1024)} MB.`
-    };
-  }
-
-  if (kind === 'image') {
-    return { ok: true, kind, result: analyzeImageAuthenticity(buffer, { fileName, mimeType }) };
-  }
-  if (kind === 'video') {
-    return { ok: true, kind, result: analyzeVideoAuthenticity(buffer, { fileName, mimeType }) };
-  }
-
-  let extraction;
-  try {
-    extraction = extractDocument(buffer, { fileName, mimeType });
-  } catch (error) {
-    if (error instanceof DocumentError) return { ok: false, error: error.message };
-    throw error;
-  }
-
-  const words = extraction.stats?.words || extraction.text.split(/\s+/).filter(Boolean).length;
-  if (words < 20) {
-    return {
-      ok: false,
-      error: `Only ${words} readable words were found in that document. Add at least 20 words of selectable text, or paste the text directly.`
-    };
-  }
-
-  const result = analyzeTextAuthenticity(extraction.text, { kind: 'document', extraction });
-  if (extraction.warnings?.length) {
-    result.takeaways = [...(result.takeaways || []), ...extraction.warnings.slice(0, 2)];
-  }
-  result.caveat = [result.caveat, ...(extraction.warnings || [])].filter(Boolean).join(' ');
-
-  return { ok: true, kind, result, extraction: { warnings: extraction.warnings || [], stats: extraction.stats } };
 }

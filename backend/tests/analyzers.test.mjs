@@ -1,128 +1,110 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  analyzePrivacyText,
-  analyzeTermsText,
-  analyzePlatformText
-} from '../services/analyzers.mjs';
-import {
-  analyzeTextAuthenticity,
-  analyzeImageAuthenticity,
-  analyzeVideoAuthenticity
-} from '../services/authenticity.mjs';
+import { analyzePrivacyText, analyzeTermsText, analyzeWebsite } from '../services/analyzers.mjs';
+import { fetchPage, htmlToText } from '../services/web.mjs';
 
-const LONG_POLICY = `
-  FutureX Lab Privacy Policy. Effective date: 1 January 2026.
+const ids = result => new Set(result.signals.map(signal => signal.id));
 
-  We collect your name, email address, account activity and device information to provide the
-  service. We process this data to perform the contract with you and for our legitimate interest
-  in keeping the service secure. We do not sell your personal data to third parties.
+const policyCases = [
+  ['We do not sell your personal data. Your personal information is not sold to data brokers.', 'sale', false],
+  ['We do not sell your data, but we may sell customer data to partners.', 'sale', true],
+  ['You cannot delete your account. We retain the account while your membership is active.', 'deletion', false],
+  ['You can delete your account by opening settings and choosing account deletion.', 'deletion', true],
+  ['We do not share your personal data with advertisers. We distribute our public product announcements.', 'third-party-sharing', false],
+  ['We share data with our third-party service providers to deliver the service.', 'third-party-sharing', true]
+];
+const termsCases = [
+  ['The parties may discuss arbitration voluntarily. No disputes are required to use that process.', 'arbitration', false],
+  ['All disputes will be resolved through binding arbitration.', 'arbitration', true],
+  ['The subscription does not renew automatically after the first month.', 'auto-renewal', false],
+  ['Your subscription renews automatically unless you cancel before the next bill.', 'auto-renewal', true],
+  ['You can participate in a class action or request a jury trial.', 'class-waiver', false],
+  ['You waive your right to participate in a class action.', 'class-waiver', true],
+  ['You cannot cancel your subscription before the end of the term.', 'cancellation', false],
+  ['You can cancel your subscription in your account settings.', 'cancellation', true]
+];
 
-  We retain account data for as long as your account is active. You may request access,
-  correction, export or deletion of your personal data at any time. We will respond within 30 days.
-  You can contact our privacy team at privacy@example.com.
-
-  Cookies are used for authentication and optional analytics. Optional analytics run only with your
-  consent, and you can withdraw consent at any time. We share data with hosting, email and AI
-  providers that process it on our behalf under contractual safeguards. International transfers use
-  standard contractual clauses where required.
-
-  Security measures include encryption in transit, hashed passwords, access controls and audit
-  logging. We notify affected users of a data breach where the law requires it. Children under 16
-  may not create an account. Material changes will be announced on this page and by email.
-  You have the right to lodge a complaint with a supervisory authority.
-`.repeat(5);
-
-function invariant(analysis) {
-  assert.equal(typeof analysis.type, 'string');
-  assert.ok(analysis.score >= 0 && analysis.score <= 100, 'score is bounded');
-  assert.ok(Array.isArray(analysis.signals) && analysis.signals.length > 0);
-  assert.ok(['low', 'medium', 'high'].includes(analysis.confidence));
-  assert.ok(analysis.summary.length > 40);
-  assert.ok(Array.isArray(analysis.takeaways));
-  for (const signal of analysis.signals) {
-    assert.ok(['good', 'warn', 'bad'].includes(signal.status));
-    assert.equal(typeof signal.title, 'string');
-    assert.equal(typeof signal.detail, 'string');
-  }
+for (const [name, analyze, cases] of [['Privacy', analyzePrivacyText, policyCases], ['Terms', analyzeTermsText, termsCases]]) {
+  test(`${name} findings distinguish operative clauses from negated or voluntary mentions`, () => {
+    for (const [sample, signal, expected] of cases) {
+      const result = analyze(sample);
+      assert.equal(ids(result).has(signal), expected, `${signal} for ${sample}`);
+      assert.equal(result.score, null);
+      if (expected) {
+        const evidence = result.signals.find(item => item.id === signal).evidence;
+        assert.ok(evidence && sample.includes(evidence));
+      }
+    }
+  });
 }
 
-test('privacy analyzer returns bounded evidence for a long policy', () => {
-  const analysis = analyzePrivacyText(LONG_POLICY);
-  invariant(analysis);
-  assert.equal(analysis.type, 'privacy');
-  assert.equal(analysis.confidence, 'high');
-  assert.ok(analysis.metrics.wordCount > 500);
+test('repeating unrelated text does not produce supportive or conclusive policy findings', () => {
+  const result = analyzePrivacyText('The store opens early on weekdays. '.repeat(200));
+  assert.equal(result.confidence, 'low');
+  assert.equal(result.verdict, 'Limited evidence');
+  assert.equal(result.metrics.protectionCount, 0);
+  assert.ok(ids(result).has('limited-sample'));
+  assert.equal(htmlToText('<script>we sell your data</script><p>You can read this notice.</p>'), 'You can read this notice.');
 });
 
-test('privacy analyzer marks a very short policy as low confidence', () => {
-  const analysis = analyzePrivacyText(
-    'We collect your email address. We use cookies. Contact us for details. This policy may change.'
-  );
-  invariant(analysis);
-  assert.equal(analysis.confidence, 'low');
-  assert.ok(analysis.signals.some((signal) => signal.category === 'reliability' || signal.id.includes('short')));
+const fixture = ({ finalUrl = 'https://example.com/', status = 200, text = '', truncated = false, ...rest } = {}) => ({
+  finalUrl, status, ok: status < 400, text, truncated, contentType: 'text/html', headers: {}, redirects: [], ...rest
 });
 
-test('terms and platform analyzers expose the same result contract', () => {
-  invariant(analyzeTermsText(LONG_POLICY));
-  invariant(analyzePlatformText(LONG_POLICY));
-});
-
-test('text authenticity reports bounded style signals, not an authorship probability', () => {
-  const aiStyle = analyzeTextAuthenticity(
-    (
-      'In today\u2019s fast-paced world, it is important to note that leveraging a robust framework ' +
-      'can unlock unprecedented opportunities. Moreover, this comprehensive approach fosters ' +
-      'seamless collaboration and empowers teams to navigate complex challenges. ' +
-      'Furthermore, the meticulous implementation of scalable solutions ensures a holistic ' +
-      'outcome. In conclusion, embracing innovation is not just a trend; it is a paradigm shift. '
-    ).repeat(4)
-  );
-
-  invariant(aiStyle);
-  assert.equal(aiStyle.type, 'authenticity');
-  assert.equal(aiStyle.kind, 'text');
-  assert.ok(aiStyle.score > 0 && aiStyle.score <= 100);
-  assert.ok(!/%\s*likelihood/i.test(aiStyle.summary), 'summary avoids a probability claim');
-  assert.ok(!/probability of AI/i.test(aiStyle.scoreLabel));
-  assert.equal(aiStyle.capabilities.syntheticMediaClassifier.available, false);
-  assert.equal(aiStyle.capabilities.authorshipAttribution.available, false);
-});
-
-test('text authenticity refuses to call a short sample reliable', () => {
-  const analysis = analyzeTextAuthenticity('This is a very short sample of writing.');
-  invariant(analysis);
-  assert.equal(analysis.confidence, 'low');
-  assert.ok(analysis.signals.some((signal) => signal.id === 'short-sample'));
-  assert.match(analysis.caveat, /cannot prove/i);
-});
-
-test('image authenticity stays bounded and transparent for unknown bytes', () => {
-  const analysis = analyzeImageAuthenticity(Buffer.from('not a real image but safely handled'), {
-    fileName: 'sample.bin',
-    mimeType: ''
+test('website report describes TLS, headers, redirects and links without grading operator credibility', async () => {
+  const report = await analyzeWebsite('https://example.org', {
+    readPage: async () => fixture({ headers: { 'strict-transport-security': 'max-age=0', 'content-security-policy': "default-src 'none'" },
+      text: '<title>Example</title><a href="/privacy">Policy</a><a href="/report?next=terms">Information</a>' }),
+    lookupAge: async () => ({ found: true, registeredAt: '1997-01-01', ageYears: 29 })
   });
-  invariant(analysis);
-  assert.equal(analysis.type, 'authenticity');
-  assert.equal(analysis.kind, 'image');
-  assert.equal(analysis.metrics.fileName, 'sample.bin');
-  assert.equal(analysis.capabilities.syntheticMediaClassifier.available, false);
-  assert.equal(analysis.capabilities.watermarkDetector.available, false);
-  assert.ok(analysis.signals.some((signal) => signal.category === 'scope'));
+  assert.equal(report.score, null);
+  assert.equal(report.metrics.securityHeaders.hsts, false);
+  assert.equal(report.metrics.securityHeaders.csp, true);
+  assert.equal(report.metrics.links.privacy, 'https://example.com/privacy');
+  assert.equal(report.metrics.links.terms, null);
+  assert.ok(ids(report).has('redirect-host'));
+  assert.ok(report.signals.every(signal => signal.status !== 'good'));
 });
 
-test('video authenticity reports that frame and audio analysis are disabled', () => {
-  const analysis = analyzeVideoAuthenticity(Buffer.from('ftypisom not a complete video'), {
-    fileName: 'clip.mp4',
-    mimeType: 'video/mp4'
+test('unavailable or partial pages cannot support content absence claims', async () => {
+  for (const page of [fixture({ status: 403, text: '<a href="/privacy">Privacy</a>' }),
+    fixture({ text: '<title>Partial</title>', truncated: true })]) {
+    const report = await analyzeWebsite('https://example.com', { readPage: async () => page, lookupAge: async () => ({ found: false }) });
+    assert.equal(report.confidence, 'low');
+    assert.equal(report.metrics.links.privacy, null);
+    assert.ok(ids(report).has('coverage'));
+    assert.ok(!ids(report).has('privacy-link'));
+  }
+});
+
+test('public website fetching rejects unsupported URL input before fetching', async () => {
+  await assert.rejects(fetchPage('ftp://example.com/'), { code: 'UNSUPPORTED_PROTOCOL' });
+  await assert.rejects(fetchPage('http://example.com:8443/'), { code: 'UNSUPPORTED_PORT' });
+  await assert.rejects(fetchPage('https://user@example.com/'), { code: 'URL_CREDENTIALS' });
+  await assert.rejects(fetchPage('http://localhost/'), { code: 'PRIVATE_HOST' });
+});
+
+test('website transport uses the validated address set through an ordinary HTTPS redirect', async (t) => {
+  const { default: dns } = await import('node:dns/promises');
+  const { default: https } = await import('node:https');
+  const { Readable } = await import('node:stream');
+  const { EventEmitter } = await import('node:events');
+  const hosts = [];
+  t.mock.method(dns, 'lookup', async host => [{ address: host === 'example.org' ? '1.1.1.1' : '8.8.8.8', family: 4 }]);
+  t.mock.method(https, 'get', (url, options, respond) => {
+    options.lookup(url.hostname, { all: true }, (error, addresses) => {
+      assert.equal(error, null);
+      hosts.push([url.hostname, addresses[0].address]);
+    });
+    const response = Readable.from(url.hostname === 'example.org' ? [] : [Buffer.from('<title>Public example</title>')]);
+    response.statusCode = url.hostname === 'example.org' ? 302 : 200;
+    response.headers = url.hostname === 'example.org' ? { location: 'https://example.com/' } : { 'content-type': 'text/html' };
+    queueMicrotask(() => respond(response));
+    return new EventEmitter();
   });
-  invariant(analysis);
-  assert.equal(analysis.type, 'authenticity');
-  assert.equal(analysis.kind, 'video');
-  assert.ok(
-    analysis.signals.some((signal) => signal.category === 'scope'),
-    'scope signal is always present'
-  );
-  assert.equal(analysis.capabilities.videoFrameAnalysis.available, false);
+  const page = await fetchPage('https://example.org');
+  assert.equal(page.status, 200);
+  assert.equal(page.bodyUnavailable, false);
+  assert.match(page.text, /Public example/);
+  assert.deepEqual(hosts, [['example.org', '1.1.1.1'], ['example.com', '8.8.8.8']]);
 });

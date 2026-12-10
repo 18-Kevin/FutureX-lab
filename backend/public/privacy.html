@@ -27,7 +27,7 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a class="nav-link" href="/#tools">Trust analyzers</a>
         <a class="nav-link" href="/tools/message">Message scanner</a>
-        <a class="nav-link" href="/tools/provenance">Authenticity</a>
+
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -46,7 +46,7 @@
     <div class="container">
       <a href="/#tools">Trust analyzers <span>01</span></a>
       <a href="/tools/message">Message scanner <span>02</span></a>
-      <a href="/tools/provenance">Authenticity <span>03</span></a>
+
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -82,7 +82,7 @@
           <p class="legal-note"><strong>Review status.</strong> This page describes the shipped software in plain language. It is not legal advice. The operator of a public deployment must have it reviewed by a qualified lawyer for the hosting region, consumer-law obligations and provider contracts before relying on it.</p>
 
     <h2 id="scope">1. Scope and operator</h2>
-    <p>This notice applies to the FutureX Lab website, message and link scanners, trust analyzers, content-provenance checks, account area, browser extension and Windows desktop app. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</p>
+    <p>This notice applies to the FutureX Lab website, message and link scanners, trust analyzers, account area, browser extension and Windows desktop app. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</p>
     <p>This repository can be self-hosted. If you use a deployment run by someone else, that operator is responsible for the deployment and may add its own notices. A public operator must replace the contact and jurisdiction details on this page with its own.</p>
 
     <h2 id="data">2. What we collect</h2>
@@ -100,8 +100,8 @@
     <h3>Analyses and history</h3>
     <ul>
       <li>For each signed-in analysis: the tool used, title, score, verdict, confidence, summary, takeaways, signals, metrics, AI provider and model, timestamps, and source metadata.</li>
-      <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted policy, terms, platform or text-provenance content, the analysed URL and page title, or file name and size. Uploaded image, video and document bytes are processed in memory and are not stored.</li>
-      <li>Desktop checks run locally. Their history is kept in the app's own user-data folder and is uploaded only when you explicitly choose to save a result or load account history. Saved results follow the same server-side retention rules described here.</li>
+      <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted input or the analysed URL and page title. Older saved reports can also contain the file name and size.</li>
+      <li>Desktop checks run locally. Only an explicit save sends the chosen input to the account service. Loading history retrieves previously saved reports. Saved results follow the same server-side retention rules described here.</li>
     </ul>
     <h3>Usage and consent</h3>
     <ul>
@@ -120,11 +120,11 @@
 
     <h2 id="ai">3. AI processing</h2>
     <p>X Lab AI explains reports saved to your account using their FutureX evidence. This runs on FutureX without sending the report to an AI provider. When you opt in for a general guidance topic, the service sends the published question to the configured AI provider. The assistant does not retain a chat history.</p>
-    <p>The deterministic analyzers produce the score and signals. On analyzer routes that support optional AI, the model rewrites those findings in plain language when the operator has configured a provider and you explicitly consent to an AI explanation. In that case, an excerpt of the submitted text (up to about 2,600 characters) and the deterministic findings are sent to the configured provider. The verdict is never delegated to the model.</p>
+    <p>Analyzers process the submitted material on FutureX. New analyzer reports contain rule and model findings. Report text and evidence stay outside the optional general guidance request.</p>
     <ul>
       <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>
       <li><strong>Ollama</strong> is an optional self-hosted or operator-hosted model. In that mode, prompts are sent to the endpoint configured by the operator.</li>
-      <li>If no provider is configured or the provider fails, the analyzers still return their deterministic result without an AI explanation.</li>
+      <li>If the optional guidance provider is unavailable, X Lab AI uses its built-in guidance.</li>
     </ul>
     <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or an AI explanation. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
 
@@ -191,13 +191,13 @@
     <div class="container footer-main">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
-        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
       </div>
       <div class="footer-col">
         <h3>Tools</h3>
         <a href="/#tools">Trust analyzers</a>
         <a href="/tools/message">Message scanner</a>
-        <a href="/tools/provenance">Authenticity</a>
+
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">

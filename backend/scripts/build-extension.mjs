@@ -36,8 +36,6 @@ const FILES = [
   'api-origin.js',
   'popup.html',
   'popup.js',
-  'policy.js',
-  'policy.css',
   'selection.js',
   'NOTICE.txt',
   'icons',

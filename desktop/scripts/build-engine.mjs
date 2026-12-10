@@ -1,5 +1,5 @@
 /*
- * Bundles the shared detection and authenticity code into desktop/build/.
+ * Bundles the shared offline detection code into desktop/build/.
  * Run from desktop/: npm run build:engine
  *
  * Copyright (c) 2026 FutureX Lab. All rights reserved.

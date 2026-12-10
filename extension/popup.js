@@ -28,7 +28,6 @@ const mainStatus = document.querySelector('#mainStatus');
 const siteResult = document.querySelector('#siteResult');
 const policyResults = document.querySelector('#policyResults');
 const policyList = document.querySelector('#policyList');
-const sitePrompt = document.querySelector('#sitePrompt');
 const siteSelection = document.querySelector('#siteSelection');
 const notifyToggle = document.querySelector('#notifyToggle');
 const tokenStatus = document.querySelector('#tokenStatus');
@@ -38,7 +37,6 @@ const privacyLink = document.querySelector('#privacyLink');
 
 let currentTab = null;
 let currentHost = '';
-let currentOrigin = '';
 let config = { ...DEFAULTS, sites: {} };
 
 function hostOf(value) {
@@ -113,7 +111,6 @@ function showMain(connected = false) {
   tokenInput.value = config.token;
   notifyToggle.checked = config.notify !== false;
   const site = config.sites[currentHost] || {};
-  sitePrompt.checked = Boolean(site.prompt);
   siteSelection.checked = site.selection !== false;
   checkSite.disabled = !currentHost || !connected;
   checkLinkLocal.disabled = !currentHost;
@@ -127,21 +124,13 @@ function updateSiteMode() {
     return;
   }
   const site = config.sites[currentHost] || {};
-  siteMode.textContent = site.prompt ? 'prompt on' : site.selection === false ? 'selection off' : 'on demand';
+  siteMode.textContent = site.selection === false ? 'selection off' : 'on demand';
 }
 
 function resultCard(analysis) {
   if (!siteResult) return;
   siteResult.replaceChildren();
   if (!analysis) return;
-
-  const score = document.createElement('div');
-  score.className = 'score';
-  const value = document.createElement('b');
-  value.textContent = Number.isFinite(Number(analysis.score)) ? `${analysis.score}` : '—';
-  const unit = document.createElement('small');
-  unit.textContent = analysis.type === 'text' ? '/100 synthetic-style signal' : '/100 credibility signal';
-  score.append(value, unit);
 
   const verdict = document.createElement('h3');
   verdict.textContent = analysis.verdict || 'Analysis complete';
@@ -151,7 +140,7 @@ function resultCard(analysis) {
 
   const meta = document.createElement('p');
   meta.className = 'caveat';
-  meta.textContent = `${analysis.confidence || 'unknown'} confidence · ${analysis.scoreLabel || ''} · advisory only`;
+  meta.textContent = `${analysis.confidence || 'unknown'} evidence confidence`;
 
   const caveat = document.createElement('p');
   caveat.className = 'caveat';
@@ -159,17 +148,19 @@ function resultCard(analysis) {
     analysis.caveat ||
     'Automated evidence is not proof. Review the full report in FutureX Lab before acting.';
 
-  siteResult.append(score, verdict, summary, meta, caveat);
-  if (analysis.type !== 'text') {
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'small';
-    link.textContent = 'Open full report in FutureX Lab';
-    link.addEventListener('click', () => {
-      chrome.tabs.create({ url: `${config.apiBase}/dashboard` });
-    });
-    siteResult.appendChild(link);
+  const evidence = document.createElement('ul');
+  for (const signal of (analysis.signals || []).slice(0, 5)) {
+    const item = document.createElement('li');
+    item.textContent = [signal.title, signal.evidence || signal.detail].filter(Boolean).join(' — ');
+    evidence.append(item);
   }
+  siteResult.append(verdict, summary, evidence, meta, caveat);
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.className = 'small';
+  link.textContent = 'Open saved report in FutureX Lab';
+  link.addEventListener('click', () => chrome.tabs.create({ url: `${config.apiBase}/dashboard` }));
+  siteResult.appendChild(link);
   siteResult.hidden = false;
 }
 
@@ -302,15 +293,17 @@ function scanPage() {
     } catch {
       continue;
     }
-    if (!/^https?:/i.test(href) || seen.has(href)) continue;
+    const url = new URL(href);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || seen.has(href)) continue;
     const text = (anchor.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-    if (!keywords.test(`${href} ${text}`.toLowerCase())) continue;
+    const descriptor = `${url.pathname} ${text}`;
+    if (!keywords.test(descriptor.toLowerCase())) continue;
     seen.add(href);
-    const kind = /cookie/i.test(`${href} ${text}`)
+    const kind = /cookie/i.test(descriptor)
       ? 'Cookie'
-      : /terms|conditions/i.test(`${href} ${text}`)
+      : /terms|conditions/i.test(descriptor)
         ? 'Terms'
-        : /privacy/i.test(`${href} ${text}`)
+        : /privacy/i.test(descriptor)
           ? 'Privacy'
           : 'Legal';
     found.push({ href, text: text || href, kind });
@@ -359,8 +352,8 @@ async function checkPolicies() {
         );
         if (!confirmed) return;
         analyze.disabled = true;
-        setStatus(mainStatus, 'Analysing policy credibility…');
-        const result = await send({ type: 'ANALYZE_POLICY_URL', url: entry.href });
+        setStatus(mainStatus, 'Finding clauses in the policy…');
+        const result = await send({ type: 'ANALYZE_POLICY_URL', url: entry.href, kind: entry.kind });
         analyze.disabled = false;
         if (!result.ok) {
           setStatus(mainStatus, result.error, true);
@@ -370,7 +363,8 @@ async function checkPolicies() {
         resultCard(result.data.analysis);
       });
 
-      item.append(link, analyze);
+      item.append(link);
+      if (['Privacy', 'Terms'].includes(entry.kind)) item.append(analyze);
       policyList.appendChild(item);
     }
     setStatus(mainStatus, `${found.length} link${found.length === 1 ? '' : 's'} found locally. Nothing has been sent.`);
@@ -383,39 +377,6 @@ async function checkPolicies() {
   } finally {
     scanPolicies.disabled = false;
   }
-}
-
-async function toggleSitePrompt() {
-  if (!currentOrigin) {
-    sitePrompt.checked = false;
-    return;
-  }
-
-  if (!sitePrompt.checked) {
-    const site = { ...(config.sites[currentHost] || {}), prompt: false };
-    await saveSettings({ sites: { ...config.sites, [currentHost]: site } });
-    await send({ type: 'SET_SITE_PROMPT', origin: currentOrigin, enabled: false });
-    updateSiteMode();
-    return;
-  }
-
-  const granted = await chrome.permissions.request({ origins: [`${currentOrigin}/*`] });
-  if (!granted) {
-    sitePrompt.checked = false;
-    setStatus(mainStatus, 'Site access was not granted, so the prompt stays off.', true);
-    return;
-  }
-
-  const site = { ...(config.sites[currentHost] || {}), prompt: true, promptDismissed: false };
-  await saveSettings({ sites: { ...config.sites, [currentHost]: site } });
-  const result = await send({ type: 'SET_SITE_PROMPT', origin: currentOrigin, enabled: true });
-  if (!result.ok) {
-    sitePrompt.checked = false;
-    setStatus(mainStatus, result.error || 'The site prompt could not be enabled.', true);
-    return;
-  }
-  updateSiteMode();
-  setStatus(mainStatus, 'Policy prompt enabled for this site. Reload the page to see it.');
 }
 
 async function toggleSiteSelection() {
@@ -468,7 +429,6 @@ checkSite?.addEventListener('click', checkWebsite);
 checkLinkLocal?.addEventListener('click', checkLinkOffline);
 checkSelectionLocal?.addEventListener('click', checkSelectionOffline);
 scanPolicies?.addEventListener('click', checkPolicies);
-sitePrompt?.addEventListener('change', toggleSitePrompt);
 siteSelection?.addEventListener('change', toggleSiteSelection);
 
 notifyToggle?.addEventListener('change', async () => {
@@ -508,7 +468,6 @@ function openConfiguredPage(path) {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   currentTab = tabs?.[0] || null;
   currentHost = hostOf(currentTab?.url || '');
-  currentOrigin = currentHost ? new URL(currentTab.url).origin : '';
   siteHost.textContent = currentHost || 'Unsupported page';
   siteHost.title = currentHost || '';
 

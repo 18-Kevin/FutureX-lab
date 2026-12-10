@@ -43,8 +43,7 @@
   const resultTitle = $('#resultTitle');
   const resultDesc = $('#resultDesc');
   const resultMeta = $('#resultMeta');
-  const resultScore = $('#resultScore');
-  const resultCircle = $('#resultCircle');
+  const resultCaveat = $('#resultCaveat');
   const resultSignals = $('#resultSignals');
   const resultSummary = $('#resultSummary');
   const resultSummaryLabel = $('#resultSummaryLabel');
@@ -95,36 +94,6 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     trustError.hidden = false;
   }
 
-  function animateScore(target, invert = false) {
-    if (!resultScore || !resultCircle) return;
-    const safeTarget = Math.max(0, Math.min(100, Number(target) || 0));
-    const start = Number(resultScore.textContent) || 0;
-    const started = performance.now();
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750;
-    const circumference = 314;
-
-    function draw(now) {
-      const progressValue = duration ? Math.min(1, (now - started) / duration) : 1;
-      const eased = 1 - (1 - progressValue) ** 3;
-      resultScore.textContent = Math.round(start + (safeTarget - start) * eased);
-      if (progressValue < 1) requestAnimationFrame(draw);
-    }
-
-    requestAnimationFrame(draw);
-    // rAF pauses in background tabs; guarantee the final value is shown.
-    setTimeout(() => {
-      resultScore.textContent = safeTarget;
-    }, duration + 120);
-    resultCircle.setAttribute(
-      'stroke-dasharray',
-      `${(safeTarget / 100) * circumference} ${circumference}`
-    );
-
-    const healthy = invert ? safeTarget < 40 : safeTarget >= 75;
-    const mixed = invert ? safeTarget < 70 : safeTarget >= 55;
-    resultCircle.style.stroke = healthy ? '#65e6c1' : mixed ? '#ffb36b' : '#ff6d83';
-  }
-
   function renderTrustAnalysis(analysis) {
     publishReport(analysis);
     clearTrustView();
@@ -133,26 +102,24 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     const config = trustConfig[analysis.type] || trustConfig.privacy;
     resultTitle.textContent = analysis.title || 'Analysis complete';
     resultDesc.textContent = analysis.summary || 'No summary was produced.';
-    animateScore(analysis.score, false);
 
     const meta = [config.label, analysis.verdict, `${analysis.confidence} confidence`];
     if (analysis.metrics?.wordCount) meta.push(`${analysis.metrics.wordCount.toLocaleString()} words`);
     if (analysis.metrics?.domain) meta.push(analysis.metrics.domain);
     if (analysis.metrics?.domainAge?.ageYears) meta.push(`domain age ${analysis.metrics.domainAge.ageYears}y`);
     meta.push(analysis.persisted ? 'Saved to your history' : 'Not saved');
-    if (analysis.ai?.unavailable) meta.push('AI explanation unavailable');
-    else if (analysis.ai?.provider) meta.push(`AI: ${analysis.ai.provider} · ${analysis.ai.model}`);
     resultMeta.textContent = meta.filter(Boolean).join(' · ');
+    resultCaveat.textContent = analysis.caveat || '';
 
     resultSignals.replaceChildren();
     for (const signal of analysis.signals || []) {
-      const status = ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
+      const status = ['good', 'warn', 'bad', 'info'].includes(signal.status) ? signal.status : 'info';
       const card = document.createElement('div');
       card.className = `signal-card ${status}`;
 
       const icon = document.createElement('div');
       icon.className = 'signal-icon';
-      icon.textContent = status === 'good' ? '✓' : status === 'warn' ? '!' : '×';
+      icon.textContent = status === 'good' ? '✓' : status === 'warn' ? '!' : status === 'bad' ? '×' : '·';
 
       const body = document.createElement('div');
       const heading = document.createElement('h5');
@@ -174,7 +141,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
 
     const takeaways = Array.isArray(analysis.takeaways) ? analysis.takeaways : [];
     if (takeaways.length) {
-      resultSummaryLabel.textContent = analysis.ai?.provider ? 'AI takeaways' : 'Key takeaways';
+      resultSummaryLabel.textContent = 'Key takeaways';
       resultTakeaways.replaceChildren(
         ...takeaways.map((item) => {
           const li = document.createElement('li');
@@ -498,192 +465,6 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     if (!input) return;
     input.value = 'http://paypa1-secure-login.top/account/verify?session=482913';
     input.focus();
-  });
-
-  /* ---------------------------- authenticity ----------------------------- */
-
-  const authenticityText = $('#detectText');
-  const authenticityUpload = $('#authenticityUpload');
-  const checkTextButton = $('#checkTextButton');
-  const checkFileButton = $('#checkFileButton');
-  const detectMeter = $('#detectMeter');
-  const detectScore = $('#detectScore');
-  const detectConfidence = $('#detectConfidence');
-  const detectTitle = $('#detectTitle');
-  const detectDesc = $('#detectDesc');
-  const detectLabel = $('#detectLabel');
-  const detectEvidence = $('#detectEvidence');
-  const detectCaveat = $('#detectCaveat');
-
-  function showAuthenticityError(message) {
-    if (detectMeter) detectMeter.style.width = '0%';
-    if (detectScore) detectScore.textContent = '—';
-    if (detectConfidence) detectConfidence.textContent = 'Assessment failed';
-    if (detectLabel) detectLabel.textContent = 'Could not inspect';
-    if (detectTitle) detectTitle.textContent = 'Assessment unavailable';
-    if (detectDesc) detectDesc.textContent = message;
-    detectEvidence?.replaceChildren();
-    if (detectCaveat) detectCaveat.textContent = '';
-  }
-
-  function setAuthenticityBusy(busy) {
-    if (checkTextButton) checkTextButton.disabled = busy;
-    if (checkFileButton) checkFileButton.disabled = busy;
-  }
-
-  function renderAuthenticity(analysis) {
-    publishReport(analysis);
-    const score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
-
-    if (detectMeter) detectMeter.style.width = `${score}%`;
-    if (detectScore) detectScore.textContent = `${score}/100`;
-    if (detectLabel) detectLabel.textContent = analysis.scoreLabel || 'Authenticity concern score';
-    if (detectConfidence) {
-      detectConfidence.textContent = `${analysis.confidence || 'low'} confidence · descriptive signals only`;
-    }
-    if (detectTitle) detectTitle.textContent = analysis.verdict || 'Assessment complete';
-    if (detectDesc) detectDesc.textContent = analysis.summary || '';
-
-    fillEvidence(detectEvidence, analysis.signals, 20);
-
-    const extras = [];
-    if (analysis.metrics?.words) extras.push(`${analysis.metrics.words} words`);
-    if (analysis.metrics?.formatLabel) extras.push(analysis.metrics.formatLabel);
-    else if (analysis.metrics?.format) extras.push(String(analysis.metrics.format).toUpperCase());
-    if (analysis.metrics?.width && analysis.metrics?.height) {
-      extras.push(`${analysis.metrics.width}×${analysis.metrics.height}`);
-    }
-    if (analysis.metrics?.pages) {
-      extras.push(`${analysis.metrics.pages} page${analysis.metrics.pages === 1 ? '' : 's'}`);
-    }
-    if (analysis.metrics?.bytes) extras.push(`${(analysis.metrics.bytes / 1024).toFixed(1)} KB`);
-
-    const disabled = Object.entries(analysis.capabilities || {})
-      .filter(([, capability]) => capability && capability.available === false)
-      .map(([key]) => key.replace(/([A-Z])/g, ' $1').toLowerCase());
-    if (disabled.length) extras.push(`not applied: ${disabled.join(', ')}`);
-
-    if (detectCaveat) {
-      detectCaveat.textContent = [analysis.caveat, extras.join(' · ')].filter(Boolean).join(' ');
-    }
-  }
-
-  function readFileAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('The file could not be read.'));
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function authenticityKind(file) {
-    if (file.type.startsWith('image/')) return 'image';
-    if (file.type.startsWith('video/')) return 'video';
-    const name = file.name.toLowerCase();
-    if (/\.(png|jpe?g|webp|gif|avif|heic|bmp)$/.test(name)) return 'image';
-    if (/\.(mp4|mov|webm|mkv|avi|mpe?g)$/.test(name)) return 'video';
-    return 'document';
-  }
-
-  async function runAuthenticity(kind, button) {
-
-    const original = button?.innerHTML;
-    if (button) {
-      button.disabled = true;
-      button.innerHTML = 'Inspecting <span>…</span>';
-    }
-    setAuthenticityBusy(true);
-
-    try {
-      let url = '/api/analyze/text';
-      let body;
-
-      if (kind === 'text') {
-        const text = authenticityText?.value.trim() || '';
-        if (!text) throw new Error('Paste some text to inspect.');
-        body = { text };
-      } else {
-        const file = authenticityUpload?.files?.[0];
-        if (!file) throw new Error('Choose a file to inspect first.');
-
-        const type = authenticityKind(file);
-        const limit = type === 'image' ? 8 : type === 'video' ? 18 : 12;
-        if (file.size > limit * 1024 * 1024) {
-          throw new Error(
-            `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The ${type} limit is ${limit} MB.`
-          );
-        }
-
-        url = `/api/analyze/${type}`;
-        body = {
-          fileName: file.name,
-          mimeType: file.type,
-          data: await readFileAsDataUrl(file)
-        };
-      }
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (authExpired(response)) return;
-        throw new Error(data.error || 'The assessment could not be completed.');
-      }
-
-      renderAuthenticity(data.analysis);
-    } catch (error) {
-      showAuthenticityError(
-        error instanceof TypeError
-          ? 'Could not reach the analysis server. Check your connection and try again.'
-          : error.message
-      );
-    } finally {
-      setAuthenticityBusy(false);
-      if (button) {
-        button.disabled = false;
-        button.innerHTML = original;
-      }
-    }
-  }
-
-  checkTextButton?.addEventListener('click', () => runAuthenticity('text', checkTextButton));
-  checkFileButton?.addEventListener('click', () => runAuthenticity('file', checkFileButton));
-
-  authenticityUpload?.addEventListener('change', () => {
-    const file = authenticityUpload.files?.[0];
-    if (!file) return;
-    const zone = authenticityUpload.closest('.upload-zone');
-    const label = zone?.querySelector('b');
-    const detail = zone?.querySelector('small');
-    if (label) label.textContent = file.name;
-    if (detail) {
-      detail.textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB · ready to inspect`;
-    }
-  });
-
-  $$('.upload-zone').forEach((zone) => {
-    ['dragenter', 'dragover'].forEach((eventName) => {
-      zone.addEventListener(eventName, (event) => {
-        event.preventDefault();
-        zone.classList.add('dragover');
-      });
-    });
-    ['dragleave', 'drop'].forEach((eventName) => {
-      zone.addEventListener(eventName, (event) => {
-        event.preventDefault();
-        zone.classList.remove('dragover');
-      });
-    });
-    zone.addEventListener('drop', (event) => {
-      const input = zone.querySelector('input[type="file"]');
-      if (!input || !event.dataTransfer?.files?.length) return;
-      input.files = event.dataTransfer.files;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    });
   });
 
 })();

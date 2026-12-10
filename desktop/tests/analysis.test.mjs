@@ -4,10 +4,8 @@ import assert from 'node:assert/strict';
 import {
   ENGINE_VERSION,
   LIMITS,
-  analyzeFileBuffer,
   scanLink,
-  scanMessage,
-  scanText
+  scanMessage
 } from '../src/analysis.mjs';
 
 test('desktop message scans use the shared three-outcome contract', () => {
@@ -39,55 +37,6 @@ test('desktop link scans match the shared engine', () => {
   assert.equal(plain.ok, true);
   assert.notEqual(plain.result.verdict, 'high');
   assert.equal(scanLink('').ok, false);
-});
-
-test('desktop writing-style checks stay descriptive', () => {
-  const text =
-    'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
-    'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
-    'and empowers teams to navigate complex challenges. Furthermore, meticulous implementation of ' +
-    'scalable solutions ensures a holistic outcome across every function of the organisation.';
-
-  const check = scanText(text);
-  assert.equal(check.ok, true);
-  assert.equal(check.result.type, 'authenticity');
-  assert.equal(check.result.kind, 'text');
-  assert.equal(check.result.capabilities.authorshipAttribution.available, false);
-  assert.match(check.result.caveat, /cannot prove/i);
-  assert.equal(scanText('Too short.').ok, false);
-});
-
-test('desktop file analysis is bounded and reports disabled capabilities', () => {
-  const image = analyzeFileBuffer(Buffer.from('not really a png but safe to parse'), {
-    fileName: 'sample.png',
-    mimeType: 'image/png'
-  });
-  assert.equal(image.ok, true);
-  assert.equal(image.kind, 'image');
-  assert.equal(image.result.capabilities.watermarkDetector.available, false);
-  assert.ok(image.result.signals.some((signal) => signal.category === 'scope'));
-
-  const document =
-    'This memorandum records the ordinary course of business for the quarter. ' +
-    'The team reviewed the budget, approved the travel schedule, and confirmed the next planning meeting. ' +
-    'No unusual activity was reported, and the minutes were filed with the secretary.';
-  const doc = analyzeFileBuffer(Buffer.from(document, 'utf8'), {
-    fileName: 'notes.txt',
-    mimeType: 'text/plain'
-  });
-  assert.equal(doc.ok, true);
-  assert.equal(doc.kind, 'document');
-  assert.equal(doc.result.kind, 'document');
-  assert.equal(doc.result.type, 'authenticity');
-
-  const empty = analyzeFileBuffer(Buffer.alloc(0), { fileName: 'empty.txt' });
-  assert.equal(empty.ok, false);
-
-  const huge = analyzeFileBuffer(Buffer.alloc(LIMITS.imageBytes + 1), {
-    fileName: 'huge.png',
-    mimeType: 'image/png'
-  });
-  assert.equal(huge.ok, false);
 });
 
 test('desktop engine version is reported', () => {

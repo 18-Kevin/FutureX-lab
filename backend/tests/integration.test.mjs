@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
+import bcrypt from 'bcryptjs';
 import { ENGINE_VERSION } from '../../shared/detection/index.mjs';
 
 const BACKEND = path.resolve(import.meta.dirname, '..');
@@ -12,6 +13,7 @@ const PORT = 4600 + Math.floor(Math.random() * 200);
 const BASE = `http://127.0.0.1:${PORT}`;
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'futurex-test-'));
 const DB_PATH = path.join(TMP, 'database.json');
+const PASSWORD = 'TestPassword1';
 const POSTGRES_TEST_URL = process.env.FUTUREX_TEST_POSTGRES_URL;
 const driver = POSTGRES_TEST_URL ? 'postgres' : 'json';
 let postgres;
@@ -109,6 +111,15 @@ before(async () => {
     const check = await postgres.query("SELECT to_regclass('public.fx_records') AS records");
     assert.equal(check.rows[0].records, null, 'use a fresh integration database');
   }
+  if (!POSTGRES_TEST_URL) {
+    fs.writeFileSync(DB_PATH, JSON.stringify({
+      users: [{ _id: 'usr_archive_fixture', name: 'Archive Owner', email: 'archive@test.local',
+        passwordHash: await bcrypt.hash(PASSWORD, 4), isVerified: true }],
+      analyses: [{ id: 'ana_archive_fixture', userId: 'usr_archive_fixture', type: 'authenticity',
+        title: 'Archived image assessment', score: 90, confidence: 'low', summary: 'Original saved text',
+        signals: [], takeaways: [], createdAt: '2026-01-01T00:00:00Z' }]
+    }));
+  }
   server = spawn(process.execPath, ['server.mjs'], {
     cwd: BACKEND,
     env: {
@@ -156,7 +167,6 @@ after(async () => {
   }
 });
 
-const PASSWORD = 'TestPassword1';
 
 test('health and CSRF bootstrap are public', async () => {
   const health = await fetch(`${BASE}/api/health`);
@@ -331,56 +341,29 @@ test('message and link detection endpoints persist evidence-first results', asyn
   assert.equal(badInput.status, 400);
 });
 
-test('authenticity endpoints report capabilities and persist provenance assessments', async () => {
+test('retired endpoints preserve access to history and do not create records', async () => {
   const jar = new Jar();
   await bootstrap(jar);
   await request(jar, '/api/auth/login', {
-    method: 'POST',
-    body: { email: 'ada@test.local', password: PASSWORD }
+    method: 'POST', body: { email: POSTGRES_TEST_URL ? 'ada@test.local' : 'archive@test.local', password: PASSWORD }
   });
-
-  const text = await request(jar, '/api/analyze/text', {
-    method: 'POST',
-    body: {
-      text:
-        'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
-        'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
-        'and empowers teams to navigate complex challenges. Furthermore, meticulous implementation of ' +
-        'scalable solutions ensures a holistic outcome across every function of the organisation.'
-    }
-  });
-  const textBody = await json(text);
-  assert.equal(text.status, 200, JSON.stringify(textBody));
-  assert.equal(textBody.analysis.type, 'authenticity');
-  assert.equal(textBody.analysis.kind, 'text');
-  assert.equal(textBody.analysis.capabilities.syntheticMediaClassifier.available, false);
-  assert.equal(textBody.analysis.capabilities.authorshipAttribution.available, false);
-  assert.match(textBody.analysis.caveat, /cannot prove/i);
-
-  const short = await request(jar, '/api/analyze/text', {
-    method: 'POST',
-    body: { text: 'Too short to assess reliably.' }
-  });
-  assert.equal(short.status, 400);
-
-  const image = await request(jar, '/api/analyze/image', {
-    method: 'POST',
-    body: {
-      fileName: 'sample.png',
-      mimeType: 'image/png',
-      data: Buffer.from('not really a png but safe to parse').toString('base64')
-    }
-  });
-  const imageBody = await json(image);
-  assert.equal(image.status, 200, JSON.stringify(imageBody));
-  assert.equal(imageBody.analysis.type, 'authenticity');
-  assert.equal(imageBody.analysis.kind, 'image');
-  assert.equal(imageBody.analysis.capabilities.watermarkDetector.available, false);
-  assert.ok(imageBody.analysis.signals.some((signal) => signal.category === 'scope'));
-
-  const history = await json(await request(jar, '/api/history?type=authenticity'));
-  assert.ok(history.items.length >= 2);
-  assert.ok(history.items.every((item) => item.type === 'authenticity'));
+  const before = await json(await request(jar, '/api/history?type=authenticity'));
+  for (const old of ['text', 'image', 'video', 'document', 'platform']) {
+    const retired = await request(jar, `/api/analyze/${old}`, { method: 'POST', body: { input: 'Archive only' } });
+    assert.equal(retired.status, 410);
+    assert.match((await json(retired)).error, /existing reports/i);
+  }
+  const after = await json(await request(jar, '/api/history?type=authenticity'));
+  assert.deepEqual(after, before);
+  if (!POSTGRES_TEST_URL) {
+    assert.equal(after.items[0].id, 'ana_archive_fixture');
+    const detail = await json(await request(jar, '/api/history/ana_archive_fixture'));
+    assert.equal(detail.analysis.summary, 'Original saved text');
+    const assistant = await json(await request(jar, '/api/assistant', {
+      method: 'POST', body: { topic: 'report', reportId: 'ana_archive_fixture', externalConsent: true }
+    }));
+    assert.match(assistant.answer, /archived/);
+  }
 });
 
 test('consent, telemetry gating, feedback and contact work', async () => {
@@ -446,16 +429,9 @@ test('extension tokens authenticate Bearer requests and can be revoked', async (
   assert.ok(list.tokens.some((token) => token.id === createdBody.record.id));
   assert.ok(!JSON.stringify(list).includes('tokenHash'), 'token hashes are not returned');
 
-  const bearerAnalysis = await request(null, '/api/analyze/text', {
-    method: 'POST',
-    csrf: false,
-    bearer: createdBody.token,
-    body: {
-      text:
-        'In today’s fast-paced world, it is important to note that leveraging a robust framework ' +
-        'can unlock unprecedented opportunities. Moreover, this comprehensive approach fosters ' +
-        'seamless collaboration and empowers teams to navigate complex challenges. '.repeat(3)
-    }
+  const bearerAnalysis = await request(null, '/api/analyze/privacy', {
+    method: 'POST', csrf: false, bearer: createdBody.token,
+    body: { input: 'You can delete your personal data by requesting account deletion through the privacy team. '.repeat(7) }
   });
   assert.equal(bearerAnalysis.status, 200, JSON.stringify(await json(bearerAnalysis)));
 
@@ -464,7 +440,7 @@ test('extension tokens authenticate Bearer requests and can be revoked', async (
   });
   assert.equal(revoked.status, 200);
 
-  const afterRevoke = await request(null, '/api/analyze/text', {
+  const afterRevoke = await request(null, '/api/analyze/message', {
     method: 'POST',
     csrf: false,
     bearer: createdBody.token,

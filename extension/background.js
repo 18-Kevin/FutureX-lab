@@ -106,6 +106,11 @@ function localLinkAnalysis(url) {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
+  // Retire only policy banners registered by older versions of Trust Lens.
+  chrome.scripting.getRegisteredContentScripts().then(scripts => {
+    const ids = scripts.filter(script => script.id.startsWith('fx-policy-')).map(script => script.id);
+    if (ids.length) return chrome.scripting.unregisterContentScripts({ ids });
+  }).catch(() => {});
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create(
       {
@@ -143,30 +148,6 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     notify('Could not open the prompt', 'This page does not allow extension prompts. Open the extension popup instead.');
   });
 });
-
-async function registerPolicyScript(origin, enabled) {
-  const id = `fx-policy-${origin.replace(/[^a-z0-9]/gi, '-')}`.slice(0, 90);
-  try {
-    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
-    if (existing.length) {
-      await chrome.scripting.unregisterContentScripts({ ids: [id] });
-    }
-    if (!enabled) return { ok: true };
-    await chrome.scripting.registerContentScripts([
-      {
-        id,
-        matches: [`${origin}/*`],
-        js: ['policy.js'],
-        css: ['policy.css'],
-        runAt: 'document_idle',
-        persistAcrossSessions: true
-      }
-    ]);
-    return { ok: true };
-  } catch (error) {
-    return { ok: false, error: error.message || 'Could not register the site prompt.' };
-  }
-}
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
@@ -217,8 +198,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     if (message?.type === 'ANALYZE_POLICY_URL') {
-      const result = await request('/api/analyze/website', { input: message.url });
-      sendResponse(result);
+      const endpoint = message.kind === 'Privacy' ? 'privacy' : message.kind === 'Terms' ? 'terms' : null;
+      sendResponse(endpoint ? await request(`/api/analyze/${endpoint}`, { input: message.url }) :
+        { ok: false, error: 'Choose a privacy policy or terms page to analyse.' });
       return;
     }
 
@@ -246,11 +228,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return;
     }
 
-    if (message?.type === 'SET_SITE_PROMPT') {
-      sendResponse(await registerPolicyScript(message.origin, Boolean(message.enabled)));
-      return;
-    }
-
     if (message?.type === 'GET_SETTINGS') {
       const config = await settings();
       let apiBase;
@@ -260,7 +237,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     sendResponse({ ok: false, error: 'Unknown request.' });
-  })();
+  })().catch(() => sendResponse({ ok: false, error: 'The extension could not complete the request.' }));
 
   return true;
 });

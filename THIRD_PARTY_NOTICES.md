@@ -113,6 +113,8 @@ distributed runtime:
 `npm audit` covers the JavaScript dependency graph. Development-tool
 vulnerabilities do not ship in the installer, but should still be patched.
 
+The separate maintainer-only Content Credentials command invokes the Apache-2.0/MIT `c2patool` 0.29.0 release when installed by the maintainer. The native binary, its signing certificates and sample media are absent from shipped packages. [Official C2PA CLI](https://github.com/contentauth/c2patool/tree/v0.29.0)
+
 ## Services
 
 Optional integrations call third-party services only when configured and

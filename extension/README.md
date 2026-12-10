@@ -43,7 +43,7 @@ Offline checks work immediately. Create an extension token on the website
 - Policy-link discovery on the page.
 
 Server calls happen only after a confirmation: `CHECK_WEBSITE`,
-`ANALYZE_SELECTION`, `SCAN_POLICY` and `ANALYZE_POLICY`. They use a Bearer
+`ANALYZE_SELECTION` and `ANALYZE_POLICY_URL`. They use a Bearer
 token and never include page content other than the confirmed URL/selection.
 
 ## Store submission materials
@@ -56,12 +56,12 @@ check.
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Token, per-site preferences and prompt state, stored locally. |
+| `storage` | Token and preferences stored locally. |
 | `contextMenus` | Adds the “Check selected text with FutureX (local)” menu item. |
 | `notifications` | Optional completion notices; can be disabled. |
 | `activeTab` | Reads the current tab only after the user clicks the extension. |
 | `scripting` | Injects the confirmation panel and local policy scan after a user action. |
-| Optional `http://*/*`, `https://*/*` | Registers the local policy scan on sites the user explicitly enables. Requested per site, never at install. |
+| Optional `http://*/*`, `https://*/*` | Access to the configured FutureX API origin after the user connects an account. |
 
 **Remote code:** none. The detection engine is bundled at build time into
 `vendor/futurex-engine.js`; the extension loads no remote scripts.
@@ -77,9 +77,7 @@ check.
 **Claim boundaries (use in listing copy):**
 
 - Advisory risk assessment, not proof or a guarantee.
-- Scam model benchmark: English SMS collection, held-out precision 99.07%,
-  recall 93.81%. Do not claim equivalent accuracy for other languages,
-  phishing email, or website credibility.
+- English SMS and email evaluation and language limits are in the [detection benchmark](../DETECTION_BENCHMARK.md).
 - Policy analysis is deterministic clause matching, not legal advice.
 - Content authenticity is not part of this extension.
 
@@ -89,7 +87,7 @@ check.
 - [ ] Load unpacked; confirm the popup opens, offline link check returns a
       verdict, and selected-text check works with no token.
 - [ ] Confirm server buttons are disabled without a token.
-- [ ] Confirm policy prompts appear only on explicitly enabled sites.
+- [ ] Confirm policy discovery starts only after clicking Scan policy links.
 - [ ] Update `manifest.json` version and regenerate before upload.
 - [ ] Store listing uses only the claim boundaries above.
 

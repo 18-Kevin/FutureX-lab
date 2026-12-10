@@ -1,11 +1,5 @@
 import express from 'express';
-import { analyzePrivacyText, analyzeTermsText, analyzePlatformText, analyzeWebsite } from '../services/analyzers.mjs';
-import {
-  analyzeImageAuthenticity,
-  analyzeTextAuthenticity,
-  analyzeVideoAuthenticity
-} from '../services/authenticity.mjs';
-import { extractDocument, DocumentError, MAX_DOCUMENT_BYTES } from '../services/documents.mjs';
+import { analyzePrivacyText, analyzeTermsText, analyzeWebsite } from '../services/analyzers.mjs';
 import { countWords, fetchPage, htmlToText, isUrlLike, normalizeUrlInput, WebError } from '../services/web.mjs';
 import {
   applyLinkReputation,
@@ -17,15 +11,12 @@ import { lookupUrls, threatIntelStatus } from '../services/threatIntel.mjs';
 import { extractUrls } from '../../shared/detection/url.mjs';
 import { authenticateToken } from '../middleware/auth.mjs';
 import { analysisLimiter } from '../middleware/rateLimiter.mjs';
-import { aiStatus, explainAnalysis } from '../config/ai.mjs';
 import { createAnalysis } from '../config/database.mjs';
 
 const router = express.Router();
 
 const MAX_TEXT_CHARS = 60000;
 const MAX_MESSAGE_CHARS = 20000;
-const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
 
 const MESSAGE_LANGUAGES = new Set(['auto', 'en', 'hi', 'de', 'ar']);
 const MESSAGE_CHANNELS = new Set(['auto', 'sms', 'email']);
@@ -68,16 +59,6 @@ async function optionalLinkReputation(result, input, { consent, locale }) {
   return enriched;
 }
 
-const TOOL_LABELS = {
-  privacy: 'privacy policy',
-  terms: 'terms and conditions',
-  platform: 'app/platform policy',
-  website: 'website credibility',
-  document: 'uploaded document',
-  message: 'message',
-  link: 'link'
-};
-
 function badRequest(message, status = 400) {
   return Object.assign(new Error(message), { status });
 }
@@ -91,7 +72,7 @@ function pageTitle(html) {
   return match ? htmlToText(match[1]).slice(0, 160) : null;
 }
 
-async function resolveTextSource(input, tool) {
+async function resolveTextSource(input) {
   if (!input) throw badRequest('Paste the text or provide a URL to analyse.');
 
   if (isUrlLike(input)) {
@@ -108,16 +89,21 @@ async function resolveTextSource(input, tool) {
       throw error;
     }
 
-    if (page.binary) {
+    if (!page.ok || page.bodyUnavailable) {
+      throw badRequest(`The source page could not be read (HTTP ${page.status}). Paste the relevant text instead.`, 422);
+    }
+
+    if (page.binary || (page.contentType && !/^(?:text\/(?:html|plain)|application\/xhtml\+xml)/i.test(page.contentType))) {
       throw badRequest(
         'That URL points to a file this tool cannot read (for example a PDF). Paste the text directly instead.',
         422
       );
     }
 
-    const text = htmlToText(page.text);
+    const extracted = htmlToText(page.text);
+    const text = extracted.slice(0, MAX_TEXT_CHARS);
     const words = countWords(text);
-    const minimum = tool === 'platform' ? 25 : 60;
+    const minimum = 60;
 
     if (words < minimum) {
       throw badRequest(
@@ -134,13 +120,14 @@ async function resolveTextSource(input, tool) {
         title: pageTitle(page.text),
         preview: input.slice(0, 300),
         status: page.status,
-        truncated: page.truncated
+        truncated: page.truncated || extracted.length > MAX_TEXT_CHARS
       }
     };
   }
 
-  const words = countWords(input);
-  const minimum = tool === 'platform' ? 25 : 60;
+  const text = input.slice(0, MAX_TEXT_CHARS);
+  const words = countWords(text);
+  const minimum = 60;
   if (words < minimum) {
     throw badRequest(
       `That is only ${words} word${words === 1 ? '' : 's'}. Add at least ${minimum} words so the analysis has enough evidence.`
@@ -148,53 +135,16 @@ async function resolveTextSource(input, tool) {
   }
 
   return {
-    text: input,
+    text,
     source: {
       kind: 'text',
-      preview: input.slice(0, 300)
+      preview: text.slice(0, 300),
+      truncated: input.length > MAX_TEXT_CHARS
     }
   };
 }
 
-function decodeBase64(data, maxBytes, label) {
-  const value = typeof data === 'string' ? data : '';
-  if (!value) throw badRequest(`No ${label} file data was supplied.`);
-
-  const cleaned = value.replace(/^data:[^;]+;base64,/i, '').replace(/\s+/g, '');
-  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned) || cleaned.length < 16) {
-    throw badRequest(`The ${label} file data is not valid base64.`);
-  }
-
-  const buffer = Buffer.from(cleaned, 'base64');
-  if (!buffer.length) throw badRequest(`The ${label} file is empty.`);
-  if (buffer.length > maxBytes) {
-    throw badRequest(
-      `That ${label} is ${(buffer.length / 1024 / 1024).toFixed(1)} MB. The limit is ${Math.round(maxBytes / 1024 / 1024)} MB.`
-    );
-  }
-  return buffer;
-}
-
-async function finalizeAnalysis(result, { req, source, sourceText, tool }) {
-  let ai = null;
-  const status = aiStatus();
-  const aiConsent = req.body?.consent?.ai === true;
-
-  if (status.configured && sourceText && aiConsent) {
-    const explanation = await explainAnalysis({
-      tool: TOOL_LABELS[tool] || tool,
-      sourceText,
-      result
-    });
-    if (explanation) {
-      result.summary = explanation.summary;
-      if (explanation.takeaways.length) result.takeaways = explanation.takeaways;
-      ai = { provider: explanation.provider, model: explanation.model };
-    } else {
-      ai = { provider: status.preferred, model: status.models[status.preferred], unavailable: true };
-    }
-  }
-
+async function finalizeAnalysis(result, { req, source }) {
   const durationMs = req.analysisStartedAt
     ? Math.max(0, Date.now() - req.analysisStartedAt)
     : undefined;
@@ -203,12 +153,12 @@ async function finalizeAnalysis(result, { req, source, sourceText, tool }) {
     ...result,
     metrics: {
       ...(result.metrics || {}),
+      ...(source.truncated ? { sourceTruncated: true } : {}),
       ...(Number.isFinite(durationMs) ? { durationMs } : {})
     },
-    ai,
-    source
+    source,
+    ...(source.truncated ? { confidence: 'low', caveat: `${result.caveat} The fetched input was truncated.` } : {})
   };
-  delete analysis.sourceText;
 
   const stored = await createAnalysis({
     ...analysis,
@@ -218,8 +168,6 @@ async function finalizeAnalysis(result, { req, source, sourceText, tool }) {
   return {
     ...analysis,
     ...publicAnalysis,
-    ...(analysis.kind ? { kind: analysis.kind } : {}),
-    ...(analysis.capabilities ? { capabilities: analysis.capabilities } : {}),
     persisted: true
   };
 }
@@ -228,10 +176,10 @@ router.use((req, res, next) => { req.analysisStartedAt = Date.now(); next(); });
 
 router.post('/privacy', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
-    const input = cleanInput(req.body?.input);
-    const { text, source } = await resolveTextSource(input, 'privacy');
+    const input = cleanInput(req.body?.input, MAX_TEXT_CHARS + 1);
+    const { text, source } = await resolveTextSource(input);
     const result = analyzePrivacyText(text);
-    const analysis = await finalizeAnalysis(result, { req, source, sourceText: text, tool: 'privacy' });
+    const analysis = await finalizeAnalysis(result, { req, source });
     res.json({ analysis });
   } catch (error) {
     next(error);
@@ -240,22 +188,10 @@ router.post('/privacy', authenticateToken, analysisLimiter, async (req, res, nex
 
 router.post('/terms', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
-    const input = cleanInput(req.body?.input);
-    const { text, source } = await resolveTextSource(input, 'terms');
+    const input = cleanInput(req.body?.input, MAX_TEXT_CHARS + 1);
+    const { text, source } = await resolveTextSource(input);
     const result = analyzeTermsText(text);
-    const analysis = await finalizeAnalysis(result, { req, source, sourceText: text, tool: 'terms' });
-    res.json({ analysis });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/platform', authenticateToken, analysisLimiter, async (req, res, next) => {
-  try {
-    const input = cleanInput(req.body?.input);
-    const { text, source } = await resolveTextSource(input, 'platform');
-    const result = analyzePlatformText(text);
-    const analysis = await finalizeAnalysis(result, { req, source, sourceText: text, tool: 'platform' });
+    const analysis = await finalizeAnalysis(result, { req, source });
     res.json({ analysis });
   } catch (error) {
     next(error);
@@ -276,11 +212,8 @@ router.post('/website', authenticateToken, analysisLimiter, async (req, res, nex
     };
     const analysis = await finalizeAnalysis(result, {
       req,
-      source,
-      sourceText: result.sourceText,
-      tool: 'website'
+      source
     });
-    delete analysis.metrics?.sourceText;
     res.json({ analysis });
   } catch (error) {
     if (error instanceof WebError) {
@@ -308,8 +241,6 @@ router.post('/message', authenticateToken, analysisLimiter, async (req, res, nex
     const analysis = await finalizeAnalysis(detectionToAnalysis(result), {
       req,
       source: { kind: 'message', preview: input.slice(0, 300) },
-      sourceText: '',
-      tool: 'message'
     });
     res.json({
       analysis,
@@ -337,8 +268,6 @@ router.post('/link', authenticateToken, analysisLimiter, async (req, res, next) 
     const analysis = await finalizeAnalysis(detectionToAnalysis(result), {
       req,
       source: { kind: 'url', url: result.meta.url || input, preview: input.slice(0, 300) },
-      sourceText: '',
-      tool: 'link'
     });
     res.json({
       analysis,
@@ -353,130 +282,9 @@ router.post('/link', authenticateToken, analysisLimiter, async (req, res, next) 
   }
 });
 
-router.post('/text', authenticateToken, analysisLimiter, async (req, res, next) => {
-  try {
-    const input = cleanInput(req.body?.text);
-    if (!input) throw badRequest('Paste some text to inspect.');
-    if (countWords(input) < 20) {
-      throw badRequest('Add at least 20 words so the stylometric estimate has something to work with.');
-    }
-
-    const result = analyzeTextAuthenticity(input);
-    const analysis = await finalizeAnalysis(result, {
-      req,
-      source: { kind: 'text', preview: input.slice(0, 300) },
-      sourceText: '',
-      tool: 'text'
-    });
-    res.json({ analysis });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/image', authenticateToken, analysisLimiter, async (req, res, next) => {
-  try {
-    const fileName = cleanInput(req.body?.fileName, 200) || 'image';
-    const mimeType = cleanInput(req.body?.mimeType, 100).toLowerCase();
-    if (mimeType && !mimeType.startsWith('image/')) {
-      throw badRequest('That file does not look like an image.');
-    }
-
-    const buffer = decodeBase64(req.body?.data, MAX_IMAGE_BYTES, 'image');
-    const result = analyzeImageAuthenticity(buffer, { fileName, mimeType });
-    const analysis = await finalizeAnalysis(result, {
-      req,
-      source: {
-        kind: 'file',
-        fileName,
-        fileType: 'image',
-        mimeType,
-        bytes: buffer.length,
-        preview: `${fileName} (${(buffer.length / 1024).toFixed(1)} KB)`
-      },
-      sourceText: '',
-      tool: 'image'
-    });
-    res.json({ analysis });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/document', authenticateToken, analysisLimiter, async (req, res, next) => {
-  try {
-    const fileName = cleanInput(req.body?.fileName, 200) || 'document';
-    const mimeType = cleanInput(req.body?.mimeType, 120).toLowerCase();
-    const buffer = decodeBase64(req.body?.data, MAX_DOCUMENT_BYTES, 'document');
-
-    let extraction;
-    try {
-      extraction = extractDocument(buffer, { fileName, mimeType });
-    } catch (error) {
-      if (error instanceof DocumentError) throw badRequest(error.message, error.status || 422);
-      throw error;
-    }
-
-    if (countWords(extraction.text) < 20) {
-      throw badRequest(
-        `Only ${countWords(extraction.text)} readable words were found in that document. Add at least 20 words of selectable text, or paste the text directly.`
-      );
-    }
-
-    const result = analyzeTextAuthenticity(extraction.text, { kind: 'document', extraction });
-    if (extraction.warnings.length) {
-      result.takeaways = [...result.takeaways, ...extraction.warnings.slice(0, 2)];
-    }
-    result.caveat = [result.caveat, ...extraction.warnings].filter(Boolean).join(' ');
-
-    const analysis = await finalizeAnalysis(result, {
-      req,
-      source: {
-        kind: 'file',
-        fileName,
-        fileType: 'document',
-        mimeType,
-        format: extraction.kind,
-        bytes: buffer.length,
-        pages: extraction.stats.pages,
-        preview: `${fileName} (${(buffer.length / 1024).toFixed(1)} KB, ${extraction.stats.words.toLocaleString()} words)`
-      },
-      sourceText: extraction.text,
-      tool: 'document'
-    });
-    res.json({ analysis, extraction: { warnings: extraction.warnings, stats: extraction.stats } });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/video', authenticateToken, analysisLimiter, async (req, res, next) => {
-  try {
-    const fileName = cleanInput(req.body?.fileName, 200) || 'video';
-    const mimeType = cleanInput(req.body?.mimeType, 100).toLowerCase();
-    if (mimeType && !mimeType.startsWith('video/')) {
-      throw badRequest('That file does not look like a video.');
-    }
-
-    const buffer = decodeBase64(req.body?.data, MAX_VIDEO_BYTES, 'video');
-    const result = analyzeVideoAuthenticity(buffer, { fileName, mimeType });
-    const analysis = await finalizeAnalysis(result, {
-      req,
-      source: {
-        kind: 'file',
-        fileName,
-        fileType: 'video',
-        mimeType,
-        bytes: buffer.length,
-        preview: `${fileName} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)`
-      },
-      sourceText: '',
-      tool: 'video'
-    });
-    res.json({ analysis });
-  } catch (error) {
-    next(error);
-  }
+// Saved reports remain available through the account history API.
+router.post(['/text', '/image', '/video', '/document', '/platform'], authenticateToken, (req, res) => {
+  res.status(410).json({ error: 'This analyzer has been retired. Existing reports are available in your history.' });
 });
 
 export default router;

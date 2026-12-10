@@ -26,6 +26,6 @@ The shared offline package includes both released weight sets. The desktop engin
 
 ## Provenance and intellectual property
 
-Writing-style observations, image metadata, document structure and container markers provide descriptive evidence. C2PA handling surfaces markers. Signature, issuer trust and manifest verification are separate work. The video workflow is limited to container metadata.
+Standalone writing-style and media metadata scores were retired after paired controls exposed unreliable provenance signals. The offline maintainer tool verifies embedded C2PA claim signatures, signer trust and asset binding against independently supplied trust anchors. [Audit and verification](PRODUCT_AUDIT.md)
 
 FutureX Lab owns its implementation and documents its training and validation sources. A novelty search, inventorship determination and patentability opinion remain outside this record. Shipped rules and weights are inspectable. Reputation credentials, account administration, private evaluation material and production data belong outside public distributions. [Data attribution](THIRD_PARTY_NOTICES.md)

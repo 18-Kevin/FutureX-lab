@@ -10,10 +10,6 @@ main process owns the engine, files, clipboard, network and notifications.
   sender-authentication and link evidence.
 - Link checks for look-alike domains, punycode, risky endings and pressure
   keywords.
-- Writing-style (stylometry) checks that stay descriptive and never claim
-  authorship or an AI-generated probability.
-- File checks for images, video containers and documents (PDF, DOCX, PPTX,
-  TXT, Markdown, HTML, RTF, CSV, JSON). Files are read in memory only.
 - Explicit clipboard check via the button, tray item or `Ctrl+Shift+F`.
 - Tray app with notifications; closing the window keeps checks available.
 - Optional account sync through a FutureX app token, with history in the app.
@@ -24,9 +20,7 @@ main process owns the engine, files, clipboard, network and notifications.
 - No background monitoring, keylogging, screen capture or clipboard polling.
 - No selected-text reading from other applications. Copy text, then choose
   **Check clipboard** (or `Ctrl+Shift+F`).
-- No upload unless the user presses **Check and save** / **Analyse and save**.
-- No synthetic-media, watermark or authorship verdicts. Disabled capabilities
-  are listed in the result.
+- No upload unless the user presses **Check and save**.
 
 ## Architecture
 
@@ -38,13 +32,12 @@ desktop/
   src/store.mjs       Settings + safeStorage token persistence
   src/sync.mjs        HTTPS Bearer client (explicit save/load only)
   renderer/           Sandboxed UI (CSP: connect-src 'none')
-  scripts/            Builds build/engine.mjs from shared/ and backend/
+  scripts/            Builds build/engine.mjs from shared/
   tests/              Engine, security, settings and token-storage tests
   assets/             App and tray icons
 ```
 
-The engine bundle contains `shared/detection/` plus the bounded authenticity
-and document-extraction services from `backend/`. It is generated, not edited:
+Build the offline engine from `shared/detection/`:
 
 ```sh
 npm run build:engine
@@ -124,8 +117,6 @@ machine (no macOS/Linux host). Before shipping:
 - Renderer: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`,
   strict CSP, no remote scripts, no network from the page.
 - Preload exposes only named async methods.
-- File access uses a dialog in the main process; the renderer receives a
-  one-time token, never an arbitrary path.
 - Clipboard is read only inside the explicit check handler.
 - Tokens are encrypted with Electron `safeStorage` (DPAPI on Windows). If
   encryption is unavailable, they are memory-only.
@@ -136,8 +127,6 @@ machine (no macOS/Linux host). Before shipping:
 
 - Windows installer is unsigned; SmartScreen reputation must be earned.
 - No automatic update download until a signed feed and signing keys exist.
-- Image/video results are metadata and structural checks, not synthetic-media
-  detection. C2PA signatures are not verified.
 - The English scam model is the only benchmarked language. Other languages use
   the shared rules and localised evidence without an accuracy claim.
 - Selected text must be copied first; the app does not read other apps.

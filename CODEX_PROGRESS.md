@@ -14,6 +14,14 @@ The first five sections introduce the brand, problem, engine, product ecosystem 
 
 X Lab AI explains an owned saved report using its evidence and provides built-in defensive security guidance. For general topics, it can request an AI answer after separate consent. Only the selected published question goes to the provider. In-browser reports stay on FutureX, and the assistant cannot write or change a verdict.
 
+## Cybersecurity product audit
+
+- Continued from `9799020`. Retired writing-style, image, video, document and duplicate platform assessments across web and desktop. Existing reports remain accessible through account history.
+- Retained the homepage story, workspace catalog, five security workspaces, account controls and floating X Lab AI. Removed automatic AI report rewriting. Trust Lens now opens the correct policy analyzer on demand and removes older background banners on upgrade.
+- Replaced policy and website grades with source evidence and coverage. Policy contrast tests recorded two fewer misses and five fewer false matches. Pasted sender-pass claims now receive zero protective weight.
+- Verified 66 backend and 17 desktop checks, both extension builds, an offline unpacked smoke test for each package and the runtime license inventory.
+- Independently tested the official C2PA verifier on signed images and video, unsigned files, tampering and trust failures. The local maintainer workflow is separate from public tools. [Product audit](PRODUCT_AUDIT.md)
+
 ## FutureX Trust Engine 3.1
 
 - Continued from `922dffc` with separate offline English SMS and email model artifacts. Removed both historical lexical models from the shipped engine. The web and desktop expose a message-type selector for body-only email.

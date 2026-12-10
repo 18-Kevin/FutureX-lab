@@ -22,14 +22,11 @@
         <button class="nav-item active" type="button" data-view="scan">
           <span class="nav-index">01</span> Scan
         </button>
-        <button class="nav-item" type="button" data-view="files">
-          <span class="nav-index">02</span> Files
-        </button>
         <button class="nav-item" type="button" data-view="history">
-          <span class="nav-index">03</span> History
+          <span class="nav-index">02</span> History
         </button>
         <button class="nav-item" type="button" data-view="settings">
-          <span class="nav-index">04</span> Settings
+          <span class="nav-index">03</span> Settings
         </button>
       </nav>
 
@@ -55,7 +52,6 @@
         <div class="tabs" role="tablist" aria-label="Scan type">
           <button class="tab active" type="button" role="tab" aria-selected="true" data-scan-mode="message">Message</button>
           <button class="tab" type="button" role="tab" aria-selected="false" data-scan-mode="link">Link</button>
-          <button class="tab" type="button" role="tab" aria-selected="false" data-scan-mode="style">Writing style</button>
         </div>
 
         <div class="card">
@@ -85,11 +81,6 @@
             <p class="hint">The link is parsed locally: look-alike domains, punycode, risky endings, credentials and pressure keywords.</p>
           </div>
 
-          <div class="scan-panel" data-scan-panel="style">
-            <label class="field-label" for="styleInput">Text sample</label>
-            <textarea id="styleInput" rows="7" maxlength="60000" placeholder="Paste at least 20 words to compare writing-style signals…"></textarea>
-            <p class="hint">Descriptive stylometry only. It never claims authorship or an AI-generated probability.</p>
-          </div>
 
           <div class="actions">
             <button class="btn primary" id="scanLocalButton" type="button">Run local check</button>
@@ -102,31 +93,6 @@
         <div class="result-panel" id="scanResult" hidden></div>
       </section>
 
-      <section class="view" data-view-panel="files">
-        <div class="card">
-          <div class="card-head">
-            <div>
-              <h2>Inspect a file</h2>
-              <p>Images, video containers and documents. Files are read in memory and are never written to disk.</p>
-            </div>
-          </div>
-
-          <div class="file-drop" id="fileDrop">
-            <p class="file-title" id="fileName">No file selected</p>
-            <p class="hint" id="fileMeta">PNG, JPEG, WebP, GIF, AVIF, MP4, MOV, WebM, MKV, PDF, DOCX, PPTX, TXT, Markdown, HTML, RTF, CSV, JSON · up to 18 MB</p>
-            <button class="btn primary" id="pickFileButton" type="button">Choose file</button>
-          </div>
-
-          <div class="actions">
-            <button class="btn primary" id="analyzeFileButton" type="button" disabled>Analyse locally</button>
-            <button class="btn secondary" id="saveFileButton" type="button" disabled>Analyse and save</button>
-            <span class="run-status" id="fileStatus" role="status"></span>
-          </div>
-          <p class="hint">Image and video results report structural metadata, compression and C2PA presence only. Signatures are not verified, and no synthetic-media classifier is bundled.</p>
-        </div>
-
-        <div class="result-panel" id="fileResult" hidden></div>
-      </section>
 
       <section class="view" data-view-panel="history">
         <div class="card">
@@ -140,7 +106,7 @@
                 <option value="all">All types</option>
                 <option value="message">Messages</option>
                 <option value="link">Links</option>
-                <option value="authenticity">Authenticity</option>
+                <option value="authenticity">Authenticity (archived)</option>
               </select>
               <button class="btn ghost small" id="refreshHistory" type="button">Refresh</button>
             </div>

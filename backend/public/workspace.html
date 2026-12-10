@@ -22,7 +22,7 @@
     <nav class="product-links" aria-label="Main navigation">
       <details class="product-tools">
         <summary><span class="tool-icon" aria-hidden="true">⊞</span> Tools <span class="nav-caret" aria-hidden="true">⌄</span></summary>
-        <div class="product-menu"><a href="/tools/message">Message scanner<span aria-hidden="true">→</span></a><a href="/tools/link">Link analysis<span aria-hidden="true">→</span></a><a href="/tools/website">Website credibility<span aria-hidden="true">→</span></a><a href="/tools/privacy">Privacy policy<span aria-hidden="true">→</span></a><a href="/tools/terms">Terms & conditions<span aria-hidden="true">→</span></a><a href="/tools/provenance">Provenance inspector<span aria-hidden="true">→</span></a><a class="mobile-product-link" href="/#ecosystem">Desktop</a><a class="mobile-product-link" href="/extension">Extension</a><a class="mobile-product-link" href="/about">About</a></div>
+        <div class="product-menu"><a href="/tools/message">Message scanner<span aria-hidden="true">→</span></a><a href="/tools/link">Link analysis<span aria-hidden="true">→</span></a><a href="/tools/website">Website credibility<span aria-hidden="true">→</span></a><a href="/tools/privacy">Privacy policy<span aria-hidden="true">→</span></a><a href="/tools/terms">Terms & conditions<span aria-hidden="true">→</span></a><a class="mobile-product-link" href="/#ecosystem">Desktop</a><a class="mobile-product-link" href="/extension">Extension</a><a class="mobile-product-link" href="/about">About</a></div>
       </details>
       <a href="/#ecosystem"><span aria-hidden="true">▱</span> <span class="nav-label">Desktop</span></a>
       <a href="/extension"><span aria-hidden="true">◇</span> <span class="nav-label">Extension</span></a>
@@ -154,7 +154,7 @@
                 </div>
                 <button class="btn btn-primary analyze-btn" type="button" data-type="website">Check site <span aria-hidden="true">→</span></button>
               </div>
-              <div class="demo-hints"><button class="hint" type="button" data-fill="website">Try example.com</button><span>HTTPS, headers, domain age, policy links and trackers</span></div>
+              <div class="demo-hints"><button class="hint" type="button" data-fill="website">Try example.com</button><span>HTTPS, headers, domain age and policy links</span></div>
             </div>
 
             <p class="analysis-error" id="trustError" role="alert" hidden></p>
@@ -165,67 +165,17 @@
 
             <div class="analysis-results" id="trustResults" aria-live="polite">
               <div class="score-panel">
-                <div class="score-ring">
-                  <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-progress" id="resultCircle"/></svg>
-                  <strong id="resultScore">0</strong>
-                </div>
                 <div>
-                  <p class="micro-label">Trust score</p>
+                  <p class="micro-label">Findings</p>
                   <h4 id="resultTitle">Analysis complete</h4>
                   <p id="resultDesc">Review the evidence and confidence below.</p>
                   <p class="result-meta" id="resultMeta"></p>
                 </div>
               </div>
+              <p class="detect-caveat" id="resultCaveat"></p>
               <div class="signals-grid" id="resultSignals"></div>
               <div class="result-summary" id="resultSummary" hidden>
                 <div><p class="micro-label" id="resultSummaryLabel">Key takeaways</p><ul id="resultTakeaways"></ul></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-    <section class="section" id="authenticity" data-workspace-section hidden aria-labelledby="workspace-title">
-      <div class="container">
-        <div class="provenance-wrap">
-          <div class="provenance-top">
-            <span>Provenance inspector</span>
-            <span class="chip"><i></i> Files processed in memory</span>
-          </div>
-          <div class="provenance-body">
-            <div class="detection-main">
-              <div class="authenticity-grid">
-                <div class="detect-panel active">
-                  <div class="panel-title"><h3>Writing style</h3></div>
-                  <textarea id="detectText" maxlength="60000" placeholder="Paste at least 25 words. Longer samples give steadier, but still descriptive, evidence."></textarea>
-                  <button class="btn detection-btn" id="checkTextButton" type="button">Check writing style <span aria-hidden="true">→</span></button>
-                </div>
-
-                <div class="detect-panel active">
-                  <div class="panel-title"><h3>File provenance</h3></div>
-                  <label class="upload-zone" for="authenticityUpload">
-                    <input id="authenticityUpload" type="file" accept="image/*,video/*,.pdf,.docx,.pptx,.txt,.md,.markdown,.html,.htm,.rtf,.csv,.json" />
-                    <span class="upload-icon" aria-hidden="true">⌁</span>
-                    <b>Drop a file or browse</b>
-                    <small>Images, video, PDF, DOCX, PPTX or text · limits shown after selection</small>
-                  </label>
-                  <button class="btn detection-btn" id="checkFileButton" type="button">Inspect file <span aria-hidden="true">→</span></button>
-                  <p class="detect-caveat">No synthetic-media or deepfake classifier is bundled. Pixel and metadata signals are descriptive only.</p>
-                </div>
-              </div>
-
-              <div class="detection-result" id="detectResult" aria-live="polite">
-                <div class="detect-meter">
-                  <div class="meter-track"><span id="detectMeter"></span></div>
-                  <div class="meter-meta"><strong id="detectScore">—</strong><span id="detectConfidence">Waiting for analysis</span></div>
-                  <p class="detect-caveat" id="detectCaveat"></p>
-                </div>
-                <div class="detect-copy">
-                  <p class="micro-label" id="detectLabel">Analysis result</p>
-                  <h4 id="detectTitle">No content inspected yet</h4>
-                  <p id="detectDesc">Paste text or upload a file to inspect provenance signals. Results show evidence and uncertainty, never certainty.</p>
-                  <ul class="detect-evidence" id="detectEvidence"></ul>
-                </div>
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 /*
  * FutureX Lab desktop renderer.
- * Everything here is presentation only: detection, files, clipboard, network
+ * Everything here is presentation only: detection, clipboard, network
  * and notifications are handled by the main process through window.futurex.
  *
  * Copyright (c) 2026 FutureX Lab. All rights reserved.
@@ -14,13 +14,11 @@ const bridge = window.futurex;
 const app = {
   state: null,
   scanMode: 'message',
-  file: null,
   busy: false
 };
 
 const VIEW_TITLES = {
   scan: 'Scan a message or link',
-  files: 'Inspect a file',
   history: 'Saved analysis history',
   settings: 'Settings and account'
 };
@@ -38,25 +36,7 @@ const SCAN_COPY = {
     heading: 'Check a link before you click',
     hint: 'The link is parsed locally: look-alike domains, punycode, risky endings, credentials and pressure keywords.',
     demo: 'http://paypa1-secure-login.top/account/verify?session=482913'
-  },
-  style: {
-    heading: 'Review writing-style signals',
-    hint: 'Descriptive stylometry only. It never claims authorship or an AI-generated probability.',
-    demo:
-      'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
-      'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
-      'and empowers teams to navigate complex challenges. Furthermore, meticulous implementation of ' +
-      'scalable solutions ensures a holistic outcome across every function of the organisation.'
   }
-};
-
-const CAPABILITY_LABELS = {
-  metadata: 'metadata parsing',
-  c2paManifest: 'C2PA structure parsing',
-  syntheticMediaClassifier: 'synthetic-media classifier',
-  watermarkDetector: 'watermark detector',
-  videoFrameAnalysis: 'video frame analysis',
-  authorshipAttribution: 'authorship attribution'
 };
 
 function el(tag, className = '', text = '') {
@@ -118,9 +98,7 @@ function renderAnalysis(result, target) {
   const score = el('b', '', Number.isFinite(Number(result.score)) ? String(result.score) : '—');
   const scoreLabel = result.scoreLabel
     ? result.scoreLabel.toLowerCase()
-    : result.type === 'authenticity'
-      ? 'style score'
-      : 'risk score';
+    : 'risk score';
   const scoreUnit = el('small', '', `/100 ${scoreLabel}`);
   scoreWrap.append(score, scoreUnit);
 
@@ -177,19 +155,6 @@ function renderAnalysis(result, target) {
 
   const caveat = el('p', 'result-caveat', result.caveat || 'Automated findings are advisory, not proof.');
 
-  const disabled = result.capabilities
-    ? Object.entries(result.capabilities)
-        .filter(([, value]) => value && value.available === false)
-        .map(([key]) => CAPABILITY_LABELS[key] || key)
-    : [];
-  const caveatWrap = el('div');
-  caveatWrap.appendChild(caveat);
-  if (disabled.length) {
-    caveatWrap.appendChild(
-      el('p', 'hint', `Not available in this build: ${disabled.join(', ')}. Absence of a result is not evidence of authenticity.`)
-    );
-  }
-
   const meta = el('p', 'result-meta');
   const metaBits = [];
   if (result.kind) metaBits.push(`kind: ${result.kind}`);
@@ -199,7 +164,7 @@ function renderAnalysis(result, target) {
   metaBits.push('local analysis');
   meta.textContent = metaBits.join(' · ');
 
-  target.append(head, summary, grid, caveatWrap, meta);
+  target.append(head, summary, grid, caveat, meta);
 }
 
 function appendSyncNote(target, sync) {
@@ -234,13 +199,12 @@ function switchScanMode(mode) {
   $('#scanHint').textContent = SCAN_COPY[mode].hint;
   $('#scanResult').hidden = true;
   setStatus($('#scanStatus'), '');
-  $('#demoButton').textContent = mode === 'style' ? 'Load sample text' : mode === 'link' ? 'Load example link' : 'Load example message';
+  $('#demoButton').textContent = mode === 'link' ? 'Load example link' : 'Load example message';
 }
 
 function currentScanInput() {
   if (app.scanMode === 'message') return { kind: 'message', value: $('#messageInput').value, channel: $('#messageChannel').value };
-  if (app.scanMode === 'link') return { kind: 'link', value: $('#linkInput').value };
-  return { kind: 'text', value: $('#styleInput').value };
+  return { kind: 'link', value: $('#linkInput').value };
 }
 
 async function runScan({ save = false } = {}) {
@@ -259,8 +223,7 @@ async function runScan({ save = false } = {}) {
   try {
     let response;
     if (kind === 'message') response = await bridge.analyzeMessage({ text: value, channel, save });
-    else if (kind === 'link') response = await bridge.analyzeLink({ url: value, save });
-    else response = await bridge.analyzeText({ text: value, save });
+    else response = await bridge.analyzeLink({ url: value, save });
 
     if (!response?.ok) {
       setStatus(status, response?.error || 'The check could not be completed.', 'error');
@@ -292,52 +255,6 @@ async function checkClipboard() {
   setStatus($('#scanStatus'), 'Clipboard checked locally. Nothing was uploaded.', 'ok');
 }
 
-async function pickFile() {
-  const response = await bridge.pickFile();
-  if (!response?.ok) {
-    if (!response?.canceled && response?.error) toast(response.error);
-    return;
-  }
-  app.file = response.file;
-  $('#fileName').textContent = response.file.fileName;
-  const size = response.file.size > 1024 * 1024
-    ? `${(response.file.size / 1024 / 1024).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(response.file.size / 1024))} KB`;
-  $('#fileMeta').textContent = `${response.file.mimeType} · ${size} · read in memory only`;
-  $('#analyzeFileButton').disabled = false;
-  $('#saveFileButton').disabled = !app.state?.hasToken;
-  $('#fileResult').hidden = true;
-  setStatus($('#fileStatus'), '');
-}
-
-async function analyzeFile({ save = false } = {}) {
-  if (!app.file || app.busy) return;
-  const status = $('#fileStatus');
-  const target = $('#fileResult');
-  app.busy = true;
-  $('#analyzeFileButton').disabled = true;
-  $('#saveFileButton').disabled = true;
-  setStatus(status, save ? 'Analysing locally, then saving to your account…' : 'Reading and analysing the file locally…');
-
-  try {
-    const response = await bridge.analyzeFile({ fileToken: app.file.token, save });
-    if (!response?.ok) {
-      setStatus(status, response?.error || 'The file could not be analysed.', 'error');
-      return;
-    }
-    renderAnalysis(response.result, target);
-    appendSyncNote(target, response.sync);
-    setStatus(status, save ? 'File analysis complete.' : 'Local analysis complete. The file was not uploaded.', 'ok');
-    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  } catch {
-    setStatus(status, 'The file could not be analysed.', 'error');
-  } finally {
-    app.busy = false;
-    $('#analyzeFileButton').disabled = false;
-    $('#saveFileButton').disabled = !app.state?.hasToken;
-  }
-}
-
 async function loadHistory() {
   const list = $('#historyList');
   const status = $('#historyStatus');
@@ -366,7 +283,8 @@ async function loadHistory() {
     }
 
     for (const item of response.items) {
-      const risk = /high risk/i.test(item.verdict || '')
+      const archived = ['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine'].includes(item.type);
+      const risk = archived ? 'uncertain' : /high risk/i.test(item.verdict || '')
         ? 'high'
         : /uncertain|inconclusive|anomal/i.test(item.verdict || '')
           ? 'uncertain'
@@ -376,12 +294,12 @@ async function loadHistory() {
 
       const main = el('div', 'history-main');
       main.appendChild(el('b', '', item.title || item.verdict || 'Analysis'));
-      const detail = [item.verdict, item.summary].filter(Boolean).join(' · ');
+      const detail = archived ? 'Archived result. Open your account history to review it.' : [item.verdict, item.summary].filter(Boolean).join(' · ');
       main.appendChild(el('span', '', detail.slice(0, 220)));
       row.appendChild(main);
 
       const score = el('div', 'history-score');
-      score.textContent = Number.isFinite(Number(item.score)) ? String(item.score) : '—';
+      score.textContent = item.score == null || !['message', 'link'].includes(item.type) ? '—' : String(item.score);
       score.appendChild(el('small', '', item.createdAt ? ` · ${new Date(item.createdAt).toLocaleDateString()}` : ''));
       row.appendChild(score);
 
@@ -414,7 +332,6 @@ function renderAccountState() {
   pill.classList.toggle('connected', connected);
   $('#accountLabel').textContent = connected ? 'Account connected' : 'Offline only';
   $('#scanSaveButton').disabled = !connected || app.busy;
-  $('#saveFileButton').disabled = !connected || !app.file || app.busy;
   $('#disconnectButton').hidden = !connected;
   $('#appVersion').textContent = app.state.version || '—';
   $('#engineVersion').textContent = app.state.engineVersion || '—';
@@ -496,8 +413,7 @@ function bind() {
   $('#demoButton').addEventListener('click', () => {
     const demo = SCAN_COPY[app.scanMode].demo;
     if (app.scanMode === 'message') $('#messageInput').value = demo;
-    else if (app.scanMode === 'link') $('#linkInput').value = demo;
-    else $('#styleInput').value = demo;
+    else $('#linkInput').value = demo;
     setStatus($('#scanStatus'), 'Example loaded. Run a local check when ready.');
   });
 
@@ -516,9 +432,6 @@ function bind() {
   $('#scanSaveButton').addEventListener('click', () => runScan({ save: true }));
   $('#clipboardButton').addEventListener('click', checkClipboard);
 
-  $('#pickFileButton').addEventListener('click', pickFile);
-  $('#analyzeFileButton').addEventListener('click', () => analyzeFile());
-  $('#saveFileButton').addEventListener('click', () => analyzeFile({ save: true }));
 
   $('#refreshHistory').addEventListener('click', loadHistory);
   $('#historyType').addEventListener('change', loadHistory);
