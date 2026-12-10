@@ -106,18 +106,13 @@ export function normalizeUser(user) {
 export async function connectDB() {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   if (!fs.existsSync(DB_PATH)) {
-    fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_COLLECTIONS, null, 2), 'utf-8');
+    fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_COLLECTIONS, null, 2), { mode: 0o600 });
   }
 
   const raw = fs.readFileSync(DB_PATH, 'utf-8');
-  let parsed = {};
-  try {
-    parsed = raw.trim() ? JSON.parse(raw) : {};
-  } catch {
-    const backup = `${DB_PATH}.corrupt-${Date.now()}`;
-    fs.copyFileSync(DB_PATH, backup);
-    console.error(`database.json could not be parsed. A backup was written to ${backup}`);
-    parsed = {};
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.users) || !Array.isArray(parsed.analyses)) {
+    throw new Error('Invalid JSON database. Restore a verified backup before restarting.');
   }
 
   db = parsed;
@@ -153,12 +148,8 @@ export function getDB() {
 function saveDB() {
   if (!db) return;
   const data = JSON.stringify(db, null, 2);
-  try {
-    fs.writeFileSync(TMP_PATH, data, 'utf-8');
-    fs.renameSync(TMP_PATH, DB_PATH);
-  } catch {
-    fs.writeFileSync(DB_PATH, data, 'utf-8');
-  }
+  fs.writeFileSync(TMP_PATH, data, { mode: 0o600 });
+  fs.renameSync(TMP_PATH, DB_PATH);
 }
 
 /* ------------------------------- users ---------------------------------- */
@@ -190,11 +181,12 @@ export function toPublicUser(user) {
 }
 
 export async function findUserByEmail(email) {
-  return getDB().users.find((user) => user.email === email);
+  return getDB().users.find((user) => user.email?.toLowerCase() === email.toLowerCase());
 }
 
 export async function createUser(user) {
   const database = getDB();
+  if (database.users.some((entry) => entry.email?.toLowerCase() === user.email.toLowerCase())) return null;
   user._id = createId('usr');
   user.tokenVersion = 0;
   user.status = 'active';
@@ -228,14 +220,11 @@ export async function updateUser(id, updates) {
   return user;
 }
 
-export async function setUserVerified(id) {
-  return updateUser(id, { isVerified: true });
-}
-
-export async function recordLogin(id, context = null) {
+export async function recordLogin(id, context = null, expected = null) {
   const database = getDB();
   const user = database.users.find((entry) => entry._id === id);
-  if (!user) return null;
+  if (!user || user.status === 'suspended' ||
+      (expected && (user.passwordHash !== expected.passwordHash || user.tokenVersion !== expected.tokenVersion))) return null;
 
   normalizeUser(user);
   const previous = user.security?.lastLogin ? { ...user.security.lastLogin } : null;
@@ -299,19 +288,6 @@ export async function deleteUser(id) {
 
 /* ----------------------------- verification ------------------------------ */
 
-export async function findVerificationToken(token) {
-  const database = getDB();
-  const entry = database.email_verifications.find((item) => item.token === token);
-  if (!entry) return null;
-
-  if (entry.expiresAt && new Date(entry.expiresAt).getTime() < Date.now()) {
-    database.email_verifications = database.email_verifications.filter((item) => item.token !== token);
-    saveDB();
-    return null;
-  }
-  return entry;
-}
-
 export async function createVerificationToken(tokenData) {
   const database = getDB();
   database.email_verifications = database.email_verifications.filter(
@@ -320,13 +296,6 @@ export async function createVerificationToken(tokenData) {
   database.email_verifications.push(tokenData);
   saveDB();
   return tokenData;
-}
-
-export async function deleteVerificationToken(token) {
-  const database = getDB();
-  const before = database.email_verifications.length;
-  database.email_verifications = database.email_verifications.filter((item) => item.token !== token);
-  if (database.email_verifications.length !== before) saveDB();
 }
 
 export async function deleteVerificationTokensForUser(userId) {
@@ -362,13 +331,29 @@ export async function createResetToken(tokenData) {
   return tokenData;
 }
 
-export async function deleteResetToken(token) {
+export async function applyAccountToken(collection, token, updates) {
   const database = getDB();
-  const before = database.password_reset_tokens.length;
-  database.password_reset_tokens = database.password_reset_tokens.filter(
-    (item) => item.token !== token
-  );
-  if (database.password_reset_tokens.length !== before) saveDB();
+  const entry = database[collection].find((item) => item.token === token);
+  if (!entry || !(Date.parse(entry.expiresAt) > Date.now())) return null;
+
+  const index = database.users.findIndex((user) => user._id === entry.userId);
+  if (index < 0) return null;
+  const user = structuredClone(database.users[index]);
+  const tokens = database[collection];
+  const previousUser = database.users[index];
+  Object.assign(user, updates, { updatedAt: nowIso() });
+  if (updates.passwordHash) user.tokenVersion += 1;
+
+  database.users[index] = user;
+  database[collection] = tokens.filter((item) => item.userId !== entry.userId);
+  try {
+    saveDB();
+  } catch (error) {
+    database.users[index] = previousUser;
+    database[collection] = tokens;
+    throw error;
+  }
+  return user;
 }
 
 /* ------------------------------- analyses ------------------------------- */

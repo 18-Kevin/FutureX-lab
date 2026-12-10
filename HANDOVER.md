@@ -20,9 +20,9 @@ verdict. An optional language model may only rewrite computed findings.
 
 ## Current state
 
-Phase 1 (production web platform) and Phase 2 Milestones 1–6 are committed and
-pushed on `main`. Milestone 6 completed the infrastructure, recovery,
-performance, installer-verification and handover work.
+Phase 1 and Milestones 1–6 are on `main`. Continue the next milestones on
+`codex/futurex-product` from the latest commit. Read [progress](CODEX_PROGRESS.md)
+and [release blockers](RELEASE_BLOCKERS.md) before changing traffic.
 
 Deliverables:
 

@@ -57,7 +57,14 @@ export function initEmailService() {
       };
 
   try {
-    transporter = nodemailer.createTransport(options);
+    transporter = nodemailer.createTransport({
+      ...options,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 12000,
+      dnsTimeout: 8000,
+      requireTLS: true
+    });
   } catch (error) {
     console.error(`Could not initialise email transport: ${error.message}`);
     transporter = null;
@@ -88,10 +95,10 @@ async function deliver(mailOptions) {
   if (!transport) return { sent: false, reason: 'not-configured' };
 
   try {
-    await transport.sendMail(mailOptions);
-    return { sent: true };
+    const result = await transport.sendMail(mailOptions);
+    return result.accepted?.length ? { sent: true } : { sent: false, reason: 'recipient-rejected' };
   } catch (error) {
-    console.error(`Email delivery failed: ${error.message}`);
+    console.error('Email delivery failed:', error.code || error.name);
     return { sent: false, reason: 'delivery-failed' };
   }
 }

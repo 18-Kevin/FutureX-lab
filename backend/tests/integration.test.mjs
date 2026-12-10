@@ -566,3 +566,45 @@ test('account deletion removes live records and invalidates the session', async 
   assert.equal(login.status, 401);
 });
 
+
+test('concurrent registration creates one account and recovery signs out the previous session', async () => {
+  const jars = [new Jar(), new Jar()];
+  await Promise.all(jars.map(bootstrap));
+  const credentials = {
+    email: 'recovery-race@test.local',
+    name: 'Recovery Test',
+    password: 'OriginalPass1',
+    acceptTerms: true
+  };
+  const registrations = await Promise.all(jars.map((jar) =>
+    request(jar, '/api/auth/register', { method: 'POST', body: credentials })
+  ));
+  assert.deepEqual(registrations.map((response) => response.status).sort(), [201, 409]);
+
+  const index = registrations.findIndex((response) => response.status === 201);
+  const registerBody = await json(registrations[index]);
+  const verificationToken = new URL(registerBody.verification.devVerificationUrl).searchParams.get('token');
+  const jar = jars[index];
+  assert.equal((await request(jar, '/api/auth/verify-email', {
+    method: 'POST', body: { token: verificationToken }
+  })).status, 200);
+
+  const recoveryResponse = await request(jar, '/api/auth/forgot-password', {
+    method: 'POST', body: { email: credentials.email }
+  });
+  const recovery = await json(recoveryResponse);
+  const resetToken = new URL(recovery.reset.devResetUrl).searchParams.get('token');
+  const updated = { token: resetToken, password: 'Replacement2', confirmPassword: 'Replacement2' };
+  const resets = await Promise.all(jars.map((candidate) =>
+    request(candidate, '/api/auth/reset-password', { method: 'POST', body: updated })
+  ));
+  assert.deepEqual(resets.map((response) => response.status).sort(), [200, 400]);
+  const session = await request(jar, '/api/auth/me');
+  assert.equal(session.headers.get('cache-control'), 'no-store');
+  assert.equal((await json(session)).user, null);
+  const response = await request(jar, '/api/auth/login', {
+    method: 'POST', body: { email: credentials.email.toUpperCase(), password: updated.password }
+  });
+  assert.equal(response.status, 200);
+  assert.ok((await json(response)).user.isVerified);
+});

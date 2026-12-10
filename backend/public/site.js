@@ -27,13 +27,15 @@
   }
 
   /* Add the double-submit CSRF header to every same-origin API mutation. */
-  let csrfToken = readCookie('fx_csrf');
-  const csrfReady = nativeFetch('/api/csrf', { credentials: 'same-origin' })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => {
-      if (data?.csrfToken) csrfToken = data.csrfToken;
-    })
-    .catch(() => {});
+  let pendingCsrf;
+  function fetchCsrf() {
+    pendingCsrf ||= nativeFetch('/api/csrf', { credentials: 'same-origin', cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => readCookie('fx_csrf') || data?.csrfToken || '')
+      .catch(() => '')
+      .finally(() => { pendingCsrf = null; });
+    return pendingCsrf;
+  }
 
   window.fetch = async function futurexFetch(input, init = {}) {
     const method = String(
@@ -42,10 +44,7 @@
     const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
     if (mutation && sameOriginApi(input)) {
-      if (!csrfToken) {
-        await csrfReady.catch(() => {});
-        csrfToken = csrfToken || readCookie('fx_csrf');
-      }
+      const csrfToken = readCookie('fx_csrf') || await fetchCsrf();
       const headers = new Headers(init.headers || (typeof input === 'object' ? input.headers : undefined));
       if (csrfToken && !headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrfToken);
       init = { credentials: 'same-origin', ...init, headers };

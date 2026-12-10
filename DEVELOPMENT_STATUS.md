@@ -1,8 +1,8 @@
 # FutureX Lab — Development Status
 
 Last updated: 2026-12-10
-Branch: `main`
-Latest committed milestone: `1c8f911` (infrastructure, recovery and handover).
+Branch: `codex/futurex-product`
+Latest milestone: account reliability and recovery.
 
 This document is the handover and resume point. Update it at every stable
 milestone. Never record credentials, tokens, database contents or `.env`
@@ -216,6 +216,15 @@ npm run dist             # NSIS x64 installer -> desktop/release/
   deployment/recovery links, and desktop README with the installer check.
 - Final regression: backend **52/52 passing**, desktop **19/19 passing**,
   extension packages rebuilt, installer verified, licence audit passing.
+
+### Milestone 7 — account reliability
+
+- Matched browser CSRF tokens with the issued cookie and stopped caching auth responses.
+- Serialized PostgreSQL registration for each normalized email and checked duplicates inside the JSON adapter.
+- Consumed verification and reset tokens with their account updates. A finished reset invalidates old sessions.
+- Refused to overwrite invalid JSON on startup and kept writes atomic.
+- Bounded SMTP waits, checked the transport result, and kept production recovery responses generic.
+- The existing Vercel URL returned 404 for the new same-origin auth endpoint. The Render API responded and reported JSON storage. Preserve a verified database snapshot before production changes.
 
 ## 5. Detection engine contract
 

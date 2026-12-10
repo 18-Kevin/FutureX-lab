@@ -39,6 +39,21 @@ function query(text, params = []) {
   return pool.query(text, params);
 }
 
+async function transaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function insertRecord(collection, id, userId, data, createdAt = null, email = null) {
   await query(
     `INSERT INTO fx_records (collection, id, user_id, email, created_at, data)
@@ -163,8 +178,21 @@ export async function createUser(user) {
   user.tokenVersion = 0;
   user.status = 'active';
   normalizeUser(user);
-  await insertRecord(COLLECTIONS.users, user._id, user._id, user, user.createdAt, user.email);
-  return user;
+  return transaction(async (client) => {
+    const email = user.email.toLowerCase();
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1), 1)', [email]);
+    const existing = await client.query(
+      "SELECT 1 FROM fx_records WHERE collection = 'users' AND lower(email) = $1",
+      [email]
+    );
+    if (existing.rowCount) return null;
+    await client.query(
+      `INSERT INTO fx_records (collection, id, user_id, email, created_at, data)
+       VALUES ('users', $1, $1, $2, $3, $4::jsonb)`,
+      [user._id, email, user.createdAt, JSON.stringify(user)]
+    );
+    return user;
+  });
 }
 
 export async function findUserById(id) {
@@ -193,11 +221,7 @@ export async function updateUser(id, updates) {
   return user;
 }
 
-export async function setUserVerified(id) {
-  return updateUser(id, { isVerified: true });
-}
-
-export async function recordLogin(id, context = null) {
+export async function recordLogin(id, context = null, expected = null) {
   const user = await findUserById(id);
   if (!user) return null;
 
@@ -215,13 +239,27 @@ export async function recordLogin(id, context = null) {
       device: context.device || null
     };
   }
-  normalizeUser(user);
-  await updateRecord(COLLECTIONS.users, id, user, user.createdAt);
+  const saved = await query(
+    `UPDATE fx_records SET data =
+       jsonb_set(
+         jsonb_set(data, '{stats}', COALESCE(data->'stats', '{}'::jsonb) ||
+           jsonb_build_object('loginCount', COALESCE((data#>>'{stats,loginCount}')::int, 0) + 1,
+                              'lastLoginAt', $2::text, 'lastSeenAt', $2::text)),
+         '{security}', COALESCE(data->'security', '{}'::jsonb) || $3::jsonb
+       ) || jsonb_build_object('updatedAt', $2::text)
+     WHERE collection = 'users' AND id = $1 AND data->>'passwordHash' = $4
+       AND COALESCE((data->>'tokenVersion')::int, 0) = $5
+       AND COALESCE(data->>'status', 'active') <> 'suspended'
+     RETURNING data`,
+    [id, user.updatedAt, JSON.stringify(context ? user.security : {}), expected?.passwordHash || user.passwordHash,
+      expected?.tokenVersion ?? user.tokenVersion]
+  );
+  if (!saved.rowCount) return null;
   await pushActivity(id, 'login', 'Signed in to FutureX Lab', {
     location: context?.location || null,
     device: context?.device?.label || null
   });
-  return { user, previous };
+  return { user: normalizeUser(saved.rows[0].data), previous };
 }
 
 export async function recordChat(id) {
@@ -260,22 +298,6 @@ export async function deleteUser(id) {
 
 /* ----------------------------- verification ------------------------------ */
 
-export async function findVerificationToken(token) {
-  const result = await query(
-    `SELECT id, data FROM fx_records
-     WHERE collection = 'email_verifications' AND data->>'token' = $1
-     LIMIT 1`,
-    [token]
-  );
-  const row = result.rows[0];
-  if (!row) return null;
-  if (row.data.expiresAt && new Date(row.data.expiresAt).getTime() < Date.now()) {
-    await query(`DELETE FROM fx_records WHERE collection = 'email_verifications' AND id = $1`, [row.id]);
-    return null;
-  }
-  return row.data;
-}
-
 export async function createVerificationToken(tokenData) {
   await query(
     `DELETE FROM fx_records WHERE collection = 'email_verifications' AND user_id = $1`,
@@ -290,13 +312,6 @@ export async function createVerificationToken(tokenData) {
     tokenData.expiresAt
   );
   return tokenData;
-}
-
-export async function deleteVerificationToken(token) {
-  await query(
-    `DELETE FROM fx_records WHERE collection = 'email_verifications' AND data->>'token' = $1`,
-    [token]
-  );
 }
 
 export async function deleteVerificationTokensForUser(userId) {
@@ -340,11 +355,41 @@ export async function createResetToken(tokenData) {
   return tokenData;
 }
 
-export async function deleteResetToken(token) {
-  await query(
-    `DELETE FROM fx_records WHERE collection = 'password_reset_tokens' AND data->>'token' = $1`,
-    [token]
-  );
+export async function applyAccountToken(collection, token, updates) {
+  return transaction(async (client) => {
+    const match = await client.query(
+      "SELECT user_id, data FROM fx_records WHERE collection = $1 AND data->>'token' = $2 LIMIT 1",
+      [collection, token]
+    );
+    const entry = match.rows[0];
+    if (!entry) return null;
+
+    // Lock the user first so two tokens for the same account share one order of operations.
+    const user = await client.query(
+      "SELECT data FROM fx_records WHERE collection = 'users' AND id = $1 FOR UPDATE",
+      [entry.user_id]
+    );
+    if (!user.rowCount) return null;
+    const consumed = await client.query(
+      "DELETE FROM fx_records WHERE collection = $1 AND user_id = $2 AND data->>'token' = $3 RETURNING data",
+      [collection, entry.user_id, token]
+    );
+    if (!consumed.rowCount || !(Date.parse(consumed.rows[0].data.expiresAt) > Date.now())) return null;
+
+    const updated = normalizeUser(user.rows[0].data);
+    Object.assign(updated, updates, { updatedAt: nowIso() });
+    if (updates.passwordHash) updated.tokenVersion += 1;
+
+    await client.query(
+      "UPDATE fx_records SET data = $2::jsonb WHERE collection = 'users' AND id = $1",
+      [entry.user_id, JSON.stringify(updated)]
+    );
+    await client.query(
+      'DELETE FROM fx_records WHERE collection = $1 AND user_id = $2',
+      [collection, entry.user_id]
+    );
+    return updated;
+  });
 }
 
 /* ------------------------------- analyses ------------------------------- */

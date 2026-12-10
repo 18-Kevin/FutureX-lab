@@ -11,7 +11,8 @@ const EXTENSION_PREFIX = 'fx_ext_';
 
 function readToken(req) {
   const authHeader = req.headers['authorization'];
-  return (authHeader && authHeader.split(' ')[1]) || req.cookies?.token || null;
+  const bearer = /^Bearer\s+(\S+)$/i.exec(authHeader || '');
+  return bearer?.[1] || req.cookies?.token || null;
 }
 
 function tokenIsCurrent(decoded, user) {

@@ -44,20 +44,18 @@ export const findUserByEmail = (...args) => store.findUserByEmail(...args);
 export const createUser = (...args) => store.createUser(...args);
 export const findUserById = (...args) => store.findUserById(...args);
 export const updateUser = (...args) => store.updateUser(...args);
-export const setUserVerified = (...args) => store.setUserVerified(...args);
 export const recordLogin = (...args) => store.recordLogin(...args);
 export const recordChat = (...args) => store.recordChat(...args);
 export const deleteUser = (...args) => store.deleteUser(...args);
 
-export const findVerificationToken = (...args) => store.findVerificationToken(...args);
 export const createVerificationToken = (...args) => store.createVerificationToken(...args);
-export const deleteVerificationToken = (...args) => store.deleteVerificationToken(...args);
 export const deleteVerificationTokensForUser = (...args) =>
   store.deleteVerificationTokensForUser(...args);
 
 export const findResetToken = (...args) => store.findResetToken(...args);
 export const createResetToken = (...args) => store.createResetToken(...args);
-export const deleteResetToken = (...args) => store.deleteResetToken(...args);
+export const verifyAccountEmail = (token) => store.applyAccountToken('email_verifications', token, { isVerified: true });
+export const resetAccountPassword = (token, passwordHash) => store.applyAccountToken('password_reset_tokens', token, { passwordHash });
 
 export const createAnalysis = (...args) => store.createAnalysis(...args);
 export const listAnalyses = (...args) => store.listAnalyses(...args);
