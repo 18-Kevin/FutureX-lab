@@ -109,6 +109,38 @@ test('website transport uses the validated address set through an ordinary HTTPS
   assert.deepEqual(hosts, [['example.org', '1.1.1.1'], ['example.com', '8.8.8.8']]);
 });
 
+test('website fetch deadline applies before the first connection', async (t) => {
+  const { default: dns } = await import('node:dns/promises');
+  const { default: https } = await import('node:https');
+  const resolve = t.mock.method(dns, 'lookup', () => new Promise(done => {
+    setTimeout(() => done([{ address: '1.1.1.1', family: 4 }]), 100);
+  }));
+  const connect = t.mock.method(https, 'get', () => { throw new Error('Unexpected connection'); });
+  await assert.rejects(fetchPage('https://example.org/', { timeout: 20 }), {
+    code: 'FETCH_FAILED', message: 'The site took too long to respond.'
+  });
+  assert.equal(resolve.mock.callCount(), 1);
+  assert.equal(connect.mock.callCount(), 0);
+});
+
+test('website response exactly at the byte limit still has complete evidence', async (t) => {
+  const { default: dns } = await import('node:dns/promises');
+  const { default: https } = await import('node:https');
+  const { Readable } = await import('node:stream');
+  const { EventEmitter } = await import('node:events');
+  t.mock.method(dns, 'lookup', async () => [{ address: '1.1.1.1', family: 4 }]);
+  t.mock.method(https, 'get', (url, options, respond) => {
+    const response = Readable.from(url.pathname === '/exact' ? [Buffer.from('ABCD')] : [Buffer.from('ABCD'), Buffer.from('E')]);
+    response.statusCode = 200;
+    response.headers = { 'content-type': 'text/plain' };
+    queueMicrotask(() => respond(response));
+    return new EventEmitter();
+  });
+  const complete = await fetchPage('https://example.org/exact', { maxBytes: 4 });
+  const truncated = await fetchPage('https://example.org/over', { maxBytes: 4 });
+  assert.deepEqual([complete.text, complete.truncated, truncated.text, truncated.truncated], ['ABCD', false, 'ABCD', true]);
+});
+
 test('privacy and terms accept readable HTML, XHTML and plain-text policy sources', async () => {
   const { resolvePolicySource } = await import('../services/policySource.mjs');
   const body = 'Our policy describes which records are retained, how account data can be deleted, and how customers can contact us. '.repeat(4);

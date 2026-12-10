@@ -5,6 +5,9 @@
 The isolated Render deployment passed Chromium checks for account controls,
 cookie preferences, FTE 3.1.1, the five retained tools, saved reports and
 X Lab AI. Website analysis reached the public staging privacy page from Render.
+The fetch deadline now covers DNS lookup before and after redirects.
+The byte-limit check distinguishes an exact-size response from a
+truncated one. Both fixes have controlled regression tests.
 The desktop and Trust Lens bearer contract passed on staging. Full signed
 installation, notarization and Chrome and Edge storefront distribution remain
 separate checks. The test used synthetic data. There is no supported live

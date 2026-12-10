@@ -1,5 +1,18 @@
 # Codex progress
 
+## Website analysis resource limits (2026-12-10)
+
+- Applied the existing fetch deadline to DNS resolution on each hop. A slow
+  lookup returns a controlled error before a network connection is opened.
+- Fixed completeness reporting when the body uses exactly the configured byte
+  limit. Larger responses are still truncated. The backend suite passed 79
+  checks, including independent regressions for both cases.
+- The staged release `6e9394becb25ac6d3eab66db9c4f7a410c05a4fb` passed the
+  entire public browser smoke. An isolated encrypted JSON fixture restored
+  correctly across 12 collections and the fresh PostgreSQL integration suite
+  passed 12 checks. Both runtime dependency audits found zero known issues.
+
+
 ## Hosted staging and production recovery (2026-12-10)
 
 - Recovered a writable checkout at `49c2cd3`. Corrected the linked Vercel

@@ -3,6 +3,7 @@ import net from 'node:net';
 import http from 'node:http';
 import https from 'node:https';
 import { Readable } from 'node:stream';
+import { addAbortListener } from 'node:events';
 
 const MAX_BYTES = 2_500_000;
 const MAX_REDIRECTS = 4;
@@ -80,7 +81,7 @@ export function normalizeUrlInput(raw) {
   return url;
 }
 
-async function publicDestination(input) {
+async function publicDestination(input, signal) {
   const url = normalizeUrlInput(input);
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
 
@@ -104,10 +105,18 @@ async function publicDestination(input) {
   }
 
   let records;
+  let abortListener;
   try {
-    records = await dns.lookup(hostname, { all: true, verbatim: true });
+    signal.throwIfAborted();
+    const expired = new Promise((_, reject) => {
+      abortListener = addAbortListener(signal, () => reject(signal.reason));
+    });
+    records = await Promise.race([dns.lookup(hostname, { all: true, verbatim: true }), expired]);
   } catch {
+    if (signal.aborted) throw new WebError('The site took too long to respond.', 'FETCH_FAILED');
     throw new WebError(`Could not resolve the domain "${hostname}".`, 'DNS_FAILED', 422);
+  } finally {
+    abortListener?.[Symbol.dispose]();
   }
 
   if (!records.length || records.some((record) => isPrivateAddress(record.address))) {
@@ -157,8 +166,8 @@ async function readLimitedBody(response, maxBytes = MAX_BYTES) {
     if (!value?.length) continue;
 
     const remaining = maxBytes - bytes;
-    if (value.length >= remaining) {
-      chunks.push(value.subarray(0, remaining));
+    if (value.length > remaining) {
+      if (remaining > 0) chunks.push(value.subarray(0, remaining));
       bytes += remaining;
       truncated = true;
       await reader.cancel().catch(() => {});
@@ -188,7 +197,7 @@ export async function fetchPage(rawUrl, options = {}) {
 
   const started = Date.now();
   const signal = AbortSignal.timeout(timeout);
-  let destination = await publicDestination(rawUrl);
+  let destination = await publicDestination(rawUrl, signal);
   const chain = [destination.url.href];
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const current = destination.url;
@@ -211,7 +220,7 @@ export async function fetchPage(rawUrl, options = {}) {
       try { next = new URL(location, current); } catch {
         throw new WebError('The site returned an invalid redirect destination.', 'BAD_REDIRECT');
       }
-      destination = await publicDestination(next);
+      destination = await publicDestination(next, signal);
       chain.push(destination.url.href);
       continue;
     }

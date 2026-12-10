@@ -227,7 +227,29 @@ A user may delete an analysis or account and later ask for restoration.
 Report vulnerabilities privately through the repository owner's GitHub
 profile. Do not open a public issue containing exploitation details.
 
-## 13. Roll back a web release
+## 13. Recover the legacy Render JSON store
+
+The service is currently on Free compute with an ephemeral filesystem.
+Its production revision has an account export only. Account exports are
+insufficient to restore password hashes, pending tokens or all users.
+Render Free supplies neither shell access nor persistent-disk snapshots.
+The service owner can request a supported read-consistent retrieval from
+Render through an authenticated private channel while the original runtime
+exists. A restart, deploy, plan change or replacement instance is an unsafe
+way to try to access this file. [Render Free limits](https://render.com/docs/free#other-limitations) · [Render shell support](https://render.com/docs/ssh#compatible-service-types)
+
+Once a complete export is available through the approved secure channel,
+work in a private directory under a restricted operator account. Verify the
+SHA-256 provided with the source and create an encrypted copy using the
+verified recipient public key. Verify the ciphertext digest before
+decrypting into an isolated recovery environment. Recheck the original
+digest on the recovered JSON. Dry-run migration, import to a fresh database,
+compare row data and counts for every collection, and verify that a second
+import inserts no rows. Test authentication and history with a separate
+synthetic account. Preserve the original snapshot and record exact restore
+results before considering production writes or traffic changes.
+
+## 14. Roll back a web release
 
 Record the current Vercel alias deployment ID, Render deploy ID and Git commit
 before cutover. Keep the encrypted source export, checksum, restore counts and
