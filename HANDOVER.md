@@ -5,6 +5,17 @@ Continue the existing product on `codex/futurex-product` in
 and follow the current status before changing traffic or storage.
 [Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md)
 
+## Live state
+
+- Full isolated preview: https://futurex-lab-staging.onrender.com/.
+  `GET /api/version` confirms the deployed Git SHA. The service has
+  auto-deploy disabled and uses disposable synthetic data.
+- Vercel alias build fixed. Public production still serves its previous
+  release. Render production currently runs `d066353`. PR #6 is open.
+- Existing Render access cannot export the Free runtime's complete JSON
+  database. No snapshot exists in the owner's possession. Keep production
+  unchanged while the provider-assisted export route is evaluated.
+
 ## Where to start
 
 - `shared/detection/` contains FTE 3.1.1, a browser-safe offline engine. Keep
@@ -38,6 +49,12 @@ Use a fresh local PostgreSQL test database with
 use a local email fixture. The scheduler files in `ops/systemd/` can be
 checked with `systemd-analyze verify`. The backup tests use temporary keys
 and synthetic dump content.
+
+The hosted smoke needs the full SHA shown by the Render deployment.
+
+```sh
+CHROMIUM_PATH=/path/to/chromium node backend/scripts/check-staging-browser.mjs FULL_GIT_SHA
+```
 
 ## First release actions
 

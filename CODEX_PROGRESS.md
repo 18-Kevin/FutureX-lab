@@ -1,5 +1,39 @@
 # Codex progress
 
+## Hosted staging and production recovery (2026-12-10)
+
+- Recovered a writable checkout at `49c2cd3`. Corrected the linked Vercel
+  project's missing `website` root to the repository root with a static
+  redirect output. Vercel preview `dpl_77ijoaBBuEcMAxuxHLobiy7VqsAK` was READY
+  for `f7af6c3`. It is protected by Vercel Authentication.
+- Created a free, isolated Render staging service from the repository
+  root. Public HTTPS presentation, API metadata and deployed commit matched
+  on `f7af6c30f1dce0f4e282229c8adba97c154587d6`. Chromium passed the
+  redesigned homepage, cookie preferences, registration, sign-in, persistent
+  session, five tools, SMS and email, saved reports, X Lab AI, desktop and
+  Trust Lens API contract and 1440/768/390 px checks. The test account was
+  deleted. Real transactional mail remains unconfigured on staging.
+- Confirmed the live Render deployment runs `d066353` on a Free service
+  with JSON storage. The provider documents lack of shell, one-off jobs
+  and persistent-disk snapshots on Free. Inspected the exact live source
+  and found no complete server-side export route. An authenticated account
+  export omits the rest of the store. The owner confirmed there is no
+  copy available. Production and PR #6 remain in place while recovery is
+  evaluated through an authorized provider channel.
+- Hardened the verified JSON backup command to publish a private,
+  byte-for-byte snapshot without overwriting existing copies. Tested an
+  encrypted synthetic JSON snapshot, checksum, exact restore of all 12
+  collections into isolated PostgreSQL and idempotent reimport. The backend
+  suite passed 77 checks. The staging revision passed the GitHub platform
+  checks and all three unsigned platform builds.
+- Added a post-merge live verifier that waits for the expected Git SHA
+  and checks PostgreSQL, HTTPS authentication and the Vercel alias.
+  Prepared the root-level Render production settings and documented a
+  rollback that preserves writes after cutover. The live verification
+  workflow remains inactive until a safe release reaches `main`.
+
+[Hosted staging](https://futurex-lab-staging.onrender.com/) · [GitHub verification](https://github.com/18-Kevin/FutureX-lab/actions/runs/48622401297)
+
 ## Release preparation and handover (2026-12-10)
 
 - Verified 76 backend checks, 12 isolated PostgreSQL 16 integration checks, 17 desktop checks, Chrome and Edge packaging, and the production dependency license inventory.

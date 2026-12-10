@@ -178,8 +178,8 @@ before restarting.
 1. Run the full backend suite.
 2. Build extension packages and the desktop installer from the same commit.
 3. Deploy the backend.
-4. Check `/api/health`, then sign in, run a message scan, a link scan and an
-   authenticity check.
+4. Check `/api/health`, then sign in, run the five security analyzers, open a saved report and verify its
+   evidence explanation in X Lab AI.
 5. Roll back the service to the previous release if health or a critical flow
    fails. Database changes are additive in the current schema; restore from a
    backup if a migration or data change is involved.
@@ -202,7 +202,7 @@ accidentally.
 - [ ] `desktop/npm test` passes.
 - [ ] `node scripts/license-audit.mjs` passes.
 - [ ] `/api/health` returns `200` and storage is healthy.
-- [ ] Email delivery verified with a real App Password.
+- [ ] Verification and password recovery received at the controlled test inbox.
 - [ ] PostgreSQL restore verified if PostgreSQL is used.
 - [ ] Safe Browsing verified with a test key if enabled.
 - [ ] Extension packages regenerated and loaded from `dist/`.
@@ -270,3 +270,31 @@ Google sign-in needs an approved OAuth client, exact return URLs and secure
 linking to existing verified accounts. Passkeys need a long-lived WebAuthn
 relying party ID and tested account recovery. Both are deferred until the
 production origin and recovery mail are verified.
+
+### Automated release verification
+
+Require the `FutureX verification` checks for changes to `main`. Review the
+pull request and finish the data and email prerequisites before the first
+merge. Configure Render to deploy after checks pass. The separate
+`FutureX live verification` workflow runs only after a successful verification
+run on a push to `main` and is safe to run again from that branch. Keep it
+outside the set of pre-deployment required checks so it can wait for Render.
+
+The live workflow checks the full deployed Git SHA, PostgreSQL health, declared
+mail configuration, anonymous HTTPS auth routes and both Vercel redirect paths.
+It does not create accounts or send mail. Actual delivery still requires
+verification and reset links sent to the controlled inbox during release
+acceptance. A run reports failure if a successful push did not reach the
+application. Use its read-only probes from a workstation with Node 24:
+
+```sh
+FUTUREX_EXPECTED_COMMIT="$(git rev-parse HEAD)" node backend/scripts/check-auth-origin.mjs \
+  https://futurex-lab-api.onrender.com https://futurexlab.vercel.app
+```
+
+The first release has two routing changes. Keep Vercel promotion paused until
+Render has passed its standalone checks on the restored database. After the
+first promotion, Vercel remains a stable redirect while verified changes to
+the Render service deploy from `main`. Retrieve unsigned desktop installers
+and unpublished Trust Lens bundles from the matching verification run while its
+three-day test artifacts are available.

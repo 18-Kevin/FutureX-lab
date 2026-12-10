@@ -226,3 +226,23 @@ A user may delete an analysis or account and later ask for restoration.
 
 Report vulnerabilities privately through the repository owner's GitHub
 profile. Do not open a public issue containing exploitation details.
+
+## 13. Roll back a web release
+
+Record the current Vercel alias deployment ID, Render deploy ID and Git commit
+before cutover. Keep the encrypted source export, checksum, restore counts and
+database migration record off host. Use Render and GitHub deployment logs and
+the live verification workflow to locate any failing release.
+
+- If the release has not passed the pre-cutover checks, keep the existing
+  Vercel alias in place.
+- If the alias is broken, roll it back to the recorded working Vercel
+  deployment. Check the root and a synthetic verification link.
+- If the Render application is broken, roll back to a recorded build compatible
+  with the current database. Verify the deployed SHA, canonical HTTPS and
+  account and analyzer journeys with an authorized test account.
+- If the database itself is suspect, make a fresh encrypted copy and restore
+  the retained backup into an isolated target. Reconcile writes the application
+  accepted after the backup before approving a database switch. Do not point
+  the service at an empty JSON file or use an old snapshot to undo a code-only
+  release.

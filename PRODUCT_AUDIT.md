@@ -1,5 +1,17 @@
 # FutureX product and evidence audit
 
+## Hosted release and recovery audit
+
+The isolated Render deployment passed Chromium checks for account controls,
+cookie preferences, FTE 3.1.1, the five retained tools, saved reports and
+X Lab AI. Website analysis reached the public staging privacy page from Render.
+The desktop and Trust Lens bearer contract passed on staging. Full signed
+installation, notarization and Chrome and Edge storefront distribution remain
+separate checks. The test used synthetic data. There is no supported live
+database export route on the existing production Render plan.
+[Staging](https://futurex-lab-staging.onrender.com/) · [Release blockers](RELEASE_BLOCKERS.md)
+
+
 Reviewed `9799020` across public navigation, tool workspaces, the analysis and account APIs, desktop IPC, and the Trust Lens popup, service worker and page scripts.
 
 | Surface | Functions reviewed | Disposition |

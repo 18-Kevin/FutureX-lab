@@ -44,6 +44,12 @@ jobs:
         env:
           FUTUREX_TEST_POSTGRES_URL: postgres://postgres:futurex-ci-only@127.0.0.1:5432/futurex_ci_test
       - run: npm --prefix backend run build:extension
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trust-lens-unpublished-${{ github.sha }}
+          path: dist/futurex-trust-lens-*.zip
+          if-no-files-found: error
+          retention-days: 3
       - run: npm --prefix desktop test
       - run: npm --prefix backend run audit:licenses
 
@@ -69,3 +75,12 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           GH_TOKEN: ''
+      - uses: actions/upload-artifact@v4
+        with:
+          name: futurex-desktop-unsigned-${{ matrix.runner }}-${{ github.sha }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.dmg
+            desktop/release/*.AppImage
+          if-no-files-found: error
+          retention-days: 3

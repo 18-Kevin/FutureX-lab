@@ -25,12 +25,20 @@ policy URL intake and improved FTE runtime memory. See [commit-by-commit progres
 
 ## Production and release gates
 
-Vercel returned 404 for dedicated account routes and the authentication API.
-Render exposed the older auth API and recovery pages. Its health response
-reported JSON storage. A verified production snapshot, isolated restore and
-actual verification and reset delivery remain prerequisites for cutting over.
-A daily backup timer is ready for an operator-managed host. Production,
-signing, store publication, Pages and legal gates are tracked separately.
+The redesigned application is live on the isolated staging service. Chromium
+verified the five tools, authentication and session persistence, saved reports
+and X Lab AI at the hosted URL. Staging uses synthetic JSON storage.
+`/api/version` gives the exact running SHA and FTE 3.1.1. Live email
+verification and recovery still need a configured test sender and inbox.
+[Hosted staging](https://futurex-lab-staging.onrender.com/)
+
+The public alias still serves the older version and PR #6 is open.
+Vercel's project can build the branch from the corrected root. Production
+Render continues on `d066353` with an ephemeral JSON store. A complete
+encrypted live snapshot is unavailable through existing authorized access.
+A synthetic 12-collection copy passed a checksum, byte comparison,
+PostgreSQL restore and repeat import. The owner must arrange a supported
+production export and verify actual sender delivery before a safe cutover.
 [Release blockers](RELEASE_BLOCKERS.md)
 
 The learned models are English SMS and email models. Source-tagged Hindi,

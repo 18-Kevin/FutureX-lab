@@ -3,12 +3,13 @@
 # The free-tier blueprint uses an external PostgreSQL database for durable
 # storage because Render free web services do not provide a persistent disk.
 # Set DATABASE_URL in the dashboard (a free PostgreSQL tier from a provider
-# such as Neon or Supabase is sufficient for evaluation). If the operator
-# approves a paid Render plan with a disk, use DB_DRIVER=json and DATABASE_PATH
-# on the mounted volume instead.
+# such as Neon or Supabase is sufficient for evaluation). Apply to the existing
+# production service only after its current database is secured and restored.
 services:
   - type: web
-    name: futurex-lab
+    name: futurex-lab-api
+    branch: main
+    autoDeployTrigger: checksPass
     runtime: node
     plan: free
     buildCommand: npm --prefix backend ci --omit=dev
@@ -18,7 +19,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: DB_DRIVER
         value: postgres
       # Set in the dashboard. Never put a connection string in this file.

@@ -26,6 +26,14 @@ test('JSON backup validates and copies the live database', () => {
   assert.match(stdout, /SHA-256: [a-f0-9]{64}/);
   assert.match(stdout, /Users: 1; analyses: 1/);
   assert.deepEqual(JSON.parse(fs.readFileSync(out, 'utf8')).users, [{ id: 'u1' }]);
+  assert.deepEqual(fs.readFileSync(out), fs.readFileSync(source));
+  if (process.platform !== 'win32') assert.equal(fs.statSync(out).mode & 0o777, 0o600);
+
+  fs.writeFileSync(source, JSON.stringify({ users: [], analyses: [] }));
+  const second = spawnSync(process.execPath, [SCRIPT, '--source', source, '--out', out], { encoding: 'utf8' });
+  assert.notEqual(second.status, 0);
+  assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).users.length, 1);
+  assert.deepEqual(fs.readdirSync(path.dirname(out)), ['copy.json']);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 

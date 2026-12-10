@@ -1,0 +1,48 @@
+name: FutureX live verification
+
+on:
+  workflow_run:
+    workflows: [FutureX verification]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: futurex-live-verification
+  cancel-in-progress: true
+
+jobs:
+  verify-live:
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FUTUREX_EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.FUTUREX_EXPECTED_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Wait for the checked commit and verify production routing
+        run: |
+          for attempt in {1..16}; do
+            if node backend/scripts/check-auth-origin.mjs \
+              https://futurex-lab-api.onrender.com https://futurexlab.vercel.app; then
+              echo "Verified production revision ${FUTUREX_EXPECTED_COMMIT}"
+              exit 0
+            fi
+            if [ "$attempt" -lt 16 ]; then sleep 25; fi
+          done
+          echo "::error::Production did not serve the expected healthy release. Review Render, Vercel and RECOVERY.md."
+          exit 1

@@ -8,6 +8,10 @@ if (!candidate) {
 
 const getOrigin = value => getPublicOrigin({ NODE_ENV: 'production', FRONTEND_URL: value });
 const origin = getOrigin(candidate);
+const expectedCommit = process.env.FUTUREX_EXPECTED_COMMIT;
+if (expectedCommit && !/^[a-f0-9]{40}$/.test(expectedCommit)) {
+  throw new Error('FUTUREX_EXPECTED_COMMIT must be a full lowercase Git SHA.');
+}
 
 async function read(host, route) {
   return fetch(host + route, { redirect: 'manual', signal: AbortSignal.timeout(25000) });
@@ -25,9 +29,19 @@ const checks = new Map([
   ['/api/health', async response => {
     if (!response.ok) return false;
     const health = await response.json();
-    return health.status === 'ok' && health.publicOrigin === origin && health.emailConfigured === true;
+    return health.status === 'ok' && health.publicOrigin === origin && health.emailConfigured === true &&
+      (!expectedCommit || (health.storage === 'postgres' && health.checks?.storage?.ok === true &&
+        health.release?.commit === expectedCommit));
   }]
 ]);
+
+if (expectedCommit) {
+  checks.set('/api/version', async response => {
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return false;
+    const version = await response.json();
+    return version.commit === expectedCommit && version.staging === false && Boolean(version.appVersion);
+  });
+}
 
 async function check(host, route, predicate) {
   try {
@@ -46,7 +60,8 @@ const results = await Promise.all([...checks].map(([route, predicate]) => check(
 if (alias) {
   const legacy = getOrigin(alias);
   const marker = '/verify-email?token=futurex-release-check';
-  results.push(await check(legacy, marker, async response =>
-    response.status === 303 && response.headers.get('location') === origin + marker));
+  const routes = ['/', marker];
+  results.push(...await Promise.all(routes.map(route => check(legacy, route, async response =>
+    response.status === 303 && response.headers.get('location') === origin + route))));
 }
 if (results.some(ok => !ok)) process.exitCode = 1;
