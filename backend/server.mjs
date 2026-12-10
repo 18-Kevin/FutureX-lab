@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import path from 'node:path';
-import { connectDB, disconnectDB } from './config/database.mjs';
+import { connectDB, disconnectDB, healthCheck, storageDriver } from './config/database.mjs';
 import { initEmailService, emailConfigured } from './config/email.mjs';
 import { aiStatus } from './config/ai.mjs';
 import { generalLimiter } from './middleware/rateLimiter.mjs';
@@ -90,13 +90,22 @@ app.use('/api', generalLimiter);
 app.use(csrfCookie);
 app.use(csrfProtection);
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
   const ai = aiStatus();
-  res.json({
-    status: 'ok',
+  const startedAt = Date.now();
+  let storage;
+  try {
+    const result = await healthCheck();
+    storage = { ok: result.ok, driver: result.driver, latencyMs: Date.now() - startedAt };
+  } catch (error) {
+    storage = { ok: false, driver: storageDriver(), latencyMs: Date.now() - startedAt };
+  }
+  res.status(storage.ok ? 200 : 503).json({
+    status: storage.ok ? 'ok' : 'degraded',
     time: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
-    storage: process.env.DATABASE_URL && process.env.DB_DRIVER !== 'json' ? 'postgres' : 'json',
+    storage: storage.driver,
+    checks: { storage },
     ai: {
       configured: ai.configured,
       provider: ai.preferred,

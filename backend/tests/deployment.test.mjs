@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..', '..');
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+test('Render blueprint stays free-tier and uses durable PostgreSQL storage', () => {
+  const yaml = read('render.yaml');
+  assert.match(yaml, /^\s*plan:\s*free\s*$/m);
+  assert.match(yaml, /^\s*healthCheckPath:\s*\/api\/health\s*$/m);
+  assert.match(yaml, /key:\s*DATABASE_URL/);
+  assert.doesNotMatch(yaml, /^\s*disk:\s*$/m, 'free web services have no persistent disk');
+  assert.doesNotMatch(yaml, /postgres:\/\/[^\s]+/i, 'connection strings must stay in the dashboard');
+});
+
+test('deployment and recovery documentation is present', () => {
+  const deployment = read('DEPLOYMENT.md');
+  const recovery = read('RECOVERY.md');
+  assert.match(deployment, /\/api\/health/);
+  assert.match(deployment, /backup:json/);
+  assert.match(recovery, /pg_dump/);
+  assert.match(recovery, /JWT_SECRET/);
+  assert.match(recovery, /deleteAppDataOnUninstall/);
+});

@@ -1,6 +1,6 @@
 # FutureX scam-language model benchmark
 
-Generated: 2026-12-09T12:24:12.726Z
+Generated: 2026-12-10T09:45:51.361Z
 
 ## Model
 

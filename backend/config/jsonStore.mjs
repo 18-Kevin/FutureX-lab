@@ -130,6 +130,15 @@ export async function connectDB() {
   console.log(`JSON database ready (${db.users.length} users, ${db.analyses.length} analyses)`);
 }
 
+export async function healthCheck() {
+  const data = getDB();
+  const stats = fs.statSync(DB_PATH);
+  return {
+    ok: Array.isArray(data.users) && stats.size > 0,
+    driver: 'json'
+  };
+}
+
 export async function disconnectDB() {
   if (db) saveDB();
   db = null;

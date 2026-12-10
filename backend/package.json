@@ -17,7 +17,8 @@
     "migrate:postgres": "node scripts/migrate-json-to-postgres.mjs --source ./database.json",
     "test:browser": "node --test tests/browser.test.mjs",
     "build:extension": "node scripts/build-extension.mjs",
-    "audit:licenses": "node ../scripts/license-audit.mjs"
+    "audit:licenses": "node ../scripts/license-audit.mjs",
+    "backup:json": "node scripts/backup-json.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

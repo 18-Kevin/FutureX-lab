@@ -78,6 +78,16 @@ Outputs:
 
 `npm run pack` produces only the unpacked directory.
 
+Verify the installer without leaving it installed:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/verify-installer.ps1
+```
+
+The script silently installs to a temporary directory, checks the executable,
+uninstaller and licence resources, uninstalls, and confirms that a user-data
+marker survives.
+
 The installer is **unsigned** until an Authenticode certificate is configured.
 Windows SmartScreen will warn on first run. Do not describe the build as signed
 without a verified signature.

@@ -59,7 +59,7 @@
         <p class="eyebrow">Trust / Privacy</p>
         <h1>Privacy, <em>without the fog.</em></h1>
         <p class="lede">What FutureX Lab collects when you use the analyzers, the extension or an account; where it goes; how long it stays; and how to get it back or delete it.</p>
-        <div class="legal-meta"><span>Effective 9 December 2026</span><span>FutureX Lab</span><span>Plain-language notice</span></div>
+        <div class="legal-meta"><span>Effective 10 December 2026</span><span>FutureX Lab</span><span>Plain-language notice</span></div>
       </div>
     </section>
     <section class="section legal-section">
@@ -82,7 +82,7 @@
           <p class="legal-note"><strong>Review status.</strong> This page describes the shipped software in plain language. It is not legal advice. The operator of a public deployment must have it reviewed by a qualified lawyer for the hosting region, consumer-law obligations and provider contracts before relying on it.</p>
 
     <h2 id="scope">1. Scope and operator</h2>
-    <p>This notice applies to the FutureX Lab website, analyzers, writing tools, account area and browser extension. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</p>
+    <p>This notice applies to the FutureX Lab website, message and link scanners, trust analyzers, content-provenance checks, account area, browser extension and Windows desktop app. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:futurexlab1@gmail.com">futurexlab1@gmail.com</a>.</p>
     <p>This repository can be self-hosted. If you use a deployment run by someone else, that operator is responsible for the deployment and may add its own notices. A public operator must replace the contact and jurisdiction details on this page with its own.</p>
 
     <h2 id="data">2. What we collect</h2>
@@ -101,7 +101,7 @@
     <ul>
       <li>For each signed-in analysis: the tool used, title, score, verdict, confidence, summary, takeaways, signals, metrics, AI provider and model, timestamps, and source metadata.</li>
       <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted policy, terms, platform or text-provenance content, the analysed URL and page title, or file name and size. Uploaded image, video and document bytes are processed in memory and are not stored.</li>
-      <li>Writing refinement results are stored as a summary, notes, word counts and a 300-character source preview. The full original and revised text are returned to your browser and are not saved as a full document in analysis history.</li>
+      <li>Desktop checks run locally. Their history is kept in the app's own user-data folder and is uploaded only when you explicitly choose to save a result or load account history. Saved results follow the same server-side retention rules described here.</li>
     </ul>
     <h3>Usage and consent</h3>
     <ul>
@@ -119,20 +119,20 @@
     </ul>
 
     <h2 id="ai">3. AI processing</h2>
-    <p>The deterministic analyzers produce the score and signals. AI is used only to explain those findings, answer questions in the Lab Guide and refine writing. When AI is enabled, excerpts of the submitted text (up to about 2,600 characters), the deterministic findings and, for chat, your recent messages are sent to the configured provider.</p>
+    <p>The deterministic analyzers produce the score and signals. AI is used only to rewrite those findings in plain language when the operator has configured a provider and you explicitly consent to an AI explanation. In that case, an excerpt of the submitted text (up to about 2,600 characters) and the deterministic findings are sent to the configured provider. The verdict is never delegated to the model.</p>
     <ul>
       <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>
       <li><strong>Ollama</strong> is an optional self-hosted or operator-hosted model. In that mode, prompts are sent to the endpoint configured by the operator.</li>
       <li>If no provider is configured or the provider fails, the analyzers still return their deterministic result without an AI explanation.</li>
     </ul>
-    <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or chat. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
+    <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or an AI explanation. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
 
     <h2 id="cookies">4. Cookies and local storage</h2>
     <p>Essential storage is always on because the service cannot authenticate you or protect forms without it. Optional analytics and interface preferences run only after you choose them. The full list is on the <a href="/cookies">Cookies &amp; storage</a> page.</p>
 
     <h2 id="why">5. Why we process it</h2>
     <ul>
-      <li><strong>To provide the service you ask for:</strong> run analyses, save history, refine writing and operate your account.</li>
+      <li><strong>To provide the service you ask for:</strong> run analyses, save history and operate your account.</li>
       <li><strong>To keep the service safe:</strong> authenticate sessions, prevent abuse, rate-limit requests, detect suspicious sign-ins and maintain audit records.</li>
       <li><strong>With your consent:</strong> optional analytics, interface preferences and product updates. You can withdraw consent at any time.</li>
       <li><strong>To communicate:</strong> send verification, password, security and deletion notices, and reply to support messages.</li>
@@ -144,7 +144,7 @@
     <p>We do not sell personal data and we do not run third-party advertising or cross-site tracking. Data is shared only with providers needed to operate the service:</p>
     <ul>
       <li><strong>Hosting and database infrastructure</strong> selected by the operator. A PostgreSQL database may store the same records described here.</li>
-      <li><strong>Groq</strong> for AI explanations, chat and writing refinement when Groq is configured.</li>
+      <li><strong>Groq</strong> for AI explanations when Groq is configured and you consent.</li>
       <li><strong>Gmail / Google SMTP</strong> for transactional email delivery from the project support address.</li>
       <li><strong>Google Fonts</strong> to load typography. Your browser contacts Google and your IP address is visible to that provider; fonts are not used for tracking by FutureX Lab.</li>
       <li><strong>Authorities</strong> only where a valid legal request requires disclosure, or to protect the service and its users from abuse.</li>

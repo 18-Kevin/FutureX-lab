@@ -129,6 +129,11 @@ export async function connectDB() {
   console.log(`PostgreSQL database ready (${users} users, ${analyses} analyses)`);
 }
 
+export async function healthCheck() {
+  await query('SELECT 1');
+  return { ok: true, driver: 'postgres' };
+}
+
 export async function disconnectDB() {
   if (pool) await pool.end();
   pool = null;

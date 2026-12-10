@@ -1,8 +1,16 @@
+# FutureX Lab on Render.
+#
+# The free-tier blueprint uses an external PostgreSQL database for durable
+# storage because Render free web services do not provide a persistent disk.
+# Set DATABASE_URL in the dashboard (a free PostgreSQL tier from a provider
+# such as Neon or Supabase is sufficient for evaluation). If the operator
+# approves a paid Render plan with a disk, use DB_DRIVER=json and DATABASE_PATH
+# on the mounted volume instead.
 services:
   - type: web
     name: futurex-lab
     runtime: node
-    plan: starter
+    plan: free
     rootDir: backend
     buildCommand: npm ci --omit=dev
     startCommand: npm start
@@ -13,12 +21,10 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: DB_DRIVER
-        value: json
-      # JSON driver by default. To switch to PostgreSQL, set DB_DRIVER=postgres,
-      # remove DATABASE_PATH, add DATABASE_URL in the dashboard and run the
-      # migration script once.
-      - key: DATABASE_PATH
-        value: /var/data/futurex/database.json
+        value: postgres
+      # Set in the dashboard. Never put a connection string in this file.
+      - key: DATABASE_URL
+        sync: false
       - key: PGSSL
         value: "true"
       - key: ADMIN_EMAILS
@@ -30,6 +36,8 @@ services:
       - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: GROQ_API_KEY
+        sync: false
+      - key: GOOGLE_SAFE_BROWSING_KEY
         sync: false
       - key: EMAIL_SERVICE
         value: gmail
@@ -49,7 +57,3 @@ services:
         value: "900000"
       - key: RATE_LIMIT_MAX_REQUESTS
         value: "300"
-    disk:
-      name: futurex-data
-      mountPath: /var/data
-      sizeGB: 1

@@ -147,6 +147,8 @@ test('health and CSRF bootstrap are public', async () => {
   const body = await health.json();
   assert.equal(body.status, 'ok');
   assert.ok(['json', 'postgres'].includes(body.storage));
+  assert.equal(body.checks.storage.ok, true);
+  assert.ok(Number.isFinite(body.checks.storage.latencyMs));
 });
 
 test('state-changing requests are rejected without CSRF', async () => {

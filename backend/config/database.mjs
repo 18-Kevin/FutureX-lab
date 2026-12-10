@@ -34,6 +34,12 @@ export async function disconnectDB() {
   store = jsonStore;
 }
 
+export function storageDriver() {
+  return store === jsonStore ? 'json' : 'postgres';
+}
+
+export const healthCheck = (...args) => store.healthCheck(...args);
+
 export const findUserByEmail = (...args) => store.findUserByEmail(...args);
 export const createUser = (...args) => store.createUser(...args);
 export const findUserById = (...args) => store.findUserById(...args);

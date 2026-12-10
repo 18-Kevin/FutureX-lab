@@ -8,13 +8,14 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
 const OUT = path.join(ROOT, 'backend', 'public');
-const EFFECTIVE = '9 December 2026';
+const EFFECTIVE = '10 December 2026';
 const CONTACT = 'futurexlab1@gmail.com';
 
 const nav = `
       <nav class="nav-links" aria-label="Main navigation">
         <a class="nav-link" href="/#trust">Trust analyzers</a>
-        <a class="nav-link" href="/#ai-detect">Provenance</a>
+        <a class="nav-link" href="/#scanner">Message scanner</a>
+        <a class="nav-link" href="/#authenticity">Authenticity</a>
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -30,8 +31,8 @@ const footer = `
       <div class="footer-col">
         <h3>Tools</h3>
         <a href="/#trust">Trust analyzers</a>
-        <a href="/#ai-detect">Provenance</a>
-        <a href="/#refine">Writing refinement</a>
+        <a href="/#scanner">Message scanner</a>
+        <a href="/#authenticity">Authenticity</a>
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">
@@ -102,8 +103,8 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
   <div class="mobile-menu" id="mobileMenu">
     <div class="container">
       <a href="/#trust">Trust analyzers <span>01</span></a>
-      <a href="/#ai-detect">Provenance <span>02</span></a>
-      <a href="/#refine">Writing refinement <span>03</span></a>
+      <a href="/#scanner">Message scanner <span>02</span></a>
+      <a href="/#authenticity">Authenticity <span>03</span></a>
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -169,7 +170,7 @@ const privacy = legalDoc({
   reviewNote: true,
   content: `
     <h2 id="scope">1. Scope and operator</h2>
-    <p>This notice applies to the FutureX Lab website, analyzers, writing tools, account area and browser extension. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
+    <p>This notice applies to the FutureX Lab website, message and link scanners, trust analyzers, content-provenance checks, account area, browser extension and Windows desktop app. The service is operated by the FutureX Lab project. Privacy and support enquiries go to <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
     <p>This repository can be self-hosted. If you use a deployment run by someone else, that operator is responsible for the deployment and may add its own notices. A public operator must replace the contact and jurisdiction details on this page with its own.</p>
 
     <h2 id="data">2. What we collect</h2>
@@ -188,7 +189,7 @@ const privacy = legalDoc({
     <ul>
       <li>For each signed-in analysis: the tool used, title, score, verdict, confidence, summary, takeaways, signals, metrics, AI provider and model, timestamps, and source metadata.</li>
       <li>A short preview of submitted source material is stored with the result: up to 300 characters of pasted policy, terms, platform or text-provenance content, the analysed URL and page title, or file name and size. Uploaded image, video and document bytes are processed in memory and are not stored.</li>
-      <li>Writing refinement results are stored as a summary, notes, word counts and a 300-character source preview. The full original and revised text are returned to your browser and are not saved as a full document in analysis history.</li>
+      <li>Desktop checks run locally. Their history is kept in the app's own user-data folder and is uploaded only when you explicitly choose to save a result or load account history. Saved results follow the same server-side retention rules described here.</li>
     </ul>
     <h3>Usage and consent</h3>
     <ul>
@@ -206,20 +207,20 @@ const privacy = legalDoc({
     </ul>
 
     <h2 id="ai">3. AI processing</h2>
-    <p>The deterministic analyzers produce the score and signals. AI is used only to explain those findings, answer questions in the Lab Guide and refine writing. When AI is enabled, excerpts of the submitted text (up to about 2,600 characters), the deterministic findings and, for chat, your recent messages are sent to the configured provider.</p>
+    <p>The deterministic analyzers produce the score and signals. AI is used only to rewrite those findings in plain language when the operator has configured a provider and you explicitly consent to an AI explanation. In that case, an excerpt of the submitted text (up to about 2,600 characters) and the deterministic findings are sent to the configured provider. The verdict is never delegated to the model.</p>
     <ul>
       <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>
       <li><strong>Ollama</strong> is an optional self-hosted or operator-hosted model. In that mode, prompts are sent to the endpoint configured by the operator.</li>
       <li>If no provider is configured or the provider fails, the analyzers still return their deterministic result without an AI explanation.</li>
     </ul>
-    <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or chat. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
+    <p>Do not submit privileged legal material, trade secrets, health data, credentials or other sensitive personal data to the analyzers or an AI explanation. FutureX Lab is a research and productivity tool, not a confidential legal or medical service.</p>
 
     <h2 id="cookies">4. Cookies and local storage</h2>
     <p>Essential storage is always on because the service cannot authenticate you or protect forms without it. Optional analytics and interface preferences run only after you choose them. The full list is on the <a href="/cookies">Cookies &amp; storage</a> page.</p>
 
     <h2 id="why">5. Why we process it</h2>
     <ul>
-      <li><strong>To provide the service you ask for:</strong> run analyses, save history, refine writing and operate your account.</li>
+      <li><strong>To provide the service you ask for:</strong> run analyses, save history and operate your account.</li>
       <li><strong>To keep the service safe:</strong> authenticate sessions, prevent abuse, rate-limit requests, detect suspicious sign-ins and maintain audit records.</li>
       <li><strong>With your consent:</strong> optional analytics, interface preferences and product updates. You can withdraw consent at any time.</li>
       <li><strong>To communicate:</strong> send verification, password, security and deletion notices, and reply to support messages.</li>
@@ -231,7 +232,7 @@ const privacy = legalDoc({
     <p>We do not sell personal data and we do not run third-party advertising or cross-site tracking. Data is shared only with providers needed to operate the service:</p>
     <ul>
       <li><strong>Hosting and database infrastructure</strong> selected by the operator. A PostgreSQL database may store the same records described here.</li>
-      <li><strong>Groq</strong> for AI explanations, chat and writing refinement when Groq is configured.</li>
+      <li><strong>Groq</strong> for AI explanations when Groq is configured and you consent.</li>
       <li><strong>Gmail / Google SMTP</strong> for transactional email delivery from the project support address.</li>
       <li><strong>Google Fonts</strong> to load typography. Your browser contacts Google and your IP address is visible to that provider; fonts are not used for tracking by FutureX Lab.</li>
       <li><strong>Authorities</strong> only where a valid legal request requires disclosure, or to protect the service and its users from abuse.</li>
@@ -291,7 +292,7 @@ const terms = legalDoc({
   reviewNote: true,
   content: `
     <h2 id="service">1. The service</h2>
-    <p>FutureX Lab provides deterministic analyzers for privacy policies, terms, platform practices and website credibility; provenance checks for text, documents, images and video; an AI-assisted writing editor; an AI guide; an account area; and a browser extension. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
+    <p>FutureX Lab provides deterministic analyzers for messages, links, privacy policies, terms, platform practices and website credibility; provenance checks for text, documents, images and video; an account area; a browser extension; and a Windows desktop app. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
 
     <h2 id="accounts">2. Accounts</h2>
     <ul>
@@ -302,7 +303,7 @@ const terms = legalDoc({
     </ul>
 
     <h2 id="acceptable">3. Acceptable use</h2>
-    <p>You may use FutureX Lab for lawful research, review, writing and education. You may not:</p>
+    <p>You may use FutureX Lab for lawful research, review, education and personal safety checks. You may not:</p>
     <ul>
       <li>Analyse other people's private documents, messages or data without their permission, or use the service for surveillance, harassment, discrimination or retaliation.</li>
       <li>Circumvent rate limits, authentication, access controls or the website SSRF protections, or probe private networks and internal services.</li>
@@ -419,7 +420,7 @@ const disclaimer = legalDoc({
     <p>Confidence describes how much evidence the tool had, not how likely a conclusion is to be correct. Low confidence means the text or file was short, sparse or partially extracted. High confidence means more evidence was available. Both labels can coexist with an incorrect interpretation; read the individual signals and their evidence before acting.</p>
 
     <h2 id="ai">3. What AI does and does not do</h2>
-    <p>The deterministic result is the source of truth. AI may rewrite the summary, suggest takeaways, answer questions or revise writing. It receives the findings and a short excerpt, not your password or account identity. It can misunderstand context, omit nuance or produce plausible but incorrect language.</p>
+    <p>The deterministic result is the source of truth. When you consent to an AI explanation, AI may rewrite the summary and suggest takeaways. It receives the findings and a short excerpt, not your password or account identity. It can misunderstand context, omit nuance or produce plausible but incorrect language. The model never decides the verdict.</p>
     <p>AI output is not a legal opinion, compliance certification, forensic report or detector result. When AI is unavailable, the deterministic result remains valid and is shown without an AI explanation.</p>
 
     <h2 id="authorship">4. AI-authorship and provenance signals</h2>
@@ -593,7 +594,7 @@ const extension = `
       <div class="container">
         <p class="eyebrow">Product / Browser extension</p>
         <h1>Read the fine print <em>where it lives.</em></h1>
-        <p class="lede">A Manifest V3 companion for Chrome and Edge that detects policy and cookie links locally, checks website credibility, and analyses selected text only when you confirm.</p>
+        <p class="lede">A Manifest V3 companion for Chrome and Edge that checks suspicious links and selected text offline, detects policy and cookie links locally, and runs a website-credibility check only when you ask.</p>
       </div>
     </section>
     <section class="section legal-section">
@@ -601,9 +602,10 @@ const extension = `
         <article class="legal-doc">
           <h2>What it does</h2>
           <ul>
+            <li>Checks the current link with the shared detection engine entirely in your browser, with no token and no network request.</li>
+            <li>Checks selected text locally for scam and manipulation signals; saving a report to your account is a separate, confirmed action.</li>
+            <li>Runs a website-credibility check for the current site on request; the server fetches the public page, never your tab.</li>
             <li>Looks for privacy, terms and cookie-policy links on the page and offers a quiet prompt.</li>
-            <li>Runs a website-credibility check for the current site on request.</li>
-            <li>Sends selected text for provenance review from the context menu, after a confirmation step.</li>
             <li>Remembers per-site controls and lets you switch off prompts or notifications.</li>
           </ul>
 
@@ -618,10 +620,11 @@ const extension = `
           <h2>Install locally</h2>
           <ol class="steps">
             <li>Download or clone the FutureX Lab repository.</li>
+            <li>In a terminal, run <code>cd backend &amp;&amp; npm install &amp;&amp; npm run build:extension</code>. This bundles the shared engine and writes Chrome and Edge packages to <code>dist/</code>.</li>
             <li>Open <code>chrome://extensions</code> in Chrome or <code>edge://extensions</code> in Edge.</li>
             <li>Turn on <strong>Developer mode</strong> and choose <strong>Load unpacked</strong>.</li>
-            <li>Select the repository's <code>extension</code> folder.</li>
-            <li>Open the extension popup, paste the token you create below, and save.</li>
+            <li>Select <code>dist/extension-chrome</code> or <code>dist/extension-edge</code>.</li>
+            <li>Open the extension popup. Offline link and selected-text checks work immediately; paste the token you create below to save server reports.</li>
           </ol>
           <p class="panel-note">The extension is distributed as source in this repository. Store publication, signing and a privacy-policy URL on the store listing are deployment tasks that require the operator's own developer accounts.</p>
 
@@ -631,7 +634,7 @@ const extension = `
               <thead><tr><th>Permission</th><th>Why</th></tr></thead>
               <tbody>
                 <tr><td><code>storage</code></td><td>Save the token, per-site choices and prompt state locally.</td></tr>
-                <tr><td><code>contextMenus</code></td><td>Add “Analyse selected text with FutureX”.</td></tr>
+                <tr><td><code>contextMenus</code></td><td>Add “Check selected text with FutureX (local)”.</td></tr>
                 <tr><td><code>activeTab</code> / optional host access</td><td>Read the current page only after you click the extension or grant that site.</td></tr>
                 <tr><td><code>scripting</code></td><td>Inject the local policy scan and confirmation panel after you act.</td></tr>
                 <tr><td><code>notifications</code></td><td>Optional completion notice; can be switched off.</td></tr>
@@ -720,7 +723,7 @@ const pages = {
     slug: 'extension',
     title: 'Browser Extension',
     description:
-      'The FutureX Lab Manifest V3 extension: local policy detection, website checks, confirmed selected-text analysis, per-site controls and token management.',
+      'The FutureX Lab Manifest V3 extension: offline scam and link checks, local policy detection, website credibility checks, confirmed selected-text analysis, per-site controls and token management.',
     body: extension,
     scripts: '<script src="/extension.js?v=1"></script>'
   })

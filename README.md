@@ -26,6 +26,9 @@ verdict; an optional language model may only explain computed evidence.
 | `extension/` | Trust Lens Manifest V3 extension for Chrome and Edge |
 | `desktop/` | Electron desktop app for Windows (macOS/Linux prepared) |
 | `dist/` | Generated extension packages (git-ignored) |
+| `DEPLOYMENT.md` | Production configuration, storage, backups, release checklist |
+| `RECOVERY.md` | Restore, incident and rollback procedures |
+| `compliance/` | Licence audit, dependency inventory, CLA and private-repo checklist |
 | `DEVELOPMENT_STATUS.md` | Milestone log, limitations and resume instructions |
 
 ## Features
@@ -173,15 +176,19 @@ cd backend
 npm test
 ```
 
-- `tests/engine.test.mjs` — EN/HI/DE/AR fixtures, phishing links, sender
+- `tests/detection.test.mjs` — EN/HI/DE/AR fixtures, phishing links, sender
   spoofing, prompt injection, bounds, caveats and benchmark floor.
 - `tests/analyzers.test.mjs` — policy analyzers and bounded authenticity.
-- `tests/integration.test.mjs` — live server: CSRF, auth, detection
+- `tests/integration.test.mjs` — live server: health, CSRF, auth, detection
   persistence, consent, history, extension tokens, admin and deletion.
 - `tests/browser.test.mjs` — Chromium/Edge flow for registration, dashboard,
   scanner and the authenticity workbench.
 - `tests/extension.test.mjs` — manifest hygiene, CSP and the bundled engine
   running offline.
+- `tests/performance.test.mjs` — repeated message and link scans stay
+  interactive.
+- `tests/backup.test.mjs` — JSON backup validates and copies the store, and
+  refuses corrupt input.
 - `tests/pages.test.mjs`, `tests/security.test.mjs` — page/asset integrity and
   security helpers.
 
@@ -227,7 +234,10 @@ Never commit `.env`, `FUTURTEX KEYS.txt` or a populated database.
 Cookie-authenticated mutations require `X-CSRF-Token`; Bearer requests are
 exempt. `GET /api/csrf` seeds the token.
 
-## Deployment
+## Deployment and recovery
+
+See [`DEPLOYMENT.md`](DEPLOYMENT.md) for the full checklist and
+[`RECOVERY.md`](RECOVERY.md) for restore and incident procedures.
 
 The app is a standard Node service. Render, Railway, Fly.io or a VPS works.
 
@@ -236,8 +246,11 @@ The app is a standard Node service. Render, Railway, Fly.io or a VPS works.
 3. Use PostgreSQL or mount a persistent disk for the JSON store.
 4. Configure email, `ADMIN_EMAILS` and `CONTACT_EMAIL`.
 5. Put the service behind HTTPS.
-6. Enable provider health checks on `/api/health`.
-7. Run tests before deploy.
+6. Enable provider health checks on `/api/health`. It returns `200` when the
+   storage check passes and `503` when it fails.
+7. Back up the JSON store with `cd backend && npm run backup:json`, or use
+   managed PostgreSQL snapshots.
+8. Run tests before deploy.
 
 `render.yaml` contains a starter service, a disk for the JSON driver and
 secret placeholders. Set values in the provider dashboard.
