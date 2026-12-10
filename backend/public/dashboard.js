@@ -487,7 +487,8 @@
     els.detailSignals.replaceChildren();
     for (const signal of analysis.signals || []) {
       const card = document.createElement('div');
-      card.className = ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
+      const coverage = signal.category === 'coverage' || signal.id === 'ml-not-applied';
+      card.className = coverage ? 'info' : ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
       const title = document.createElement('b');
       title.textContent = `${signal.title}: `;
       card.append(title, document.createTextNode(signal.detail || ''));

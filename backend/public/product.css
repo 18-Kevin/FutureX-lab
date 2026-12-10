@@ -206,6 +206,8 @@
 .product-workspace .score-panel,.product-workspace .result-summary { background: #f1f5fd; border: 1px solid #dbe5f5; border-radius: 10px; }
 .product-workspace .signal-card { background: #fbfcff; border-color: #d9e2ef; }
 .product-workspace .signal-card small { display: block; color: #374d71; background: #ebf1fb; border-radius: 5px; padding: 7px 9px; font-family: var(--mono); font-size: .76rem; }
+.product-workspace .signal-card.info .signal-icon { color: #27406f; background: #e4ecfa; }
+.dashboard-surface .signal-list > .info { border-left: 3px solid #6984b1; }
 .score-detail { max-width: 132px; color: #435473; font-size: .78rem; }
 .score-detail summary { cursor: pointer; width: max-content; padding: 6px 9px; border: 1px solid #bcc9db; border-radius: 7px; background: #ffffffa8; font-weight: 750; list-style: none; }
 .score-detail summary::after { content: ' +'; }

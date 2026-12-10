@@ -226,6 +226,15 @@ test(
     await page.waitForSelector('.assistant-answer strong');
     assert.ok((await page.locator('.assistant-answer').textContent()).includes('risk'));
 
+    await page.goto(BASE + '/tools/message');
+    await page.fill('#messageInput', 'Hi hello okay!');
+    await page.click('#scanMessageButton');
+    await page.waitForSelector('#scanResults:not([hidden])');
+    assert.equal((await page.textContent('#scanBadge')).trim(), 'Uncertain');
+    assert.equal(await page.locator('#scanEvidence .signal-card.good').count(), 0);
+    assert.equal(await page.locator('#scanEvidence .signal-card.info').count(), 2);
+    assert.ok(await page.getByRole('heading', { name: 'More context needed' }).isVisible());
+
     await page.goto(BASE + '/tools/link');
     await page.click('#loadPhishingDemo');
     await page.click('#scanLinkButton');
@@ -251,7 +260,8 @@ test(
     assert.equal(await page.locator('#authenticityUpload').count(), 0);
     await page.selectOption('#historyFilter', 'message');
     await page.locator('.history-item .score-dot.bad').waitFor();
-    await page.getByRole('button', { name: 'View', exact: true }).first().click();
+    await page.locator('.history-item').filter({ has: page.locator('.score-dot.bad') })
+      .getByRole('button', { name: 'View', exact: true }).first().click();
     await page.locator('#detailDialog[open]').waitFor();
     assert.match(await page.locator('#detailVerdict').textContent(), /High risk/);
     assert.equal(await page.locator('.detail-diagnostics').getAttribute('open'), null);

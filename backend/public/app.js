@@ -125,7 +125,8 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
 
       const body = document.createElement('div');
       const heading = document.createElement('h5');
-      heading.textContent = signal.title || 'Signal';
+      const coverageLabels = { 'insufficient-evidence': 'More context needed', 'ml-not-applied': 'Limited model coverage' };
+      heading.textContent = Object.hasOwn(coverageLabels, signal.id) ? coverageLabels[signal.id] : signal.title || 'Signal';
       const detail = document.createElement('p');
       detail.textContent = signal.detail || '';
       body.append(heading, detail);
@@ -273,11 +274,12 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
   }
 
   function signalStatus(signal) {
+    if (signal.category === 'coverage' || signal.id === 'ml-not-applied') return 'info';
     return ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
   }
 
   function signalIcon(status) {
-    return status === 'good' ? '✓' : status === 'warn' ? '!' : '×';
+    return { good: '✓', warn: '!', bad: '×', info: 'i' }[status];
   }
 
   function fillEvidence(container, signals, limit = 12) {
@@ -291,10 +293,12 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
       const icon = document.createElement('div');
       icon.className = 'signal-icon';
       icon.textContent = signalIcon(status);
+      icon.setAttribute('aria-hidden', 'true');
 
       const body = document.createElement('div');
       const heading = document.createElement('h5');
-      heading.textContent = signal.title || 'Signal';
+      const coverageLabels = { 'insufficient-evidence': 'More context needed', 'ml-not-applied': 'Limited model coverage' };
+      heading.textContent = Object.hasOwn(coverageLabels, signal.id) ? coverageLabels[signal.id] : signal.title || 'Signal';
       const detail = document.createElement('p');
       detail.textContent = signal.detail || '';
       body.append(heading, detail);
@@ -351,11 +355,10 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     }
 
     const meta = [];
-    if (analysis.confidence === 'low') meta.push('Limited evidence');
-    if (analysis.metrics?.engineVersion) meta.push(`engine ${analysis.metrics.engineVersion}`);
     if (analysis.metrics?.coverage === 'rules-only') meta.push('Rule-based check only');
-    else if (analysis.metrics?.languageStatus === 'beta') meta.push('limited language coverage');
-    if (analysis.metrics?.abstention === 'insufficient-evidence') meta.push('insufficient evidence');
+    else if (analysis.metrics?.languageStatus === 'beta') meta.push('Limited language coverage');
+    else if (analysis.confidence === 'low') meta.push('Limited evidence');
+    if (analysis.metrics?.engineVersion) meta.push(`engine ${analysis.metrics.engineVersion}`);
 
     const intel = analysis.metrics?.externalChecks?.linkReputation;
     if (intel) {
