@@ -108,3 +108,26 @@ test('website transport uses the validated address set through an ordinary HTTPS
   assert.match(page.text, /Public example/);
   assert.deepEqual(hosts, [['example.org', '1.1.1.1'], ['example.com', '8.8.8.8']]);
 });
+
+test('privacy and terms accept readable HTML, XHTML and plain-text policy sources', async () => {
+  const { resolvePolicySource } = await import('../services/policySource.mjs');
+  const body = 'Our policy describes which records are retained, how account data can be deleted, and how customers can contact us. '.repeat(4);
+  for (const contentType of ['text/html; charset=UTF-8', 'Application/XHTML+XML; charset=utf-8']) {
+    const { text, source } = await resolvePolicySource('https://example.org/policy', {
+      readPage: async () => fixture({ contentType, text: `<title>Sample policy</title><p>${body}</p>` })
+    });
+    assert.ok(text.includes(body.trim()));
+    assert.equal(source.kind, 'url');
+    assert.equal(source.title, 'Sample policy');
+    assert.equal(source.url, 'https://example.com/');
+  }
+  const note = 'Use the <Privacy> tab to view the settings. ' + body;
+  const plain = await resolvePolicySource('https://example.org/policy', {
+    readPage: async () => fixture({ contentType: 'text/plain; charset=utf-8', text: note })
+  });
+  assert.equal(plain.text, note);
+  assert.equal(plain.source.title, null);
+  await assert.rejects(resolvePolicySource('https://example.org/policy', {
+    readPage: async () => fixture({ contentType: 'application/pdf', binary: true })
+  }), { status: 422 });
+});
