@@ -69,6 +69,6 @@
   }
 
   if (currentPath === '/' || Object.hasOwn(routes, currentPath) || currentPath === '/dashboard') {
-    import('/assistant-ui.mjs?v=1').then(({ mountAssistant }) => mountAssistant(returnPath(currentPath)));
+    import('/assistant-ui.mjs?v=2').then(({ mountAssistant }) => mountAssistant(returnPath(currentPath)));
   }
 })();

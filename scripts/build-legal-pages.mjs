@@ -204,7 +204,7 @@ const privacy = legalDoc({
     </ul>
 
     <h2 id="ai">3. AI processing</h2>
-    <p>X Lab AI reads your saved report on FutureX to answer your follow-up questions. Report questions go to FutureX so it can verify access. The built-in general guide answers questions in the browser. When you opt in for a published general guide, FutureX sends only its published question and tips to the configured provider so it can order the secondary tips. The conversation is held in the open tab and is cleared on navigation or after inactivity. FutureX does not store a chat transcript.</p>
+    <p>X Lab AI reads your saved report on FutureX to answer your follow-up questions. Report questions go to FutureX so it can verify access. The built-in general guide answers questions in the browser after a site session is confirmed. When you opt in for a published general guide, FutureX sends only its published question and tips to the configured provider so it can order the secondary tips. The conversation is held in the open tab and is cleared on navigation or after inactivity. FutureX does not store a chat transcript.</p>
     <p>Analyzers process the submitted material on FutureX. New analyzer reports contain rule and model findings. Report text and evidence stay outside the optional general guidance request.</p>
     <ul>
       <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>

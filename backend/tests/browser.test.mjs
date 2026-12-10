@@ -348,6 +348,22 @@ test('browser: the phone assistant uses built-in guidance offline and clears the
     await page.goto(BASE);
     await page.click('[data-consent="essential"]');
     await page.locator('.xlab-assistant summary').click();
+    await page.getByRole('link', { name: 'Sign in to use X Lab AI' }).waitFor();
+    await page.fill('#assistant-question', 'What should I check in these terms?');
+    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByText('Sign in before starting a conversation.', { exact: true }).waitFor();
+    assert.equal(await page.locator('.assistant-log').textContent(), '');
+
+    await page.goto(BASE + '/register?next=%2F');
+    await page.fill('#account-name', 'Mobile Offline');
+    await page.fill('#account-email', 'mobile-offline@test.local');
+    await page.fill('#account-password', 'MobileFixturePassword1');
+    await page.check('[name="acceptTerms"]');
+    await page.click('#account-submit');
+    await page.locator('#account-continue').click();
+    await page.locator('.xlab-assistant summary').click();
+    await page.getByRole('button', { name: 'What should I do about a suspicious message?' }).click();
+    await page.getByText('Built-in guidance', { exact: true }).waitFor();
     const submissions = [];
     page.on('request', request => {
       if (new URL(request.url()).pathname === '/api/assistant/turn') submissions.push(request.url());

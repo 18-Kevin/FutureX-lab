@@ -31,7 +31,7 @@ export function mountAssistant(returnPath) {
       </form>
       <p class="assistant-privacy" id="assistant-privacy">No chat history is saved. Keep passwords and verification codes out of questions.</p>
       <label class="assistant-consent"><input type="checkbox"> For the next selected guide, let a provider prioritize published tips. Only the published question and tips are sent.</label>
-      <a class="assistant-signin" href="/sign-in" hidden>Sign in for report conversations</a>
+      <a class="assistant-signin" href="/sign-in" hidden>Sign in to use X Lab AI</a>
     </section>`;
   document.body.append(panel);
 
@@ -59,6 +59,27 @@ export function mountAssistant(returnPath) {
   let pending;
   let idleTimer;
   let recentLanguage = 'en';
+  let sessionLost = false;
+  let sessionCheck;
+  function confirmSession() {
+    sessionCheck ||= fetch('/api/auth/me', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => Boolean(result?.user?.id))
+      .catch(() => {
+        sessionCheck = undefined;
+        return false;
+      });
+    return sessionCheck;
+  }
+
+  function showSignIn() {
+    status.textContent = 'Sign in before starting a conversation.';
+    signIn.hidden = false;
+  }
+
+  panel.addEventListener('toggle', async () => {
+    if (panel.open && (!(await confirmSession()) || sessionLost) && panel.open && !pending) showSignIn();
+  });
 
   function showSuggestions(items) {
     const hadFocus = suggestions.contains(document.activeElement);
@@ -162,12 +183,6 @@ export function mountAssistant(returnPath) {
     }
     status.textContent = 'Preparing your answer…';
     setBusy(true);
-    if (display) {
-      const prompt = document.createElement('p');
-      prompt.className = 'assistant-question';
-      prompt.textContent = display;
-      pushToLog(prompt);
-    }
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => reset({ report: null, note: 'Conversation cleared after inactivity.' }), idleMs);
 
@@ -182,6 +197,19 @@ export function mountAssistant(returnPath) {
     }
 
     try {
+      const signedIn = await confirmSession();
+      if (pending !== request) return;
+      if (!signedIn || sessionLost) {
+        showSignIn();
+        return;
+      }
+      signIn.hidden = true;
+      if (display) {
+        const prompt = document.createElement('p');
+        prompt.className = 'assistant-question';
+        prompt.textContent = display;
+        pushToLog(prompt);
+      }
       if (!reportId && !externalConsent) {
         useBuiltIn();
         status.textContent = navigator.onLine ? 'Built-in guidance' : 'Built-in guidance · offline';
@@ -196,14 +224,10 @@ export function mountAssistant(returnPath) {
       const data = await response.json().catch(() => ({}));
       if (pending !== request) return;
       if (response.status === 401 || response.status === 403) {
-        if (reportId) {
-          availableReport = undefined;
-          reset({ report: null, note: 'Sign in again to review your report.' });
-        } else {
-          useBuiltIn();
-          status.textContent = externalConsent ? 'Sign in to use optional provider ordering.' : 'Built-in guidance';
-        }
-        signIn.hidden = false;
+        sessionLost = true;
+        availableReport = undefined;
+        reset({ report: null });
+        showSignIn();
         return;
       }
       if (response.status === 404 && reportId) {
