@@ -102,7 +102,7 @@
       version: CONSENT_VERSION,
       updatedAt: new Date().toISOString()
     };
-    localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
+    try { localStorage.setItem(CONSENT_KEY, JSON.stringify(consent)); } catch { /* in-memory preference */ }
     applyConsentCookie();
     closeBanner();
     closeModal();
@@ -297,7 +297,7 @@
           ...data.consent,
           version: CONSENT_VERSION
         };
-        localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
+        try { localStorage.setItem(CONSENT_KEY, JSON.stringify(consent)); } catch { /* in-memory preference */ }
         applyConsentCookie();
         closeBanner();
       } else if (data.authenticated && consent) {

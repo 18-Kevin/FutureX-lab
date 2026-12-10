@@ -9,7 +9,9 @@ import { initEmailService, emailConfigured } from './config/email.mjs';
 import { aiStatus } from './config/ai.mjs';
 import { generalLimiter } from './middleware/rateLimiter.mjs';
 import { csrfCookie, csrfProtection, csrfToken } from './middleware/csrf.mjs';
+import { optionalAuth } from './middleware/auth.mjs';
 import authRoutes from './routes/auth.mjs';
+import assistantRoutes from './routes/assistant.mjs';
 import analyzeRoutes from './routes/analyze.mjs';
 import historyRoutes from './routes/history.mjs';
 import profileRoutes from './routes/profile.mjs';
@@ -22,7 +24,7 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const PUBLIC_DIR = path.resolve('./public');
+const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 
 function assertProductionConfig() {
   if (process.env.NODE_ENV !== 'production') return;
@@ -117,6 +119,7 @@ app.get('/api/health', async (req, res) => {
 
 app.get('/api/csrf', csrfToken);
 app.use('/api/auth', authRoutes);
+app.use('/api/assistant', assistantRoutes);
 app.use('/api/analyze', analyzeRoutes);
 app.use('/api', historyRoutes);
 app.use('/api/profile', profileRoutes);
@@ -125,6 +128,8 @@ app.use('/api/extension', extensionRoutes);
 app.use('/api/admin', adminRoutes);
 
 const pages = {
+  '/sign-in': 'sign-in.html',
+  '/register': 'register.html',
   '/dashboard': 'dashboard.html',
   '/verify-email': 'verify.html',
   '/reset-password': 'reset.html',
@@ -143,6 +148,25 @@ const pages = {
 for (const [route, file] of Object.entries(pages)) {
   app.get(route, (req, res) => res.sendFile(path.join(PUBLIC_DIR, file)));
 }
+
+const toolRoutes = ['/tools/message', '/tools/link', '/tools/website', '/tools/privacy',
+  '/tools/terms', '/tools/provenance'];
+
+app.get(toolRoutes, optionalAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.user || req.extensionToken) {
+    return res.redirect('/sign-in?next=' + encodeURIComponent(req.path.toLowerCase().replace(/\/$/, '')));
+  }
+  return res.sendFile(path.join(PUBLIC_DIR, 'workspace.html'));
+});
+
+app.get('/workspace.html', (req, res) => res.redirect('/#tools'));
+
+app.get('/', (req, res) => {
+  if (req.query.auth === 'login') return res.redirect('/sign-in');
+  if (req.query.auth === 'register') return res.redirect('/register');
+  return res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+});
 
 app.use(
   express.static(PUBLIC_DIR, {

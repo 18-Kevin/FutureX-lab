@@ -12,6 +12,9 @@ function read(file) {
 
 const PAGES = [
   'index.html',
+  'sign-in.html',
+  'register.html',
+  'workspace.html',
   'dashboard.html',
   'verify.html',
   'reset.html',

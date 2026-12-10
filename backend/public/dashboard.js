@@ -311,7 +311,7 @@
       if (historyType !== 'all') empty.append(` of type "${TYPE_LABELS[historyType] || historyType}"`);
       empty.append(' yet. ');
       const link = document.createElement('a');
-      link.href = '/#scanner';
+      link.href = '/tools/message';
       link.textContent = 'Run a scan';
       empty.append(link, ' and it will appear here automatically.');
       els.historyList.appendChild(empty);

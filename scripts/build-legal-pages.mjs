@@ -13,9 +13,9 @@ const CONTACT = 'futurexlab1@gmail.com';
 
 const nav = `
       <nav class="nav-links" aria-label="Main navigation">
-        <a class="nav-link" href="/#trust">Trust analyzers</a>
-        <a class="nav-link" href="/#scanner">Message scanner</a>
-        <a class="nav-link" href="/#authenticity">Authenticity</a>
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+        <a class="nav-link" href="/tools/provenance">Authenticity</a>
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -30,9 +30,9 @@ const footer = `
       </div>
       <div class="footer-col">
         <h3>Tools</h3>
-        <a href="/#trust">Trust analyzers</a>
-        <a href="/#scanner">Message scanner</a>
-        <a href="/#authenticity">Authenticity</a>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+        <a href="/tools/provenance">Authenticity</a>
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">
@@ -95,16 +95,16 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
         </button>
         <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
-        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
         <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
       </div>
     </div>
   </header>
   <div class="mobile-menu" id="mobileMenu">
     <div class="container">
-      <a href="/#trust">Trust analyzers <span>01</span></a>
-      <a href="/#scanner">Message scanner <span>02</span></a>
-      <a href="/#authenticity">Authenticity <span>03</span></a>
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+      <a href="/tools/provenance">Authenticity <span>03</span></a>
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -648,7 +648,7 @@ const extension = `
           <p>Create a token while signed in. It is shown once and stored on the server only as a hash.</p>
           <div id="extensionSignedOut" hidden>
             <p class="panel-note">Sign in to create or revoke extension tokens.</p>
-            <a class="btn btn-primary" href="/?auth=login">Sign in</a>
+            <a class="btn btn-primary" href="/sign-in">Sign in</a>
           </div>
           <div id="extensionSignedIn" hidden>
             <form id="extensionTokenForm">

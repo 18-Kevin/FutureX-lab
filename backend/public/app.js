@@ -4,347 +4,17 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const coarsePointer = matchMedia('(pointer: coarse)').matches;
-
-  document.body.classList.toggle('cursor-ready', !coarsePointer);
-
-  const progress = $('#pageProgress span');
-  const navbar = $('#navbar');
-  const menuToggle = $('#menuToggle');
-  const mobileMenu = $('#mobileMenu');
-  const authModal = $('#authModal');
-  const authButton = $('#authButton');
-  const authUser = $('#authUser');
-  const authUserName = $('#authUserName');
-  const authLogout = $('#authLogout');
-  const authClose = $('#authClose');
-  const authForm = $('#authForm');
-  const authName = $('#authName');
-  const authEmail = $('#authEmail');
-  const authPassword = $('#authPassword');
-  const authPasswordToggle = $('#authPasswordToggle');
-  const authError = $('#authError');
-  const authTitle = $('#authTitle');
-  const authDescription = $('#authDescription');
-  const authSubmit = $('#authSubmit');
-  const authSwitch = $('#authSwitch');
-  const authSwitchText = $('#authSwitchText');
-  const nameField = $('#nameField');
-  const authTermsField = $('#authTermsField');
-  const authTerms = $('#authTerms');
-  const fxToast = $('#fxToast');
-  let authMode = 'login';
-  let toastTimer = null;
-  let currentUser = null;
-  let authLoaded = false;
-  let pendingAction = null;
-  let resolveAuthReady;
-  const authReady = new Promise((resolve) => {
-    resolveAuthReady = resolve;
-  });
-
   function authExpired(response) {
     if (response.status !== 401) return false;
-    updateAuth(null);
-    openAuth('login');
-    showToast('Your session expired. Sign in again to continue.');
+    location.assign('/sign-in?next=' + encodeURIComponent(location.pathname));
     return true;
   }
 
-  async function requireSignedIn(action) {
-    if (!authLoaded) await authReady;
-    if (currentUser) return true;
-    pendingAction = typeof action === 'function' ? action : null;
-    openAuth('login');
-    showToast('Sign in to run scanners, analyzers and save your history.');
-    return false;
-  }
-
-  function showToast(message, linkUrl, linkText, timeout = 10000) {
-    if (!fxToast) return;
-    fxToast.replaceChildren();
-
-    const text = document.createElement('span');
-    text.textContent = message;
-    fxToast.appendChild(text);
-
-    if (linkUrl) {
-      const link = document.createElement('a');
-      link.href = linkUrl;
-      link.textContent = linkText || 'Open link';
-      link.target = '_blank';
-      link.rel = 'noopener';
-      fxToast.appendChild(link);
-    }
-
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.textContent = '×';
-    close.setAttribute('aria-label', 'Dismiss message');
-    close.addEventListener('click', () => {
-      fxToast.hidden = true;
-    });
-    fxToast.appendChild(close);
-
-    fxToast.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      fxToast.hidden = true;
-    }, timeout);
-  }
-
-  /* ------------------------------- auth ---------------------------------- */
-
-  function setAuthMode(mode) {
-    authMode = mode;
-    const isLogin = mode === 'login';
-    authTitle.textContent = isLogin ? 'Welcome back' : 'Join FutureX';
-    authDescription.textContent = isLogin
-      ? 'Sign in to keep your analyses, history and profile connected.'
-      : 'Create an account to save analyses, build history and manage your profile.';
-    authSubmit.textContent = isLogin ? 'Sign in' : 'Create account';
-    authSwitchText.textContent = isLogin ? 'New to FutureX?' : 'Already have an account?';
-    authSwitch.textContent = isLogin ? 'Create an account' : 'Sign in';
-    nameField.hidden = isLogin;
-    authName.required = !isLogin;
-    if (authTermsField) authTermsField.hidden = isLogin;
-    if (authTerms) authTerms.required = !isLogin;
-    authPassword.autocomplete = isLogin ? 'current-password' : 'new-password';
-    authError.textContent = '';
-  }
-
-  function openAuth(mode = 'login') {
-    setAuthMode(mode);
-    authModal.removeAttribute('inert');
-    authModal.classList.add('open');
-    authModal.setAttribute('aria-hidden', 'false');
-    (mode === 'login' ? authEmail : authName).focus();
-  }
-
-  function closeAuth() {
-    authModal.classList.remove('open');
-    authModal.setAttribute('aria-hidden', 'true');
-    authModal.setAttribute('inert', '');
-    authForm.reset();
-    authError.textContent = '';
-    authPassword.type = 'password';
-    authPasswordToggle.textContent = 'Show';
-    authPasswordToggle.setAttribute('aria-label', 'Show password');
-  }
-
-  function updateAuth(user) {
-    const signedIn = Boolean(user);
-    currentUser = user || null;
-    authLoaded = true;
-    resolveAuthReady?.();
-    authButton.hidden = signedIn;
-    authUser.hidden = !signedIn;
-    if (signedIn) authUserName.textContent = user.name;
-  }
-
-  authButton?.addEventListener('click', () => openAuth());
-  authClose?.addEventListener('click', closeAuth);
-  authPasswordToggle?.addEventListener('click', () => {
-    const showing = authPassword.type === 'text';
-    authPassword.type = showing ? 'password' : 'text';
-    authPasswordToggle.textContent = showing ? 'Show' : 'Hide';
-    authPasswordToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
-  });
-  authSwitch?.addEventListener('click', () => setAuthMode(authMode === 'login' ? 'register' : 'login'));
-  authModal?.addEventListener('click', (event) => {
-    if (event.target === authModal) closeAuth();
-  });
-
-  authForm?.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const mode = authMode;
-    authSubmit.disabled = true;
-    authError.textContent = '';
-
-    try {
-      if (mode === 'register' && !authTerms?.checked) {
-        throw new Error('Please accept the Terms and Privacy Policy to create an account.');
-      }
-
-      const response = await fetch(`/api/auth/${mode}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: authName.value,
-          email: authEmail.value,
-          password: authPassword.value,
-          acceptTerms: mode === 'register' ? Boolean(authTerms?.checked) : undefined
-        })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Authentication failed.');
-      if (!data.user) throw new Error('The server did not return an account. Please try again.');
-
-      updateAuth(data.user);
-      closeAuth();
-
-      const next = pendingAction;
-      pendingAction = null;
-      if (next) setTimeout(next, 60);
-
-      if (mode === 'register') {
-        if (data.verification?.devVerificationUrl) {
-          showToast(
-            'Account created. Email delivery is not configured, so use this development verification link:',
-            data.verification.devVerificationUrl,
-            'Verify email',
-            15000
-          );
-        } else if (data.verification?.emailSent) {
-          showToast('Account created. Check your inbox for the verification link.');
-        } else {
-          showToast('Account created. You can verify your email from the dashboard.');
-        }
-      } else {
-        showToast(`Signed in as ${data.user.name}.`);
-      }
-    } catch (error) {
-      authError.textContent =
-        error instanceof TypeError
-          ? 'Unable to reach FutureX. Make sure the server is running and try again.'
-          : error.message;
-    } finally {
-      authSubmit.disabled = false;
-    }
-  });
-
-  authLogout?.addEventListener('click', async () => {
-    const response = await fetch('/api/auth/logout', { method: 'POST' });
-    if (!response.ok) return;
-    updateAuth(null);
-    showToast('Signed out.');
-  });
-
-  fetch('/api/auth/me')
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => updateAuth(data?.user || null))
-    .catch(() => updateAuth(null));
-
-  setAuthMode('login');
-
-  const authParam = new URLSearchParams(location.search).get('auth');
-  if (authParam === 'register' || authParam === 'login') {
-    openAuth(authParam);
-  }
-
-  /* ---------------------------- page chrome ------------------------------ */
-
-  function updatePage() {
-    const height = document.documentElement.scrollHeight - innerHeight;
-    if (progress) progress.style.width = `${height ? (scrollY / height) * 100 : 0}%`;
-    navbar?.classList.toggle('scrolled', scrollY > 46);
-  }
-
-  addEventListener('scroll', updatePage, { passive: true });
-  addEventListener('resize', updatePage);
-  updatePage();
-
-  const cursor = $('#cursorLens');
-  const cursorCenter = $('#cursorCenter');
-  const orbitA = $('.cursor-orbit-a');
-  const orbitB = $('.cursor-orbit-b');
-  const heroReveal = $('#heroReveal');
-
-  const pointer = { x: innerWidth / 2, y: innerHeight / 2 };
-  const smooth = { ...pointer };
-  const slow = { ...pointer };
-
-  addEventListener(
-    'pointermove',
-    (event) => {
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-    },
-    { passive: true }
-  );
-
-  function moveElement(element, x, y) {
-    if (element) {
-      element.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+  function publishReport(analysis) {
+    if (analysis?.id) {
+      document.dispatchEvent(new CustomEvent('futurex:report', { detail: analysis.id }));
     }
   }
-
-  function animateCursor() {
-    if (coarsePointer || reduceMotion) return;
-
-    smooth.x += (pointer.x - smooth.x) * 0.2;
-    smooth.y += (pointer.y - smooth.y) * 0.2;
-    slow.x += (pointer.x - slow.x) * 0.08;
-    slow.y += (pointer.y - slow.y) * 0.08;
-
-    moveElement(cursor, smooth.x, smooth.y);
-    moveElement(orbitA, slow.x, slow.y);
-    moveElement(orbitB, slow.x, slow.y);
-
-    if (heroReveal) {
-      const radius = Math.min(320, Math.max(180, innerWidth * 0.22));
-      const mask = `radial-gradient(circle ${radius}px at ${slow.x}px ${slow.y}px, #000 0%, #000 40%, rgba(0,0,0,.8) 60%, transparent 100%)`;
-      heroReveal.style.webkitMaskImage = mask;
-      heroReveal.style.maskImage = mask;
-    }
-
-    requestAnimationFrame(animateCursor);
-  }
-
-  if (!coarsePointer && !reduceMotion) requestAnimationFrame(animateCursor);
-
-  $$('a, button, input, textarea, select').forEach((element) => {
-    element.addEventListener('mouseenter', () => {
-      if (!cursor || coarsePointer) return;
-      cursor.classList.add('is-hover');
-    });
-
-    element.addEventListener('mouseleave', () => {
-      if (!cursor || coarsePointer) return;
-      cursor.classList.remove('is-hover', 'is-ai', 'is-launch', 'is-brand');
-      cursorCenter.textContent = '⌕';
-    });
-  });
-
-  const navLinks = $$('.nav-link');
-
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-
-          navLinks.forEach((link) => {
-            link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`);
-          });
-
-          entry.target.classList.add('is-visible');
-        });
-      },
-      { rootMargin: '-25% 0px -50% 0px', threshold: 0.1 }
-    );
-
-    $$('main[id], section[id], .reveal-on-scroll').forEach((item) => observer.observe(item));
-  } else {
-    $$('.reveal-on-scroll').forEach((item) => item.classList.add('is-visible'));
-  }
-
-  $$('.magnetic-card').forEach((card) => {
-    if (coarsePointer || reduceMotion) return;
-
-    card.addEventListener('pointermove', (event) => {
-      const box = card.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width - 0.5;
-      const y = (event.clientY - box.top) / box.height - 0.5;
-
-      card.style.transform = `perspective(900px) rotateX(${(-y * 2.6).toFixed(2)}deg) rotateY(${(x * 3.2).toFixed(2)}deg) translateY(-7px)`;
-    });
-
-    card.addEventListener('pointerleave', () => {
-      card.style.transform = '';
-    });
-  });
 
   /* --------------------------- trust intelligence ------------------------ */
 
@@ -358,11 +28,6 @@
       input: '#termsInput',
       label: 'Terms & conditions',
       loading: 'Scanning for arbitration, renewals, liability limits and licensing clauses…'
-    },
-    platform: {
-      input: '#platformInput',
-      label: 'App / platform',
-      loading: 'Checking permissions, tracking, deletion controls and third-party sharing…'
     },
     website: {
       input: '#websiteInput',
@@ -410,11 +75,6 @@ Payments are non-refundable. Subscriptions renew automatically unless you cancel
 Any dispute will be resolved through binding arbitration, and you waive your right to participate in a class action or jury trial. We are not liable for indirect or consequential damages. You agree to indemnify us against claims arising from your use of the service. We may suspend or terminate your account at our sole discretion without notice.
 
 Nothing in these terms limits your mandatory consumer rights. If any provision is unenforceable, the rest remains in effect.`,
-    platform: `Demo App Privacy Summary
-
-The app requests access to your precise location, camera, microphone, and contacts. Location may be collected in the background even when the app is closed. We use advertising identifiers to track you across other apps and show personalized ads.
-
-We share data with third-party advertising partners and analytics providers. We collect device identifiers, usage data, and purchase history. Account deletion is available in settings and you can export your data at any time. You can revoke permissions in your device settings. Data is encrypted in transit and at rest. We offer two-factor authentication.`,
     website: 'example.com'
   };
 
@@ -466,6 +126,7 @@ We share data with third-party advertising partners and analytics providers. We 
   }
 
   function renderTrustAnalysis(analysis) {
+    publishReport(analysis);
     clearTrustView();
     trustResults?.classList.add('active');
 
@@ -543,7 +204,6 @@ We share data with third-party advertising partners and analytics providers. We 
       return;
     }
 
-    if (!(await requireSignedIn(() => runTrustAnalysis(type, button)))) return;
 
     clearTrustView();
     trustLoading?.classList.add('active');
@@ -582,27 +242,8 @@ We share data with third-party advertising partners and analytics providers. We 
     }
   }
 
-  $$('.tool-tab[data-target]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const target = tab.dataset.target;
-
-      $$('.tool-tab[data-target]').forEach((item) => item.classList.toggle('active', item === tab));
-      $$('#trust .tool-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.id === target);
-      });
-
-      clearTrustView();
-    });
-  });
-
   $$('.analyze-btn').forEach((button) => {
     button.addEventListener('click', () => runTrustAnalysis(button.dataset.type, button));
-  });
-
-  $$('.fx-card[data-tool]').forEach((card) => {
-    card.addEventListener('click', () => {
-      $(`.tool-tab[data-target="${card.dataset.tool}"]`)?.click();
-    });
   });
 
   $$('[data-fill]').forEach((hint) => {
@@ -719,6 +360,7 @@ We share data with third-party advertising partners and analytics providers. We 
   }
 
   function renderScanAnalysis(analysis) {
+    publishReport(analysis);
     const state = scanState(analysis);
     const score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
 
@@ -787,7 +429,6 @@ We share data with third-party advertising partners and analytics providers. We 
       return;
     }
 
-    if (!(await requireSignedIn(() => runScan(mode, button)))) return;
 
     const original = button?.innerHTML;
     if (button) {
@@ -832,16 +473,6 @@ We share data with third-party advertising partners and analytics providers. We 
       }
     }
   }
-
-  $$('[data-scan-tab]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      $$('[data-scan-tab]').forEach((item) => item.classList.toggle('active', item === tab));
-      $$('#scanner .tool-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.id === tab.dataset.scanTab);
-      });
-      if (scanError) scanError.hidden = true;
-    });
-  });
 
   [['message', '#scanMessageButton'], ['link', '#scanLinkButton']].forEach(([mode, selector]) => {
     $(selector)?.addEventListener('click', () => runScan(mode, $(selector)));
@@ -896,6 +527,7 @@ We share data with third-party advertising partners and analytics providers. We 
   }
 
   function renderAuthenticity(analysis) {
+    publishReport(analysis);
     const score = Math.max(0, Math.min(100, Math.round(Number(analysis.score) || 0)));
 
     if (detectMeter) detectMeter.style.width = `${score}%`;
@@ -950,7 +582,6 @@ We share data with third-party advertising partners and analytics providers. We 
   }
 
   async function runAuthenticity(kind, button) {
-    if (!(await requireSignedIn(() => runAuthenticity(kind, button)))) return;
 
     const original = button?.innerHTML;
     if (button) {
@@ -1050,44 +681,4 @@ We share data with third-party advertising partners and analytics providers. We 
     });
   });
 
-  /* ------------------------------- news ---------------------------------- */
-
-  let activeFilter = 'all';
-
-  function filterNews() {
-    const search = ($('#newsSearch')?.value || '').trim().toLowerCase();
-
-    $$('.news-card').forEach((card) => {
-      const categoryMatches = activeFilter === 'all' || card.dataset.category === activeFilter;
-      const searchMatches = !search || card.textContent.toLowerCase().includes(search);
-      card.classList.toggle('hidden', !(categoryMatches && searchMatches));
-    });
-  }
-
-  $$('.filter-pill').forEach((filter) => {
-    filter.addEventListener('click', () => {
-      activeFilter = filter.dataset.filter;
-      $$('.filter-pill').forEach((item) => item.classList.toggle('active', item === filter));
-      filterNews();
-    });
-  });
-
-  $('#newsSearch')?.addEventListener('input', filterNews);
-
-  $('#newsSort')?.addEventListener('change', (event) => {
-    const grid = $('#newsGrid');
-    const key = event.target.value === 'impact' ? 'impact' : 'date';
-
-    [...grid.children]
-      .sort((a, b) => Number(b.dataset[key]) - Number(a.dataset[key]))
-      .forEach((card) => grid.appendChild(card));
-  });
-
-  addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    closeAuth();
-    mobileMenu?.classList.remove('open');
-    menuToggle?.classList.remove('open');
-    menuToggle?.setAttribute('aria-expanded', 'false');
-  });
 })();

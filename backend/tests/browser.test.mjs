@@ -136,20 +136,36 @@ test(
     assert.equal(stored.essential, true);
     assert.equal(await page.evaluate(() => window.fxConsent().analytics), false);
 
-    await page.click('#authButton');
-    await page.waitForSelector('#authModal.open');
-    await page.click('#authSwitch');
-    await page.waitForSelector('#nameField:not([hidden])');
+    const intro = page.locator('main > section').all();
+    const sections = await intro;
+    assert.equal(sections.length, 6);
+    for (const section of sections.slice(0, 5)) {
+      assert.equal(await section.locator('form, textarea, input[type="file"]').count(), 0);
+    }
 
-    await page.fill('#authName', 'Browser Tester');
-    await page.fill('#authEmail', 'browser@test.local');
-    await page.fill('#authPassword', 'BrowserPass1');
-    await page.check('#authTerms');
-    await page.click('#authSubmit');
+    await page.locator('.product-tools summary').click();
+    await page.locator('.product-menu a[href="/tools/message"]').click();
+    assert.equal(new URL(page.url()).pathname, '/sign-in');
+    assert.equal(new URL(page.url()).searchParams.get('next'), '/tools/message');
+    await page.locator('[data-auth-alternate]').click();
+    await page.fill('#account-name', 'Browser Tester');
+    await page.fill('#account-email', 'browser@test.local');
+    await page.fill('#account-password', 'BrowserPass1');
+    await page.click('#password-toggle');
+    assert.equal(await page.locator('#account-password').getAttribute('type'), 'text');
+    await page.click('#password-toggle');
+    await page.check('[name="acceptTerms"]');
+    await page.click('#account-submit');
+    await page.waitForSelector('#account-confirmation:not([hidden])');
+    await page.click('#account-continue');
+    assert.equal(new URL(page.url()).pathname, '/tools/message');
 
-    await page.waitForSelector('#authUser:not([hidden])', { timeout: 8000 });
-    assert.equal((await page.textContent('#authUserName')).trim(), 'Browser Tester');
-    assert.equal(await page.locator('#authModal').evaluate((node) => node.classList.contains('open')), false);
+    await page.evaluate(() => fetch('/api/auth/logout', { method: 'POST' }));
+    await page.goto(BASE + '/tools/message');
+    await page.fill('#account-email', 'browser@test.local');
+    await page.fill('#account-password', 'BrowserPass1');
+    await page.click('#account-submit');
+    await page.waitForURL('**/tools/message');
 
     await page.goto(`${BASE}/dashboard`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#dashApp:not([hidden])', { timeout: 8000 });
@@ -158,7 +174,7 @@ test(
     assert.ok(Number(await page.textContent('#statTotal')) >= 0);
     assert.ok(await page.locator('#historyList').isVisible());
 
-    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await page.goto(BASE + '/tools/message', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#scanner', { timeout: 8000 });
     await page.click('#loadScamDemo');
     await page.click('#scanMessageButton');
@@ -168,12 +184,18 @@ test(
     assert.ok((await page.locator('#scanEvidence .signal-card').count()) >= 3);
     assert.ok((await page.locator('#scanActions li').count()) >= 1);
 
-    await page.click('[data-scan-tab="link-panel"]');
+    await page.locator('.xlab-assistant summary').click();
+    await page.getByRole('button', { name: 'Explain this report' }).click();
+    await page.waitForSelector('.assistant-answer strong');
+    assert.ok((await page.locator('.assistant-answer').textContent()).includes('risk'));
+
+    await page.goto(BASE + '/tools/link');
     await page.click('#loadPhishingDemo');
     await page.click('#scanLinkButton');
     await page.waitForSelector('#scanResults:not([hidden])', { timeout: 8000 });
     assert.equal((await page.textContent('#scanBadge')).trim(), 'High risk');
 
+    await page.goto(BASE + '/tools/provenance');
     const styleSample =
       'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
       'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
@@ -187,12 +209,16 @@ test(
     assert.ok((await page.textContent('#detectConfidence')).includes('descriptive'));
     assert.ok((await page.textContent('#detectCaveat')).includes('cannot prove'));
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(150);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-    );
-    assert.ok(overflow <= 2, `mobile layout does not overflow horizontally (${overflow}px)`);
+    for (const width of [1440, 768, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const route of ['/', '/sign-in', '/tools/message']) {
+        await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+        );
+        assert.ok(overflow <= 2, `${route} at ${width}px does not overflow (${overflow}px)`);
+      }
+    }
 
     assert.deepEqual(errors, [], `no uncaught browser errors: ${errors.join(' | ')}`);
     await page.close();
