@@ -12,13 +12,15 @@
 
 import { detectLanguage, normalizeText } from './language.mjs';
 import { analyzeTextRules } from './textRules.mjs';
-import { classifyScamLanguage, modelInfo } from './ml.mjs';
+import { classifyLegacyScamLanguage, classifyScamLanguage, modelInfo } from './ml.mjs';
+import { FUSION_MODEL } from './fusion-model.mjs';
+import { isFusionInScope, scoreLearnedMessage } from './fusion.mjs';
 import { analyzeSender } from './sender.mjs';
 import { analyzeUrls, analyzeUrl } from './url.mjs';
 import { CATEGORY_ACTIONS } from './lexicons.mjs';
 import { SUPPORTED_LOCALES, normalizeLocale, t } from './i18n.mjs';
 
-export const ENGINE_VERSION = '2.1.0';
+export const ENGINE_VERSION = '3.0.0';
 
 const HIGH_RISK = 58;
 const UNCERTAIN = 26;
@@ -46,10 +48,9 @@ function mlContribution(probability) {
   return Math.min(80, ((probability - 0.35) / 0.65) * 80);
 }
 
-function confidenceFor({ text, language, ml, urls, sender, categories, evidence }) {
+function confidenceFor({ words, language, ml, urls, sender, categories, evidence }) {
   let score = 42;
   const reasons = [];
-  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
 
   if (words >= 12) {
     score += 12;
@@ -142,12 +143,14 @@ function combineRisk({ rulePoints, mlProbability, urlScore, senderScore, categor
  * @param {string} raw
  * @param {{ language?: string, locale?: string }} options
  */
+const fuseSms = signal => scoreLearnedMessage(FUSION_MODEL, signal);
+
 export function detectMessage(raw, options = {}) {
-  return detectMessageWithClassifier(raw, options, classifyScamLanguage);
+  return detectMessageWithClassifier(raw, options, classifyScamLanguage, fuseSms, classifyLegacyScamLanguage);
 }
 
 // Used by the offline benchmark to evaluate a fresh classifier on held-out data.
-export function detectMessageWithClassifier(raw, options, classify) {
+export function detectMessageWithClassifier(raw, options, classify, fuse, fallbackClassifier = classify) {
   const text = normalizeText(raw);
   if (!text) {
     const locale = normalizeLocale(options.locale);
@@ -159,22 +162,24 @@ export function detectMessageWithClassifier(raw, options, classify) {
     };
   }
 
-  const detectedLanguage = detectLanguage(text);
-  const language = options.language && options.language !== 'auto' ? options.language : detectedLanguage;
+  const language = options.language && options.language !== 'auto'
+    ? options.language : detectLanguage(text, { normalized: true });
   const locale = normalizeLocale(options.locale || (['en', 'hi', 'de', 'ar'].includes(language) ? language : 'en'));
   const words = text.split(/\s+/).filter(Boolean);
 
-  const rules = analyzeTextRules(text, { language, locale });
+  const sender = analyzeSender(raw);
+  const urls = analyzeUrls(text, { locale });
+  const scope = { language, words: words.length, senderPresent: sender.present, urlScore: urls.worst?.score || 0 };
+  const inScope = isFusionInScope(scope);
+  const scorer = inScope ? classify : fallbackClassifier;
+  const rules = analyzeTextRules(text, { language, locale, normalized: true, contextual: Boolean(fuse) && inScope });
   const canUseEnglishModel = language === 'en' ||
     (language === 'unknown' && /\p{Script=Latin}/u.test(text) &&
       !/[\p{Letter}&&\P{Script=Latin}]/v.test(text));
   const ml = canUseEnglishModel
-    ? classify(text, { minTokens: 3 }) : { available: false, threshold: null, model: modelInfo().version };
+    ? scorer(text, { minTokens: 3 }) : { available: false, threshold: null, model: scorer.info?.version };
   const mlApplied = ml.available;
   const mlProbability = mlApplied ? ml.probability : null;
-
-  const sender = analyzeSender(raw);
-  const urls = analyzeUrls(text, { locale });
 
   const evidence = [...rules.evidence];
   if (sender.present) {
@@ -241,7 +246,7 @@ export function detectMessageWithClassifier(raw, options, classify) {
   deduped.sort((a, b) => Math.abs(b.weight || 0) - Math.abs(a.weight || 0));
 
   const categories = [...new Set(rules.matchedCategories)];
-  const score = combineRisk({
+  const legacyScore = combineRisk({
     rulePoints: rules.points,
     mlProbability,
     urlScore: urls.worst?.score || 0,
@@ -250,8 +255,15 @@ export function detectMessageWithClassifier(raw, options, classify) {
     protective: rules.protective,
     wordCount: words.length
   });
+  const fusion = fuse?.({
+    ...scope, mlProbability, legacyScore,
+    rulePoints: rules.rawPoints,
+    conjunction: rules.conjunction, localProtection: rules.localProtection,
+    portableThreat: rules.evidence.some(item => item.severity === 'high')
+  });
+  const score = fusion?.score ?? legacyScore;
   const confidence = confidenceFor({
-    text,
+    words: words.length,
     language,
     ml: { available: mlApplied },
     urls,
@@ -272,7 +284,13 @@ export function detectMessageWithClassifier(raw, options, classify) {
       detail: t(locale, 'detail.insufficientMessage')
     });
   }
-  const verdict = insufficient && score < UNCERTAIN ? 'uncertain' : verdictFor(score);
+  const verdict = fusion?.verdict ?? (insufficient && score < UNCERTAIN ? 'uncertain' : verdictFor(score));
+  const abstention = insufficient ? 'insufficient-evidence' : verdict === 'uncertain' ? 'mixed-evidence' : null;
+  if (fusion && abstention) {
+    confidence.score = Math.min(confidence.score, 71);
+    if (confidence.level === 'high') confidence.level = 'medium';
+    confidence.reasons.push(fusion.meta.guard === 'legacy-warning' ? 'conflicting-evidence' : 'fusion-uncertainty');
+  }
 
   return {
     ok: true,
@@ -297,7 +315,8 @@ export function detectMessageWithClassifier(raw, options, classify) {
     categories,
     meta: {
       language,
-      abstention: insufficient ? 'insufficient-evidence' : verdict === 'uncertain' ? 'mixed-evidence' : null,
+      ...(fusion ? { fusion: fusion.meta } : {}),
+      abstention,
       languageStatus:
         SUPPORTED_LOCALES.find((item) => item.code === language)?.status || 'limited',
       locale,
@@ -316,7 +335,7 @@ export function detectMessageWithClassifier(raw, options, classify) {
         replyTo: sender.replyTo?.domain || '',
         auth: sender.auth || {}
       },
-      model: modelInfo(),
+      model: scorer.info ? { ...scorer.info } : modelInfo(),
       engineVersion: ENGINE_VERSION
     },
     caveat: t(locale, 'caveat.default'),

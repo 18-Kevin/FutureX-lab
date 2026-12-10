@@ -14,9 +14,13 @@ The first five sections introduce the brand, problem, engine, product ecosystem 
 
 X Lab AI explains an owned saved report using its evidence and provides built-in defensive security guidance. For general topics, it can request an AI answer after separate consent. Only the selected published question goes to the provider. In-browser reports stay on FutureX, and the assistant cannot write or change a verdict.
 
-## FutureX Trust Engine 2.1
+## FutureX Trust Engine 3.0
 
-Short samples with no usable evidence receive an explicit uncertainty outcome. Unsupported scripts no longer run through the English model by default. The research audit found 97 normalized test templates overlapping the old training or validation sets, and zero overlap under the new protocol. An independently collected Arabic corpus showed poor spam detection despite strong language identification. The learned fusion is an experiment and is excluded from production scoring. See DETECTION_BENCHMARK.md and FTE_TECHNICAL_SPEC.md.
+- Continued from `5c8be95`. Compared four offline fusion architectures using grouped out-of-fold lexical predictions. Boosted stumps had the lowest validation log loss. Context features and the experimental results are documented.
+- High-risk F1 rose from 88.89% to 92.86% in the matched grouped English replay, with zero high-risk false positives in 676 ham messages. The shipped automatic path reached 94.12% on the same set and uses historical weights in its fallback.
+- Shipped auto high-risk recall rose from 7.20% to 32.54% on 14,869 independent reported smishing templates. The corpus lacks benign controls. The independent English email run preserved all 191 verdicts and exposed weak absolute email detection.
+- All 64 backend and 19 desktop checks passed, including Chromium and Electron. Chrome and Edge extension packages built successfully.
+- A regression guard preserves the low band for weak uncorroborated language. A conflicting high-severity warning can yield uncertainty. The web, desktop and extension share the offline engine. See [technical specification](FTE_TECHNICAL_SPEC.md) and [benchmark](DETECTION_BENCHMARK.md).
 
 ## Reliability and release checks
 

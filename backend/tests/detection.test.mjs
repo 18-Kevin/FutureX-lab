@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   detectMessage,
+  detectMessageWithClassifier,
   detectLink,
   modelInfo,
   ENGINE_VERSION,
@@ -11,6 +12,10 @@ import {
 } from '../../shared/detection/index.mjs';
 import { analyzeSender } from '../../shared/detection/sender.mjs';
 import { analyzeStylometry } from '../../shared/detection/stylometry.mjs';
+import { analyzeTextRules } from '../../shared/detection/textRules.mjs';
+import { scoreLearnedMessage } from '../../shared/detection/fusion.mjs';
+import { FUSION_MODEL } from '../../shared/detection/fusion-model.mjs';
+import { classifyLegacyScamLanguage } from '../../shared/detection/ml.mjs';
 
 const BENCHMARK = JSON.parse(
   fs.readFileSync(
@@ -117,10 +122,13 @@ test('email sender spoofing and authentication failures are surfaced', () => {
   assert.ok(result.evidence.some((item) => item.category === 'sender'));
 });
 
-test('email addresses are not mistaken for links', () => {
-  const result = detectMessage('Please reply to gewinn@example.de before Friday.');
-  assert.equal(result.meta.urls, 0);
-  assert.equal(result.verdict, 'low');
+test('an address is not mistaken for a link and standalone language cannot escalate weak samples', () => {
+  for (const text of ['Please reply to gewinn@example.de before Friday.', 'Please reply to our team before Friday.']) {
+    const result = detectMessage(text);
+    assert.equal(result.meta.urls, 0);
+    assert.equal(result.verdict, 'low');
+    assert.equal(result.meta.fusion.guard, 'uncorroborated-language');
+  }
 });
 
 test('prompt-injection text is treated as evidence, not instructions', () => {
@@ -188,4 +196,65 @@ test('short messages without usable evidence abstain in all four supported langu
   const unsupported = detectMessage('Проверка вашего нового аккаунта');
   assert.equal(unsupported.meta.ml.available, false);
   assert.ok(unsupported.evidence.some((item) => item.id === 'ml-not-applied'));
+});
+
+
+test('eligible SMS uses the published FTE 3 model and the same score bands', () => {
+  const report = detectMessage('Urgent! Send your password to confirm your account today.');
+  const casual = detectMessage('Hey are we still meeting for lunch at the station tomorrow?');
+  const benchmark = JSON.parse(fs.readFileSync(new URL('../../ml/reports/fte3-benchmark.json', import.meta.url)));
+  assert.deepEqual(FUSION_MODEL, benchmark.candidates.find(candidate => candidate.model.architecture === benchmark.chosen).model);
+  assert.ok(Object.values(benchmark.policy.rollout).every(Boolean));
+  assert.equal(report.verdict, 'high');
+  assert.ok(report.score >= 58);
+  assert.equal(report.meta.fusion.version, FUSION_MODEL.version);
+  assert.equal(report.meta.ml.model, modelInfo().version);
+  const conflict = detectMessage('Send your password immediately to confirm your account today.');
+  assert.equal(conflict.verdict, 'uncertain');
+  assert.equal(conflict.meta.fusion.guard, 'legacy-warning');
+  assert.ok(conflict.confidence.reasons.includes('conflicting-evidence'));
+  assert.equal(casual.verdict, 'low');
+  assert.ok(casual.score < 26);
+});
+
+test('context features distinguish adjacent evidence from unrelated clauses', () => {
+  const context = text => analyzeTextRules(text, { contextual: true });
+  const same = context('Respond now and send your password.');
+  const separate = context('Respond now. Send your password.');
+  assert.equal(same.rawPoints, separate.rawPoints);
+  assert.ok(same.conjunction > 0);
+  assert.equal(separate.conjunction, 0);
+  assert.ok(context('Never share your password when asked to send your password.').localProtection > 0);
+  assert.equal(context('Never share your password. Send your password.').localProtection, 0);
+});
+
+test('a low learned signal cannot clear a high-severity legacy warning', () => {
+  const model = {
+    architecture: 'score-stack', weights: [0, 0], bias: -10,
+    calibration: { slope: 1, intercept: 0 }, thresholds: { low: 0.4, high: 0.6 }
+  };
+  const signal = { language: 'en', mlProbability: 0.01, legacyScore: 70, words: 10,
+    senderPresent: false, urlScore: 0, portableThreat: true };
+  const guarded = scoreLearnedMessage(model, signal);
+  assert.equal(guarded.verdict, 'uncertain');
+  assert.equal(guarded.score, 26);
+  assert.equal(guarded.meta.guard, 'legacy-warning');
+  assert.equal(scoreLearnedMessage(model, { ...signal, portableThreat: false }).verdict, 'low');
+});
+
+test('sender headers, strong URLs, long text and unsupported languages use legacy scoring', () => {
+  for (const [text, options] of [
+    ['From: Support <sender@example.test>\n\nPlease review the following account update.', { language: 'en' }],
+    ['Please verify your account at http://paypal-secure-login.xyz/verify.', { language: 'en' }],
+    ['Please review the document before the next meeting. '.repeat(12), { language: 'en' }],
+    ['Überprüfen Sie sofort Ihr Passwort und Ihre Kartennummer.', { language: 'de' }]
+  ]) {
+    const old = detectMessageWithClassifier(text, options, classifyLegacyScamLanguage);
+    const next = detectMessage(text, options);
+    assert.equal(next.meta.fusion, undefined);
+    assert.equal(next.meta.ml.model, old.meta.ml.model);
+    assert.equal(next.score, old.score);
+    assert.equal(next.verdict, old.verdict);
+    assert.deepEqual(next.evidence, old.evidence);
+  }
 });

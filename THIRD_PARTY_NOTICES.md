@@ -48,7 +48,7 @@ installer and must not be removed.
 The Trust Lens extension has no third-party runtime dependencies. Its bundled
 engine is built from FutureX Lab source with esbuild, a development-only tool.
 
-## Dataset
+## Datasets
 
 **UCI SMS Spam Collection** — Almeida, T. A. and Hidalgo, J. M. G. (2011),
 "SMSSpamCollection", UCI Machine Learning Repository.
@@ -64,6 +64,10 @@ benchmark limitations are documented in
 [`ml/reports/scam-model-benchmark.md`](ml/reports/scam-model-benchmark.md).
 
 **Arabic SMS Spam Dataset for Machine Learning, Deep Learning, and Cybersecurity Research**, Zenodo record 24934692. CC BY 4.0. FutureX uses this dataset for external evaluation and redistributes only aggregate benchmark results. [Dataset, authors and license](https://zenodo.org/records/24934692)
+
+**Fishing for Smishing** by Agarwal and colleagues, ACM IMC 2025. CC BY 4.0. Used for independent SMS recall measurement. [Paper](https://doi.org/10.1145/3730567.3764431) · [Dataset and license](https://github.com/reportsmishing/Smishing-Dataset-IMC25)
+
+**PhishPLENS**, Zenodo record 23579138. CC BY 4.0. Used for an independent English email comparison. Both independent datasets are referenced through aggregate results. [Dataset, authors and license](https://zenodo.org/records/23579138)
 
 ## Fonts
 
