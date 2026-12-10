@@ -46,13 +46,20 @@
                   <textarea id="messageInput" class="premium-input" maxlength="20000" placeholder="Paste the message here. For email, include the From, Reply-To and Authentication-Results headers if available."></textarea>
                 </div>
                 <div class="scanner-options">
-                  <label class="scanner-select">Language
+                  <label class="scanner-select">Message type
+                    <select id="messageChannel">
+                      <option value="auto">Detect automatically</option>
+                      <option value="sms">SMS or chat</option>
+                      <option value="email">Email</option>
+                    </select>
+                  </label>
+                  <label class="scanner-select">Language hint
                     <select id="messageLanguage">
                       <option value="auto">Detect automatically</option>
                       <option value="en">English</option>
-                      <option value="hi">हिन्दी (beta)</option>
-                      <option value="de">Deutsch (beta)</option>
-                      <option value="ar">العربية (beta)</option>
+                      <option value="hi">हिन्दी (rules only)</option>
+                      <option value="de">Deutsch (rules only)</option>
+                      <option value="ar">العربية (rules only)</option>
                     </select>
                   </label>
                   <label class="check scanner-consent"><input id="messageLinkConsent" type="checkbox" /> Share extracted link URLs with a reputation provider</label>

@@ -3,8 +3,6 @@
  * Copyright (c) 2026 FutureX Lab. All rights reserved.
  */
 
-import { MODEL as LEGACY_MODEL } from './model.mjs';
-import { MODEL } from './model-fte3.mjs';
 import { sigmoid, vectorize } from './features.mjs';
 
 export function makeScamClassifier(model) {
@@ -36,7 +34,3 @@ export function makeScamClassifier(model) {
 
   return Object.assign(classify, { info });
 }
-
-export const classifyScamLanguage = makeScamClassifier(MODEL);
-export const classifyLegacyScamLanguage = makeScamClassifier(LEGACY_MODEL);
-export const modelInfo = () => ({ ...classifyScamLanguage.info });

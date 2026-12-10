@@ -14,7 +14,7 @@ import {
 } from './train.mjs';
 import { detectMessageWithClassifier } from '../shared/detection/index.mjs';
 import { vectorize } from '../shared/detection/features.mjs';
-import { classifyLegacyScamLanguage } from '../shared/detection/ml.mjs';
+import { classifyLegacyScamLanguage } from './baselines/fte30.mjs';
 import {
   isFusionEligible, calibratedFusionProbability, scoreLearnedMessage, hasUncorroboratedLanguage
 } from '../shared/detection/fusion.mjs';

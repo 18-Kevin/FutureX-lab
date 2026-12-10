@@ -29,7 +29,7 @@ export const LIMITS = {
 
 export { ENGINE_VERSION, modelInfo, SUPPORTED_LOCALES };
 
-export function scanMessage(raw, { locale = 'en' } = {}) {
+export function scanMessage(raw, { locale = 'en', channel } = {}) {
   const text = typeof raw === 'string' ? raw : '';
   if (!text.trim()) return { ok: false, error: 'Paste a message to check.' };
   if (text.length > LIMITS.messageChars) {
@@ -38,7 +38,7 @@ export function scanMessage(raw, { locale = 'en' } = {}) {
       error: `Keep messages under ${LIMITS.messageChars.toLocaleString()} characters. Split longer text into sections.`
     };
   }
-  const result = detectMessage(text, { locale });
+  const result = detectMessage(text, { locale, channel });
   if (!result.ok) return { ok: false, error: result.error || 'The message could not be analysed.' };
   return { ok: true, result };
 }

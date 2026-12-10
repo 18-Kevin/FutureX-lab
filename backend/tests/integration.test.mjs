@@ -283,16 +283,19 @@ test('message and link detection endpoints persist evidence-first results', asyn
   assert.ok(scamBody.analysis.takeaways.some((item) => /link/i.test(item)));
   assert.equal(scamBody.analysis.persisted, true);
   assert.equal(scamBody.engine.version, ENGINE_VERSION);
-  assert.match(scamBody.engine.model, /^fx-sms-logreg/);
+  assert.equal(scamBody.engine.model, 'fx-sms-3.1.0');
+  assert.equal(scamBody.analysis.metrics.channel, 'sms');
   assert.equal(scamBody.analysis.metrics.externalChecks.linkReputation.consent, false);
 
   const benign = await request(jar, '/api/analyze/message', {
     method: 'POST',
-    body: { input: 'Hi team, the invoice is attached. Please review it by Friday.' }
+    body: { input: 'Hi team, the invoice is attached. Please review it by Friday.', channel: 'email' }
   });
   const benignBody = await json(benign);
   assert.equal(benign.status, 200);
-  assert.equal(benignBody.analysis.verdict, 'No significant risk detected');
+  assert.equal(benignBody.analysis.metrics.riskLevel, 'uncertain');
+  assert.equal(benignBody.analysis.metrics.channel, 'email');
+  assert.equal(benignBody.engine.model, 'fx-email-3.1.0');
 
   const link = await request(jar, '/api/analyze/link', {
     method: 'POST',

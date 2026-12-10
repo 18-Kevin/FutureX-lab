@@ -238,14 +238,14 @@ function switchScanMode(mode) {
 }
 
 function currentScanInput() {
-  if (app.scanMode === 'message') return { kind: 'message', value: $('#messageInput').value };
+  if (app.scanMode === 'message') return { kind: 'message', value: $('#messageInput').value, channel: $('#messageChannel').value };
   if (app.scanMode === 'link') return { kind: 'link', value: $('#linkInput').value };
   return { kind: 'text', value: $('#styleInput').value };
 }
 
 async function runScan({ save = false } = {}) {
   if (app.busy) return;
-  const { kind, value } = currentScanInput();
+  const { kind, value, channel } = currentScanInput();
   const status = $('#scanStatus');
   const target = $('#scanResult');
   const localButton = $('#scanLocalButton');
@@ -258,7 +258,7 @@ async function runScan({ save = false } = {}) {
 
   try {
     let response;
-    if (kind === 'message') response = await bridge.analyzeMessage({ text: value, save });
+    if (kind === 'message') response = await bridge.analyzeMessage({ text: value, channel, save });
     else if (kind === 'link') response = await bridge.analyzeLink({ url: value, save });
     else response = await bridge.analyzeText({ text: value, save });
 

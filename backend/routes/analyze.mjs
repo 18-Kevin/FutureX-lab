@@ -28,6 +28,7 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 18 * 1024 * 1024;
 
 const MESSAGE_LANGUAGES = new Set(['auto', 'en', 'hi', 'de', 'ar']);
+const MESSAGE_CHANNELS = new Set(['auto', 'sms', 'email']);
 const ANALYSIS_LOCALES = new Set(['en', 'hi', 'de', 'ar']);
 
 function optionValue(value, allowed, fallback) {
@@ -296,9 +297,10 @@ router.post('/message', authenticateToken, analysisLimiter, async (req, res, nex
 
     const locale = optionValue(req.body?.locale, ANALYSIS_LOCALES, 'en');
     const language = optionValue(req.body?.language, MESSAGE_LANGUAGES, 'auto');
+    const channel = optionValue(req.body?.channel, MESSAGE_CHANNELS, 'auto');
     const consent = req.body?.consent?.linkReputation === true;
 
-    let result = scanMessage(input, { language, locale });
+    let result = scanMessage(input, { language, locale, channel });
     if (!result.ok) throw badRequest(result.error || 'That message could not be analysed.');
 
     result = await optionalLinkReputation(result, input, { consent, locale });
@@ -313,7 +315,7 @@ router.post('/message', authenticateToken, analysisLimiter, async (req, res, nex
       analysis,
       engine: {
         version: result.meta.engineVersion,
-        model: result.meta.model?.version || null,
+        model: result.meta.ml?.model || null,
         threatIntel: result.meta.threatIntel || null
       }
     });
@@ -342,7 +344,7 @@ router.post('/link', authenticateToken, analysisLimiter, async (req, res, next) 
       analysis,
       engine: {
         version: result.meta.engineVersion,
-        model: result.meta.model?.version || null,
+        model: result.meta.ml?.model || null,
         threatIntel: result.meta.threatIntel || null
       }
     });

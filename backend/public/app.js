@@ -264,6 +264,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     message: {
       input: '#messageInput',
       language: '#messageLanguage',
+      channel: '#messageChannel',
       consent: '#messageLinkConsent',
       button: '#scanMessageButton',
       empty: 'Paste a message, email or SMS to assess.'
@@ -382,7 +383,8 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     if (analysis.metrics?.engineVersion) meta.push(`engine ${analysis.metrics.engineVersion}`);
     const model = analysis.metrics?.ml;
     if (model?.available && model.model) meta.push(`model ${model.model}`);
-    if (analysis.metrics?.languageStatus === 'beta') meta.push('limited language coverage');
+    if (analysis.metrics?.coverage === 'rules-only') meta.push('rules only · limited coverage');
+    else if (analysis.metrics?.languageStatus === 'beta') meta.push('limited language coverage');
     if (analysis.metrics?.abstention === 'insufficient-evidence') meta.push('insufficient evidence');
 
     const intel = analysis.metrics?.externalChecks?.linkReputation;
@@ -447,6 +449,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
       };
       if (mode === 'message') {
         payload.language = $(config.language)?.value || 'auto';
+        payload.channel = $(config.channel)?.value || 'auto';
       }
 
       const response = await fetch(`/api/analyze/${mode}`, {

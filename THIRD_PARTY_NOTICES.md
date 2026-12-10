@@ -69,6 +69,12 @@ benchmark limitations are documented in
 
 **PhishPLENS**, Zenodo record 23579138. CC BY 4.0. Used for an independent English email comparison. Both independent datasets are referenced through aggregate results. [Dataset, authors and license](https://zenodo.org/records/23579138)
 
+**Phishing Email Curated Datasets** by Arifa I. Champa, Md Fazle Rabbi and Minhaz F. Zibran. CC BY 4.0. FTE 3.1 uses the published `Nazario.csv` phishing subset and the `SpamAssasin.csv` ham subset. [Dataset and requested citations](https://zenodo.org/records/8339691)
+
+**Bengali SMS Smishing Dataset**, MIT, pinned revision `9d7c131cc63187c54dfd069d8070776c82f0be45`. The English smishing, normal and promotional examples are used with additional split separation. Timing and provenance of English benign messages are not established in the source. [Dataset and license](https://huggingface.co/datasets/shariul-islam/bengali-sms-smishing-dataset/tree/9d7c131cc63187c54dfd069d8070776c82f0be45)
+
+The IMC data contributes modern English reports to campaign-separated training and evaluation for 3.1. PhishPLENS contributes English university-inbox data to development and private-inbox data to evaluation. The source files are held outside the repository. [Preparation and SHA-256 pins](ml/reliability-data.py)
+
 ## Fonts
 
 The web interface requests the following fonts from Google Fonts. They are

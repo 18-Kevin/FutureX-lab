@@ -12,15 +12,15 @@
 
 import { detectLanguage, normalizeText } from './language.mjs';
 import { analyzeTextRules } from './textRules.mjs';
-import { classifyLegacyScamLanguage, classifyScamLanguage, modelInfo } from './ml.mjs';
-import { FUSION_MODEL } from './fusion-model.mjs';
-import { isFusionInScope, scoreLearnedMessage } from './fusion.mjs';
+import { isFusionInScope } from './fusion.mjs';
+import { collectMessageSignals } from './message-channel.mjs';
+import { modelInfo, scoreMessageChannel } from './channel-inference.mjs';
 import { analyzeSender } from './sender.mjs';
 import { analyzeUrls, analyzeUrl } from './url.mjs';
 import { CATEGORY_ACTIONS } from './lexicons.mjs';
 import { SUPPORTED_LOCALES, normalizeLocale, t } from './i18n.mjs';
 
-export const ENGINE_VERSION = '3.0.0';
+export const ENGINE_VERSION = '3.1.0';
 
 const HIGH_RISK = 58;
 const UNCERTAIN = 26;
@@ -141,17 +141,19 @@ function combineRisk({ rulePoints, mlProbability, urlScore, senderScore, categor
  * Analyse a suspicious message, email, SMS or chat snippet.
  *
  * @param {string} raw
- * @param {{ language?: string, locale?: string }} options
+ * @param {{ language?: string, locale?: string, channel?: 'sms' | 'email' }} options
  */
-const fuseSms = signal => scoreLearnedMessage(FUSION_MODEL, signal);
-
 export function detectMessage(raw, options = {}) {
-  return detectMessageWithClassifier(raw, options, classifyScamLanguage, fuseSms, classifyLegacyScamLanguage);
+  return assessMessage(raw, options, { context: collectMessageSignals(raw, options) });
 }
 
-// Used by the offline benchmark to evaluate a fresh classifier on held-out data.
+// Used by historical benchmarks with their original classifier and scoring parameters.
 export function detectMessageWithClassifier(raw, options, classify, fuse, fallbackClassifier = classify) {
-  const text = normalizeText(raw);
+  return assessMessage(raw, options, { classify, fuse, fallbackClassifier });
+}
+
+function assessMessage(raw, options, { context, classify, fuse, fallbackClassifier }) {
+  const text = context?.text ?? normalizeText(raw);
   if (!text) {
     const locale = normalizeLocale(options.locale);
     return {
@@ -162,22 +164,23 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
     };
   }
 
-  const language = options.language && options.language !== 'auto'
-    ? options.language : detectLanguage(text, { normalized: true });
-  const locale = normalizeLocale(options.locale || (['en', 'hi', 'de', 'ar'].includes(language) ? language : 'en'));
-  const words = text.split(/\s+/).filter(Boolean);
+  const language = context?.language ?? (options.language && options.language !== 'auto'
+    ? options.language : detectLanguage(text, { normalized: true }));
+  const locale = context?.locale ?? normalizeLocale(options.locale || (['en', 'hi', 'de', 'ar'].includes(language) ? language : 'en'));
+  const words = context?.words ?? text.split(/\s+/).filter(Boolean).length;
 
-  const sender = analyzeSender(raw);
-  const urls = analyzeUrls(text, { locale });
-  const scope = { language, words: words.length, senderPresent: sender.present, urlScore: urls.worst?.score || 0 };
-  const inScope = isFusionInScope(scope);
+  const sender = context?.sender ?? analyzeSender(raw);
+  const urls = context?.urls ?? analyzeUrls(text, { locale });
+  const scope = { language, words, senderPresent: sender.present, urlScore: urls.worst?.score || 0 };
+  const inScope = !context && isFusionInScope(scope);
   const scorer = inScope ? classify : fallbackClassifier;
-  const rules = analyzeTextRules(text, { language, locale, normalized: true, contextual: Boolean(fuse) && inScope });
+  const rules = context?.rules ?? analyzeTextRules(text, { language, locale, normalized: true, contextual: Boolean(fuse) && inScope });
+  const channelResult = context ? scoreMessageChannel(context) : null;
   const canUseEnglishModel = language === 'en' ||
     (language === 'unknown' && /\p{Script=Latin}/u.test(text) &&
       !/[\p{Letter}&&\P{Script=Latin}]/v.test(text));
-  const ml = canUseEnglishModel
-    ? scorer(text, { minTokens: 3 }) : { available: false, threshold: null, model: scorer.info?.version };
+  const ml = channelResult?.ml ?? (canUseEnglishModel
+    ? scorer(text, { minTokens: 3 }) : { available: false, threshold: null, model: scorer.info?.version });
   const mlApplied = ml.available;
   const mlProbability = mlApplied ? ml.probability : null;
 
@@ -209,7 +212,7 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
         severity,
         weight,
         title: t(locale, 'category.ml'),
-        detail: t(locale, 'detail.ml', { percent })
+        detail: t(locale, context ? 'detail.channelPattern' : 'detail.ml', { percent })
       });
     }
   } else {
@@ -219,7 +222,7 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
       severity: 'info',
       weight: 0,
       title: t(locale, 'evidence.limited'),
-      detail: t(locale, 'detail.mlUnavailable')
+      detail: t(locale, context ? 'detail.channelCoverage' : 'detail.mlUnavailable')
     });
   }
 
@@ -246,14 +249,14 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
   deduped.sort((a, b) => Math.abs(b.weight || 0) - Math.abs(a.weight || 0));
 
   const categories = [...new Set(rules.matchedCategories)];
-  const legacyScore = combineRisk({
+  const legacyScore = context ? null : combineRisk({
     rulePoints: rules.points,
     mlProbability,
     urlScore: urls.worst?.score || 0,
     senderScore: sender.score,
     categoryCount: rules.categoryCount,
     protective: rules.protective,
-    wordCount: words.length
+    wordCount: words
   });
   const fusion = fuse?.({
     ...scope, mlProbability, legacyScore,
@@ -261,9 +264,9 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
     conjunction: rules.conjunction, localProtection: rules.localProtection,
     portableThreat: rules.evidence.some(item => item.severity === 'high')
   });
-  const score = fusion?.score ?? legacyScore;
+  const score = channelResult?.score ?? fusion?.score ?? legacyScore;
   const confidence = confidenceFor({
-    words: words.length,
+    words,
     language,
     ml: { available: mlApplied },
     urls,
@@ -271,7 +274,7 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
     categories,
     evidence: deduped
   });
-  const insufficient = !mlApplied && words.length < 5 && !urls.count &&
+  const insufficient = !mlApplied && words < 5 && !urls.count &&
     !sender.present && categories.length === 0;
   if (insufficient) {
     confidence.reasons.push('insufficient-evidence');
@@ -284,8 +287,17 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
       detail: t(locale, 'detail.insufficientMessage')
     });
   }
-  const verdict = fusion?.verdict ?? (insufficient && score < UNCERTAIN ? 'uncertain' : verdictFor(score));
-  const abstention = insufficient ? 'insufficient-evidence' : verdict === 'uncertain' ? 'mixed-evidence' : null;
+  const verdict = channelResult?.verdict ?? fusion?.verdict ?? (insufficient && score < UNCERTAIN ? 'uncertain' : verdictFor(score));
+  const abstention = verdict !== 'uncertain' ? null : insufficient ? 'insufficient-evidence' :
+    channelResult?.reason ?? 'mixed-evidence';
+  if (channelResult?.coverage === 'rules-only') {
+    confidence.score = Math.min(confidence.score, 47);
+    confidence.level = 'low';
+    confidence.reasons.push('limited-model-coverage');
+  } else if (channelResult && (abstention || context.channel === 'email')) {
+    confidence.score = Math.min(confidence.score, 71);
+    if (confidence.level === 'high') confidence.level = 'medium';
+  }
   if (fusion && abstention) {
     confidence.score = Math.min(confidence.score, 71);
     if (confidence.level === 'high') confidence.level = 'medium';
@@ -302,7 +314,9 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
       ...confidence,
       label: t(locale, `confidence.${confidence.level}`)
     },
-    summary: summarize(verdict, locale),
+    summary: channelResult?.coverage === 'rules-only'
+      ? `${summarize(verdict, locale)} ${t(locale, 'scope.rulesOnly')}`
+      : summarize(verdict, locale),
     actions: actionsFor({
       verdict,
       categories,
@@ -316,11 +330,13 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
     meta: {
       language,
       ...(fusion ? { fusion: fusion.meta } : {}),
+      ...(context ? { channel: context.channel, channelSource: context.route, coverage: channelResult.coverage,
+        coverageLimitation: channelResult.limitation, decisionReason: channelResult.reason } : {}),
       abstention,
       languageStatus:
         SUPPORTED_LOCALES.find((item) => item.code === language)?.status || 'limited',
       locale,
-      words: words.length,
+      words,
       characters: text.length,
       urls: urls.count,
       ml: {
@@ -335,7 +351,7 @@ export function detectMessageWithClassifier(raw, options, classify, fuse, fallba
         replyTo: sender.replyTo?.domain || '',
         auth: sender.auth || {}
       },
-      model: scorer.info ? { ...scorer.info } : modelInfo(),
+      model: scorer?.info ? { ...scorer.info } : modelInfo(),
       engineVersion: ENGINE_VERSION
     },
     caveat: t(locale, 'caveat.default'),

@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { detectMessage, ENGINE_VERSION } from '../shared/detection/index.mjs';
+import { detectMessage as priorMessage } from './baselines/fte30.mjs';
 
 const checksum = '32cf9ca6f209c8c73e203424b3c51c91b785827af639c2a8f0537c5026b591d0';
 const input = process.argv[2];
@@ -41,13 +42,16 @@ function metrics(rows, selectsPositive) {
   };
 }
 
+const historical = process.argv.includes('--historical');
+const classify = historical ? priorMessage : detectMessage;
 const results = ['auto', 'ar'].map((language) => {
   const rows = data.map(([label, text]) => {
     const start = performance.now();
-    const result = detectMessage(text, { language, locale: 'ar' });
+    const result = classify(text, { language, locale: 'ar' });
     return {
       verdict: result.verdict,
       detectedLanguage: result.meta.language,
+      learned: result.meta.ml.available,
       spam: label === 'spam',
       milliseconds: performance.now() - start
     };
@@ -61,13 +65,15 @@ const results = ['auto', 'ar'].map((language) => {
     detectedLanguageCounts: lang,
     risky: metrics(rows, (verdict) => ['high', 'uncertain'].includes(verdict)),
     highOnly: metrics(rows, (verdict) => verdict === 'high'),
+    falseReassurance: rows.filter(row => row.spam && row.verdict === 'low').length,
+    learnedCoverage: rows.filter(row => row.learned).length,
     abstention: { count: uncertain.length, spam: uncertain.filter((row) => row.spam).length, rate: uncertain.length / rows.length },
     latencyMs: { p50: timing[Math.floor(timing.length * 0.5)], p95: timing[Math.floor(timing.length * 0.95)] }
   };
 });
 
 console.log(JSON.stringify({
-  engineVersion: ENGINE_VERSION,
+  engineVersion: historical ? '3.0.0' : ENGINE_VERSION,
   dataset: { record: 24934692, name: 'Arabic SMS Spam Dataset', license: 'CC BY 4.0', collectionYears: '2020–2023', sha256: checksum, rows: data.length },
   results
 }, null, 2));

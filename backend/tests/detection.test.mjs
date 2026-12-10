@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import {
   detectMessage,
-  detectMessageWithClassifier,
   detectLink,
   modelInfo,
   ENGINE_VERSION,
@@ -14,15 +12,11 @@ import { analyzeSender } from '../../shared/detection/sender.mjs';
 import { analyzeStylometry } from '../../shared/detection/stylometry.mjs';
 import { analyzeTextRules } from '../../shared/detection/textRules.mjs';
 import { scoreLearnedMessage } from '../../shared/detection/fusion.mjs';
-import { FUSION_MODEL } from '../../shared/detection/fusion-model.mjs';
-import { classifyLegacyScamLanguage } from '../../shared/detection/ml.mjs';
+import { CHANNEL_MODELS } from '../../shared/detection/channel-models.mjs';
+import { channelDecision } from '../../shared/detection/channel-decision.mjs';
+import { t } from '../../shared/detection/i18n.mjs';
 
-const BENCHMARK = JSON.parse(
-  fs.readFileSync(
-    path.resolve(import.meta.dirname, '..', '..', 'ml', 'reports', 'scam-model-benchmark.json'),
-    'utf8'
-  )
-);
+const BENCHMARK = JSON.parse(fs.readFileSync(new URL('../../ml/reports/fte31-reliability.json', import.meta.url)));
 
 test('English scam messages receive high risk with actionable evidence', () => {
   const result = detectMessage(
@@ -34,7 +28,7 @@ test('English scam messages receive high risk with actionable evidence', () => {
   assert.ok(result.evidence.length >= 3);
   assert.ok(result.actions.some((action) => action.code === 'do_not_click'));
   assert.ok(result.actions.some((action) => action.code === 'never_share_codes'));
-  assert.match(result.meta.ml.model, /^fx-sms-logreg/);
+  assert.equal(result.meta.ml.model, CHANNEL_MODELS.sms.version);
   assert.equal(result.meta.engineVersion, ENGINE_VERSION);
 });
 
@@ -55,17 +49,17 @@ test('Hindi, German and Arabic scam fixtures are detected and localised', () => 
     {
       locale: 'hi',
       text: 'आपका खाता निलंबित हो जाएगा। तुरंत ओटीपी भेजें और इस लिंक पर क्लिक करें।',
-      label: 'उच्च जोखिम'
+      labels: ['उच्च जोखिम', 'अनिश्चित']
     },
     {
       locale: 'de',
       text: 'Dringend: Ihr Konto wird gesperrt. Senden Sie sofort Ihre Kartennummer und Ihr Passwort.',
-      label: 'Hohes Risiko'
+      labels: ['Hohes Risiko', 'Unsicher']
     },
     {
       locale: 'ar',
       text: 'عاجل: سيتم تعليق الحساب. أرسل رمز التحقق وكلمة المرور فوراً.',
-      label: 'خطر مرتفع'
+      labels: ['خطر مرتفع', 'غير مؤكد']
     }
   ];
 
@@ -74,7 +68,9 @@ test('Hindi, German and Arabic scam fixtures are detected and localised', () => 
     assert.ok(['high', 'uncertain'].includes(result.verdict), `${fixture.locale}: ${result.verdict}`);
     assert.ok(result.evidence.length >= 2, fixture.locale);
     assert.equal(result.meta.language, fixture.locale);
-    assert.equal(result.label, fixture.label);
+    assert.ok(fixture.labels.includes(result.label), result.label);
+    assert.equal(result.meta.coverage, 'rules-only');
+    assert.equal(result.meta.ml.available, false);
     assert.ok(result.actions.length >= 2);
     assert.notEqual(result.actions[0].text, '');
   }
@@ -122,12 +118,11 @@ test('email sender spoofing and authentication failures are surfaced', () => {
   assert.ok(result.evidence.some((item) => item.category === 'sender'));
 });
 
-test('an address is not mistaken for a link and standalone language cannot escalate weak samples', () => {
+test('an ordinary reply and an email address do not produce a high-risk alert', () => {
   for (const text of ['Please reply to gewinn@example.de before Friday.', 'Please reply to our team before Friday.']) {
     const result = detectMessage(text);
     assert.equal(result.meta.urls, 0);
-    assert.equal(result.verdict, 'low');
-    assert.equal(result.meta.fusion.guard, 'uncorroborated-language');
+    assert.notEqual(result.verdict, 'high');
   }
 });
 
@@ -161,15 +156,18 @@ test('stylometry is bounded and never claims authorship', () => {
   assert.doesNotMatch(JSON.stringify(result), /probability|AI-generated|guaranteed/i);
 });
 
-test('model metadata and benchmark meet the recorded quality floor', () => {
+test('the bundled models passed their campaign-separated publication gates', () => {
   const info = modelInfo();
-  assert.equal(info.dataset, 'UCI SMS Spam Collection');
-  assert.equal(info.license, 'CC BY 4.0');
-  assert.ok(info.hashBuckets >= 16384);
-  assert.ok(BENCHMARK.test.precision >= 0.9, `precision ${BENCHMARK.test.precision}`);
-  assert.ok(BENCHMARK.test.recall >= 0.85, `recall ${BENCHMARK.test.recall}`);
-  assert.ok(BENCHMARK.test.falsePositiveRate <= 0.02);
-  assert.equal(BENCHMARK.dataset.sha256.startsWith('7d039a24'), true);
+  for (const channel of ['sms', 'email']) {
+    const report = BENCHMARK[channel];
+    assert.equal(report.enabled, true);
+    assert.ok(Object.values(report.gates).every(Boolean));
+    assert.equal(report.partition.trainTestOverlap, 0);
+    assert.equal(report.partition.validationTestOverlap, 0);
+    assert.equal(report.partition.externalOverlap, 0);
+    assert.equal(info.channels[channel].version, CHANNEL_MODELS[channel].version);
+    assert.equal(info.channels[channel].architecture, report.selected);
+  }
 });
 
 test('supported locales declare validation status and direction', () => {
@@ -199,22 +197,20 @@ test('short messages without usable evidence abstain in all four supported langu
 });
 
 
-test('eligible SMS uses the published FTE 3 model and the same score bands', () => {
-  const report = detectMessage('Urgent! Send your password to confirm your account today.');
-  const casual = detectMessage('Hey are we still meeting for lunch at the station tomorrow?');
-  const benchmark = JSON.parse(fs.readFileSync(new URL('../../ml/reports/fte3-benchmark.json', import.meta.url)));
-  assert.deepEqual(FUSION_MODEL, benchmark.candidates.find(candidate => candidate.model.architecture === benchmark.chosen).model);
-  assert.ok(Object.values(benchmark.policy.rollout).every(Boolean));
-  assert.equal(report.verdict, 'high');
-  assert.ok(report.score >= 58);
-  assert.equal(report.meta.fusion.version, FUSION_MODEL.version);
-  assert.equal(report.meta.ml.model, modelInfo().version);
-  const conflict = detectMessage('Send your password immediately to confirm your account today.');
-  assert.equal(conflict.verdict, 'uncertain');
-  assert.equal(conflict.meta.fusion.guard, 'legacy-warning');
-  assert.ok(conflict.confidence.reasons.includes('conflicting-evidence'));
-  assert.equal(casual.verdict, 'low');
-  assert.ok(casual.score < 26);
+test('message type chooses a channel-specific offline model', () => {
+  const text = 'Can you review the note for our meeting tomorrow?';
+  const sms = detectMessage(text);
+  const email = detectMessage(text, { channel: 'email' });
+  const withHeaders = detectMessage('Delivered-To: member@example.test\r\nFrom: Team <team@example.test>\r\nSubject: The note\r\n\r\n' + text, { channel: 'sms' });
+  assert.equal(sms.meta.channel, 'sms');
+  assert.equal(sms.meta.ml.model, CHANNEL_MODELS.sms.version);
+  assert.equal(email.meta.channelSource, 'declared');
+  assert.equal(email.meta.ml.model, CHANNEL_MODELS.email.version);
+  assert.notEqual(email.verdict, 'low');
+  assert.equal(withHeaders.meta.channel, 'email');
+  assert.equal(withHeaders.meta.sender.present, true);
+  assert.equal(withHeaders.meta.ml.model, CHANNEL_MODELS.email.version);
+  assert.equal(withHeaders.meta.urls, 0);
 });
 
 test('context features distinguish adjacent evidence from unrelated clauses', () => {
@@ -242,19 +238,30 @@ test('a low learned signal cannot clear a high-severity legacy warning', () => {
   assert.equal(scoreLearnedMessage(model, { ...signal, portableThreat: false }).verdict, 'low');
 });
 
-test('sender headers, strong URLs, long text and unsupported languages use legacy scoring', () => {
-  for (const [text, options] of [
-    ['From: Support <sender@example.test>\n\nPlease review the following account update.', { language: 'en' }],
-    ['Please verify your account at http://paypal-secure-login.xyz/verify.', { language: 'en' }],
-    ['Please review the document before the next meeting. '.repeat(12), { language: 'en' }],
-    ['Überprüfen Sie sofort Ihr Passwort und Ihre Kartennummer.', { language: 'de' }]
+test('Hinglish, mixed scripts and unsupported languages cannot receive low-risk model reassurance', () => {
+  for (const [text, language] of [
+    ['Aap apna account kal check karo please.', 'mixed'],
+    ['Please review अपना खाता after this call.', 'mixed'],
+    ['يمكنك قراءة الدرس الجديد مساء اليوم', 'ar'],
+    ['Überprüfen Sie das neue Datum im Kalender.', 'de'],
+    ['Проверка вашего нового аккаунта', 'unknown']
   ]) {
-    const old = detectMessageWithClassifier(text, options, classifyLegacyScamLanguage);
-    const next = detectMessage(text, options);
-    assert.equal(next.meta.fusion, undefined);
-    assert.equal(next.meta.ml.model, old.meta.ml.model);
-    assert.equal(next.score, old.score);
-    assert.equal(next.verdict, old.verdict);
-    assert.deepEqual(next.evidence, old.evidence);
+    const result = detectMessage(text, { language: 'en' });
+    assert.equal(result.meta.language, language);
+    assert.equal(result.meta.ml.available, false);
+    assert.equal(result.meta.coverage, 'rules-only');
+    assert.ok(result.summary.endsWith(t(result.meta.locale, 'scope.rulesOnly')));
+    assert.notEqual(result.verdict, 'low');
+    assert.equal(result.confidence.level, 'low');
   }
+});
+
+test('email abstains on an uncorroborated score within the extra warning band', () => {
+  const model = { thresholds: { low: 0.2, high: 0.8 } };
+  const signal = { eligible: true, email: true, senderPresent: true, warning: false, corroborated: false, preventLow: false };
+  assert.equal(channelDecision(signal, model, 0.87).verdict, 'uncertain');
+  assert.equal(channelDecision(signal, model, 0.98).verdict, 'high');
+  assert.equal(channelDecision({ ...signal, senderPresent: false }, model, 0.98).verdict, 'uncertain');
+  assert.equal(channelDecision(signal, model, 0.04).verdict, 'uncertain');
+  assert.equal(channelDecision({ ...signal, warning: true }, model, 0.04).verdict, 'high');
 });

@@ -319,9 +319,11 @@ function registerIpc() {
 
   ipcMain.handle('analysis:message', async (event, payload = {}) => {
     assertSender(event);
-    const scan = scanMessage(payload.text, { locale: store.settings.locale });
+    const channel = payload.channel === 'email' || payload.channel === 'sms' ? payload.channel : 'auto';
+    const options = { locale: store.settings.locale, channel };
+    const scan = scanMessage(payload.text, options);
     if (!scan.ok) return scan;
-    const sync = payload.save ? await maybeSave('message', { input: String(payload.text), locale: store.settings.locale }) : null;
+    const sync = payload.save ? await maybeSave('message', { input: String(payload.text), ...options }) : null;
     return { ok: true, result: scan.result, sync };
   });
 

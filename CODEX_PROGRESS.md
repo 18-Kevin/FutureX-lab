@@ -14,6 +14,13 @@ The first five sections introduce the brand, problem, engine, product ecosystem 
 
 X Lab AI explains an owned saved report using its evidence and provides built-in defensive security guidance. For general topics, it can request an AI answer after separate consent. Only the selected published question goes to the provider. In-browser reports stay on FutureX, and the assistant cannot write or change a verdict.
 
+## FutureX Trust Engine 3.1
+
+- Continued from `922dffc` with separate offline English SMS and email model artifacts. Removed both historical lexical models from the shipped engine. The web and desktop expose a message-type selector for body-only email.
+- Campaign-separated IMC recall rose from 29.68% to 91.56%. Labeled reports rated low fell from 1,576 to 12. The English study set achieved 90.84% F1 with nine false alarms in 205 benign controls. Private-inbox email achieved 57.14% F1 with two false alarms in 29 ham and no low verdicts.
+- All 65 backend and 19 desktop checks passed. Both browser extension packages built, and the desktop and extension bundles exclude historical weights.
+- Hindi, German, Arabic and recognized mixed-language inputs have rules-only coverage. The benchmark records a research-only semantic transfer comparison and the all-uncertain independent Arabic replay. [Benchmark](DETECTION_BENCHMARK.md)
+
 ## FutureX Trust Engine 3.0
 
 - Continued from `5c8be95`. Compared four offline fusion architectures using grouped out-of-fold lexical predictions. Boosted stumps had the lowest validation log loss. Context features and the experimental results are documented.

@@ -2,8 +2,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { detectMessage, detectMessageWithClassifier } from '../shared/detection/index.mjs';
-import { classifyLegacyScamLanguage } from '../shared/detection/ml.mjs';
+import { detectMessageWithClassifier } from '../shared/detection/index.mjs';
+import { classifyLegacyScamLanguage, detectMessage as detectFte30 } from './baselines/fte30.mjs';
 import { binaryMetrics, templateKey } from './train.mjs';
 
 const archivePath = process.argv[2];
@@ -76,7 +76,7 @@ let changedVerdicts = 0;
 const results = [...groups.values()].filter(Boolean).map(row => {
   const raw = `${row.headers}\n\n${row.text}`.slice(0, 20000);
   const before = detectMessageWithClassifier(raw, {}, classifyLegacyScamLanguage);
-  const after = detectMessage(raw);
+  const after = detectFte30(raw);
   if (after.meta?.fusion) fusionCoverage++;
   if (before.verdict !== after.verdict) changedVerdicts++;
   return { label: row.label, before: before.verdict, after: after.verdict };

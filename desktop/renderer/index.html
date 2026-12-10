@@ -70,6 +70,12 @@
           <div class="scan-panel active" data-scan-panel="message">
             <label class="field-label" for="messageInput">Message text</label>
             <textarea id="messageInput" rows="7" maxlength="20000" placeholder="Paste an SMS, email, chat message or notification…"></textarea>
+            <label class="field-label" for="messageChannel">Message type</label>
+            <select id="messageChannel">
+              <option value="auto">Detect automatically</option>
+              <option value="sms">SMS or chat</option>
+              <option value="email">Email</option>
+            </select>
             <p class="counter"><span id="messageCount">0</span> / 20,000 characters</p>
           </div>
 

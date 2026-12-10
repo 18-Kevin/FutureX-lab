@@ -1,6 +1,66 @@
 # FutureX detection benchmark
 
-## FTE 3.0 grouped English SMS
+## FTE 3.1 deployment candidate
+
+High is the positive decision. Uncertain prompts verification and counts as a miss for high-risk recall. **False reassurance** counts labeled malicious messages rated low, separately from messages directed to verify. All counts use the shipped thresholds and replay the exact FTE 3.0 comparator on the same inputs. The earlier 32.54% SMS recall and 25.50% email F1 used wider collections with different partitions. [Machine-readable report](ml/reports/fte31-reliability.json)
+
+| Evaluation | Model | Precision | Recall | F1 | FP | FN | Uncertain | False reassurance |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| IMC English campaigns, 2,311 reports | FTE 3.0 | — | 29.68% | — | — | 1,625 | 49 | 1,576 |
+| IMC English campaigns, 2,311 reports | FTE 3.1 | — | **91.56%** | — | — | 195 | 183 | 12 |
+| English SMS study, held-out campaigns, 345 messages | FTE 3.0 | 84.31% | 30.71% | 45.03% | 8 | 97 | 27 | 93 |
+| English SMS study, held-out campaigns, 345 messages | FTE 3.1 | **93.23%** | **88.57%** | **90.84%** | 9 | 16 | 122 | 0 |
+| PhishPLENS private-inbox email, 47 messages | FTE 3.0 | 36.36% | 22.22% | 27.59% | 7 | 14 | 19 | 7 |
+| PhishPLENS private-inbox email, 47 messages | FTE 3.1 | **80.00%** | **44.44%** | **57.14%** | 2 | 10 | 37 | 0 |
+
+The IMC slice contains reported suspicious messages only. Among its 804 banking and 280 government impersonation reports, low-risk classifications fell from 552 and 199 respectively to zero. Across all 2,311 reports, the 12 remaining lows include delivery, reply lures, other reports and ordinary spam. The English SMS study includes 205 labeled benign or promotional controls, so high-risk false alarms went from 3.90% to 4.39%. Its source card identifies labels and languages. The provenance and collection dates of those particular English controls are insufficiently documented for live traffic claims. The 29 private-inbox ham messages are contemporary observed controls. The email high-risk recall interval is wide at 24.56–66.28% by the nominal Wilson calculation. Email's 37 uncertain results include 27 ham. [IMC corpus](https://doi.org/10.1145/3730567.3764431) · [SMS study](https://huggingface.co/datasets/shariul-islam/bengali-sms-smishing-dataset/tree/9d7c131cc63187c54dfd069d8070776c82f0be45) · [PhishPLENS](https://zenodo.org/records/23579138)
+
+The older UCI spam slice is a separate tradeoff. High-risk recall fell from 98.95% to 56.84% and F1 from 99.47% to 71.05%. Labeled positives rated low remained at one, and 40 of the 41 misses became uncertain. The old bundle had training overlap with UCI, making its headline comparison optimistic. UCI labels also include spam that is broader than phishing. The 3.1 UCI split has zero observed train-to-test campaign key overlap. Wider controls are needed to estimate real-world SMS false alarms and measure how users respond to increased uncertainty.
+
+## Architecture comparison
+
+| Channel and candidate | Validation F1 | F1 on second evaluation set | High-risk FP on second set | High-risk FN on second set |
+| --- | ---: | ---: | ---: | ---: |
+| SMS concept and structure | 59.69% | 65.22% | 15 | 65 |
+| SMS hashed words | 95.00% | 90.30% | 7 | 19 |
+| **SMS word, subword and evidence fusion** | **95.38%** | **90.84%** | **9** | **16** |
+| Email concept and structure | 22.22% | 28.57% | 0 | 15 |
+| Email hashed words | 76.92% | 48.28% | 4 | 11 |
+| **Email word, subword and evidence fusion** | **76.92%** | **57.14%** | **2** | **10** |
+
+The second SMS evaluation set is the English portion of a multilingual study, held apart by campaign from its development partition. The second email set is the private-inbox subset, held out from university, Nazario and SpamAssassin training. The email fusion won its validation F1 tie on Brier score. On the second evaluation sets, Brier and ten-bin ECE were 0.0597 and 7.61 points for SMS, and 0.2647 and 30.56 points for email. These metrics apply to model-eligible cases. Cross-source email probability estimates have substantial calibration error. On the grouped test sets the p95 for feature-to-model-decision time was about 0.41 ms for SMS and 4.22 ms for email. Evidence extraction p95 was about 0.16 ms and 1.52 ms. These are warmed Node timings with no I/O. [Aggregate report and model sizes](ml/reports/fte31-reliability.json)
+
+## Data separation and known limitations
+
+SMS development combines UCI, contemporary IMC reports and the SMS study's development splits. Email development combines phishing-labeled Nazario, ham-labeled SpamAssassin and university-inbox phishing and ham. The email corpus is pseudonymized and strips live malicious destinations. For email and SMS, normalized templates, leading and trailing phrase frames and non-shared linked domains form connected groups. No observed group key crosses train, validation, test and the second evaluation set. The email private set intersected one large component through common linked domains and frames. This removed 3,624 pooled development records before training, primarily historical ham. Approximate group keys cannot exclude every semantic variant or unseen common campaign. Reported proportions describe these samples, not deployment prevalence.
+
+The first prototype used no English SMS study development controls. Its false alarms on held-out English study controls were too high. Later trials added campaign-separated development controls and a stricter warning band when evidence comes from wording alone. An existing benign regression fixture uncovered a remaining invoice false alarm and led to the final guard. An end-to-end fixture also exposed a body-only invoice false alarm in the email path. A pasted email without sender evidence now requires corroboration for a model warning. Independent aggregate results were seen during development. The final headline scores therefore include exploratory reuse of evaluation sources, despite the absence of fitted examples or threshold tuning on those labeled held-out rows. A fresh prospective deployment benchmark remains necessary.
+
+## Hindi, German, Arabic and mixed language
+
+| IMC reports | Count | FTE 3.0 rated low | FTE 3.1 rated low | Shared semantic research high warnings |
+| --- | ---: | ---: | ---: | ---: |
+| Hindi | 157 | 120 | 0 | 69 |
+| German | 575 | 506 | 0 | 153 |
+| Arabic | 55 | 48 | 0 | 11 |
+
+The multilingual concept model was trained on English data only. Its research warnings on the positive-only slices cannot establish precision. Release mode retains only locally supported warnings and required verification on the rest. It issued one high-risk Hindi verdict, four German and zero Arabic on these slices. The separately sourced Arabic corpus has 25,105 ham and 3,324 spam. FTE 3.1 abstained on all 28,429 rows, with zero learned coverage and zero high-risk recall. Hinglish script and transliteration checks have regression fixtures. A suitable independent positive and benign Hinglish corpus remains unavailable. [Arabic data and release replay](ml/reports/fte31-arabic.json)
+
+## Reproduction
+
+Run the preparation command with the pinned files and the optional research dependency `pyarrow`. Keep the resulting message JSONL outside Git. The source links and checksums are recorded in the notices and preparation script. `--publish` exports only candidates that passed the recorded gates. The reports contain aggregates and omit message text.
+
+```sh
+python ml/reliability-data.py --sms SMSSpamCollection.tsv --imc final_dataset_output.csv \
+  --nazario Nazario.csv --ham SpamAssasin.csv --phishplens PhishPLENS.zip \
+  --scenario-train train-00000-of-00001.parquet \
+  --scenario-validation validation-00000-of-00001.parquet \
+  --scenario-test test-00000-of-00001.parquet > /path/outside/repo/examples.jsonl
+node ml/benchmark-reliability.mjs /path/outside/repo/examples.jsonl --publish
+node ml/evaluate-arabic.mjs ARA_SMS_Dataset_Final.csv
+```
+
+## Historical FTE 3.0 grouped English SMS
 
 The 5,100 template representatives from UCI were partitioned into 3,569 training, 534 lexical validation, 115 fusion calibration, 116 decision validation and 766 test messages. The test set contains 90 spam and 676 ham messages with zero normalized-template overlap with training and validation. Semantic and campaign overlap can remain. Five cross-fit folds kept the lexical training samples separate from the predictions that prepared fusion features. Architecture selection used pooled two-fold validation log loss with calibration fit on the opposite fold. Every candidate had 100% high-risk F1 on the small decision validation set, so validation F1 could not rank them. The final score thresholds came from the middle of the widest best-F1 interval under the validation false-positive cap. [Dataset](https://doi.org/10.24432/C5CC84) · [Aggregate report](ml/reports/fte3-benchmark.json)
 
@@ -49,11 +109,11 @@ The classifier Brier score is 0.0123 and its 10-bin expected calibration error (
 
 The CC BY 4.0 Arabic SMS Spam Dataset contains 28,429 Egyptian SMS messages collected during 2020–2023, including 3,324 spam messages. The audit evaluated the published rows with the current engine and reports the dataset's spam label, which includes unsolicited promotions and is broader than phishing or scams. Arabic mode recognized none as high risk. With uncertain counted as positive, precision was 1.29%, recall 2.14% and F1 1.61%, with 5,451 FP and 3,253 FN. The engine abstained on 19.42% of rows. Auto language selection and forced Arabic produced the same result. Arabic SMS spam detection is not release-ready. [Dataset and attribution](https://zenodo.org/records/24934692) · [Arabic benchmark results](ml/reports/fte-arabic-audit.json)
 
-## Remaining evaluation gaps
+## FTE 3.0 evaluation gaps
 
 A separately sourced contemporary SMS corpus with benign controls is needed to measure false alarms under current traffic. Sender, domain and time splits would test campaign generalization. Email scoring needs separate training and validation. Hindi and German have smoke fixtures and need independent labeled corpora. Arabic still requires an independently adjudicated phishing and benign corpus before any production-grade detection claim. Media, policy and website analyzers have separate evaluation requirements.
 
-## Reproduction
+## Historical reproduction
 
 ```sh
 node ml/train-fte3.mjs --data /path/to/SMSSpamCollection.tsv --independent /path/to/final_dataset_output.csv
