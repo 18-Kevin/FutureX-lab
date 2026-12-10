@@ -1,0 +1,83 @@
+{
+  "name": "futurex-lab-desktop",
+  "productName": "FutureX Lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FutureX Lab desktop app: offline scam, link and provenance checks with optional account sync.",
+  "author": "FutureX Lab",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "build:engine": "node scripts/build-engine.mjs",
+    "predev": "node scripts/build-engine.mjs",
+    "dev": "electron .",
+    "pretest": "node scripts/build-engine.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "pack": "node scripts/build-engine.mjs && electron-builder --win --x64 --dir --publish never",
+    "dist": "node scripts/build-engine.mjs && electron-builder --win --x64 --publish never",
+    "dist:mac": "node scripts/build-engine.mjs && electron-builder --mac --publish never",
+    "dist:linux": "node scripts/build-engine.mjs && electron-builder --linux --publish never"
+  },
+  "build": {
+    "appId": "com.futurexlab.desktop",
+    "productName": "FutureX Lab",
+    "copyright": "Copyright (c) 2026 FutureX Lab. All rights reserved.",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "build/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "FutureX-Lab-Setup-${version}-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FutureX Lab",
+      "uninstallDisplayName": "FutureX Lab"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.utilities",
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "assets/icon.png"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2"
+  }
+}

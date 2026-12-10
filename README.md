@@ -1,70 +1,84 @@
 # FutureX Lab
 
-FutureX Lab is a production-oriented trust and provenance platform built with **Express, vanilla JavaScript and a small storage adapter**. It reads privacy policies, terms and platform practices; checks website credibility; inspects text, document, image and video provenance; and offers AI-assisted writing refinement.
+FutureX Lab is a cybersecurity product for everyday trust decisions. It checks
+suspicious messages and links, reviews policies and website credibility, and
+assesses content provenance with explicit limits. The same detection engine
+runs on the web, in the Trust Lens browser extension, and in the Windows
+desktop app.
 
-Accounts are required for every analyzer and AI tool. Public visitors can read the homepage, legal pages and support pages, but analysis results, chat and refinement are authenticated and saved to history.
+Every scan returns exactly one of three outcomes:
 
-The deterministic rule engines are the source of truth. AI explains findings, answers questions and refines writing. A missing AI key never breaks the analyzers.
+1. **No significant risk detected**
+2. **Uncertain**
+3. **High risk**
 
-## Feature set
+Each result includes the evidence behind it, protective actions, a confidence
+label and a caveat. Deterministic rules and the calibrated model decide the
+verdict; an optional language model may only explain computed evidence.
 
-### Trust intelligence
-- **Privacy policy analyzer** - data categories, sharing, retention, user rights, tracking, sensitive data, security and contact signals.
-- **Terms analyzer** - arbitration, class-action waivers, renewals, refunds, liability, licensing, termination and notice clauses.
-- **App / platform analyzer** - permissions, background location, tracking identifiers, third-party sharing, deletion/export controls and security practices.
-- **Website credibility analyzer** - HTTPS, security headers, domain age via RDAP, policy links, contact paths, tracker scripts and page structure.
+## What is in this repository
 
-### Provenance and media
-- **Text** - stylometric signals (stock phrases, sentence rhythm, lexical diversity, contractions, repeated openings). The score is a synthetic-style signal, never a probability of authorship.
-- **Documents** - in-memory extraction for PDF, DOCX, PPTX, TXT, Markdown, HTML, RTF, CSV and JSON, followed by the text provenance engine. Scanned PDFs require selectable text; OCR is not included.
-- **Images** - PNG/JPEG/WebP metadata, generator markers, camera/editor signatures, content credentials and stripped-metadata signals.
-- **Video** - MP4/MOV/WebM container metadata, AI-platform markers, camera/editor signatures and encoder tags. Frames and audio are not analysed.
+| Path | Product |
+| --- | --- |
+| `backend/` | Express API, accounts, admin, web UI and automated tests |
+| `shared/detection/` | Dependency-free detection engine shared by every client |
+| `ml/` | Reproducible model training, calibration, benchmarks and reports |
+| `extension/` | Trust Lens Manifest V3 extension for Chrome and Edge |
+| `desktop/` | Electron desktop app for Windows (macOS/Linux prepared) |
+| `dist/` | Generated extension packages (git-ignored) |
+| `DEVELOPMENT_STATUS.md` | Milestone log, limitations and resume instructions |
 
-### Writing refinement
-An AI editor with style, tone, intensity and length controls. It preserves facts and caveats as far as the model allows, warns about suspicious length changes, and can send a revision back to the text analyzer. It is not a detector-evasion promise.
+## Features
 
-### Accounts, consent and email
-- Registration, sign-in, HTTP-only JWT cookie, email verification, password reset and session invalidation.
-- Mandatory sign-in for analyzers, chat and refinement, enforced in the frontend and by `authenticateToken` on the API.
-- Editable profile and preferences, filterable history, activity feed, JSON export and account deletion.
-- First-visit consent banner with **Accept all**, **Reject optional** and **Customize**. Optional analytics and interface preferences stay off until chosen and can be changed from any footer.
-- Transactional email for verification, welcome, successful and suspicious sign-in, password change/reset and account deletion. Messages include time, approximate location, device label and security guidance.
-- Notification deduplication and rate limits prevent repeated security emails.
+### Scam and phishing scanner
+- Message analysis: scam-language statistics from a calibrated model, urgency
+  and payment pressure, credential requests, sender authentication failures,
+  risky links, language and context signals.
+- Link analysis: punycode, brand look-alikes, typo-squatting, high-risk domain
+  endings, embedded credentials, IP hosts, URL shorteners and pressure
+  keywords.
+- Optional Google Safe Browsing enrichment only after explicit consent and only
+  when an API key is configured. It can escalate risk, never lower a local
+  verdict.
+- Supported message locales: English, Hindi, German and Arabic. Only the
+  English SMS model has a published benchmark; other languages use the shared
+  rules and localised evidence without an accuracy claim.
 
-### Admin oversight
-`/admin` is a protected, role-gated dashboard for aggregate operations:
+### Trust analyzers
+- Privacy policy, terms and platform practices: deterministic clause matching
+  with evidence and bounded confidence.
+- Website credibility: HTTPS, headers, domain age via RDAP, policy links,
+  contact paths, tracker scripts and page structure.
 
-- Accounts, verification state, growth, analyses by tool, consented page/country/device usage.
-- AI provider usage, p95 analysis duration, uptime, memory and email configuration state.
-- Feedback inbox with open/closed handling.
-- User search, suspend/reactivate and admin-role changes.
-- Retention controls and a read-only administrator audit trail.
+### Content authenticity
+- Text and documents: descriptive stylometry with explicit “not authorship”
+  wording.
+- Images: JPEG quantization tables, PNG pixel statistics, EXIF/PNG text
+  metadata and C2PA structural markers. C2PA signatures are **not** verified.
+- Video: container and encoder metadata only. Frame and audio analysis are
+  reported as disabled.
+- No synthetic-media classifier or watermark detector is bundled. Disabled
+  capabilities are shown in every response instead of being estimated.
 
-The admin UI never receives passwords, token secrets, uploaded files or full analysis inputs. Every admin read or mutation is written to the audit collection.
+### Accounts and privacy
+- Registration, email verification, password reset, HTTP-only JWT cookies,
+  CSRF protection, rate limiting and Helmet.
+- Consent banner, optional first-party analytics, export and account deletion.
+- History for message, link and authenticity results.
+- Admin overview with aggregate data only; no passwords, tokens, files or full
+  inputs.
+- Extension and desktop clients use revocable Bearer app tokens stored as
+  SHA-256 hashes on the server.
 
-### Browser extension
-`extension/` contains a Manifest V3 Chrome/Edge companion:
-
-- Local detection of privacy, terms and cookie links; a quiet, dismissible prompt.
-- Website-credibility check and selected-text provenance analysis after explicit confirmation.
-- Per-site prompt and selection controls, notification opt-out.
-- Bearer-token authentication (`fx_ext_` tokens, stored server-side as SHA-256 hashes).
-- No browsing-history collection, no background page reading and no transmission before confirmation.
-
-### Legal and support pages
-`/privacy`, `/terms`, `/cookies`, `/ai-disclaimer`, `/data-controls`, `/about` and `/contact` describe the shipped software in plain language. They are drafts for operator and legal review, not legal advice.
-
-## Stack
-
-| Layer | Choice |
-|---|---|
-| Server | Node.js 20.11+, Express 4 |
-| Frontend | Static HTML, CSS and vanilla JavaScript |
-| Storage | Atomic JSON store (default) or PostgreSQL JSONB adapter |
-| Auth | JWT in an HTTP-only cookie, bcrypt, CSRF double-submit |
-| AI | Groq chat completions or local Ollama; deterministic fallback |
-| Email | Nodemailer (Gmail App Password or generic SMTP) |
-| Extension | Manifest V3 service worker + content scripts |
+### Clients
+- **Web**: scanner, analyzers, authenticity workbench, dashboard and legal
+  pages.
+- **Trust Lens** (`extension/`): offline link and selected-text checks with no
+  token or network, local policy-link discovery, optional server website checks
+  and per-site controls.
+- **Desktop** (`desktop/`): native Electron app with offline message, link,
+  writing-style and file checks, explicit clipboard capture, tray,
+  notifications, encrypted token storage and optional history sync.
 
 ## Quick start
 
@@ -72,11 +86,11 @@ The admin UI never receives passwords, token secrets, uploaded files or full ana
 cd backend
 npm install
 cp .env.example .env        # Windows: copy .env.example .env
-# edit .env with a JWT secret and optional AI/email credentials
+# set JWT_SECRET and optional email/AI values
 npm start
 ```
 
-Open <http://localhost:3000>. The JSON database is created automatically on first start.
+Open <http://localhost:3000>. The JSON database is created automatically.
 
 ### Minimal `.env`
 
@@ -86,90 +100,71 @@ PORT=3000
 FRONTEND_URL=http://localhost:3000
 JWT_SECRET=replace-with-a-long-random-secret
 DB_DRIVER=json
-AI_PROVIDER=auto
-GROQ_API_KEY=
 ```
 
-If no AI provider is configured, the analyzers still work; chat, AI explanations and refinement return a clear "unavailable" response.
+AI explanations are optional. Without a provider, analyzers and scanners still
+work; only the “explain this result” action is unavailable.
 
-## Environment
+## Desktop app
 
-See [`backend/.env.example`](backend/.env.example) for the full list.
+```bash
+cd desktop
+npm install
+npm run dev          # builds the engine, then launches Electron
+npm test             # offline engine, security, settings and token tests
+npm run dist         # Windows NSIS installer + uninstaller
+```
 
-| Variable | Purpose |
-|---|---|
-| `PORT`, `FRONTEND_URL`, `NODE_ENV` | Server URL and production cookie/security behaviour |
-| `JWT_SECRET` | Signs session tokens; use a long random value in production |
-| `DB_DRIVER` | `json` (default) or `postgres`; a `DATABASE_URL` selects PostgreSQL when the driver is unset |
-| `DATABASE_PATH` | JSON database path; point at a persistent disk in production |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `PGSSL`, `PGSSL_REJECT_UNAUTHORIZED`, `PG_POOL_MAX` | PostgreSQL TLS and pool settings |
-| `ANALYSIS_RETENTION_DAYS` | Days before analyses are pruned (default 365, minimum 30) |
-| `RETENTION_INTERVAL_HOURS` | Retention job interval (default 6) |
-| `ADMIN_EMAILS` | Comma-separated administrator addresses |
-| `CONTACT_EMAIL` | Contact-form notification inbox; defaults to `EMAIL_USER` |
-| `AI_PROVIDER` | `auto`, `groq`, `ollama` or `off` |
-| `GROQ_API_KEY`, `GROQ_MODEL` | Free Groq cloud AI |
-| `OLLAMA_URL`, `OLLAMA_MODEL` | Local Ollama fallback |
-| `EMAIL_SERVICE`, `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Transactional email |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | Generic SMTP alternative |
-| `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS` | Global request limits |
+The installer is written to `desktop/release/`. It is unsigned until an
+Authenticode certificate is configured, so SmartScreen will warn on first run.
+See [`desktop/README.md`](desktop/README.md) for the security model, update feed
+and macOS/Linux notes.
 
-Never commit the real `.env`, `FUTURTEX KEYS.txt` or a populated database.
-
-## Transactional email
-
-The default sender is `futurexlab1@gmail.com`.
-
-1. Enable 2-Step Verification on the Google account.
-2. Create a 16-character **App Password** at <https://myaccount.google.com/apppasswords>.
-3. Set `EMAIL_SERVICE=gmail`, `EMAIL_USER=futurexlab1@gmail.com` and `EMAIL_PASSWORD=<app password>`.
-4. Leave `EMAIL_FROM` as `FutureX Lab <futurexlab1@gmail.com>` or use a verified alias.
-
-A normal Gmail password will be rejected with `535-5.7.8 Username and Password not accepted`. When email is not configured, development responses include verification/reset links; production never returns them. Do not print or commit the App Password.
-
-## PostgreSQL
-
-PostgreSQL support stores every collection in a single `fx_records` table with a JSONB `data` column, plus indexes for user, email and extension-token lookups.
+## Browser extension
 
 ```bash
 cd backend
-# 1. Back up the JSON database first.
-npm run migrate:postgres                                   # dry run
-npm run migrate:postgres -- --apply                        # write to DATABASE_URL
-
-# 2. Start against PostgreSQL.
-DATABASE_URL=postgres://user:password@host:5432/futurex DB_DRIVER=postgres npm start
+npm install
+npm run build:extension
 ```
 
-The migration is idempotent: rows are upserted on `(collection, id)`. The JSON source is never modified. Verify sign-in, history, an analyzer request and account export before switching traffic.
+This bundles the shared engine and writes:
 
-### Backup and rollback
+- `dist/extension-chrome/` and `dist/futurex-trust-lens-chrome-<version>.zip`
+- `dist/extension-edge/` and `dist/futurex-trust-lens-edge-<version>.zip`
 
-- **JSON**: stop writes or use a snapshot, then copy `database.json` and `database.json.tmp` if present. Restore by replacing the file while the service is stopped.
-- **PostgreSQL**: use `pg_dump --format=custom` on a schedule. Test restore into a separate database before relying on it.
-- Rollback from PostgreSQL to JSON requires restoring the last JSON snapshot and setting `DB_DRIVER=json`; the migration does not write back to JSON.
-- Keep at least two recent encrypted backups outside the application host.
+Load the unpacked directory in `chrome://extensions` or `edge://extensions`
+with Developer mode enabled. Store listing copy, permission justifications and
+claim boundaries live in [`extension/README.md`](extension/README.md).
 
-## Deployment
+## Shared engine and benchmarks
 
-The app is a standard Node service. Render, Railway, Fly.io or a VPS works.
+```bash
+cd ml
+node train.mjs     # re-downloads/verifies the dataset, retrains, writes reports
+```
 
-1. Set `NODE_ENV=production`.
-2. Set a long random `JWT_SECRET`.
-3. Set `FRONTEND_URL` to the public HTTPS origin.
-4. Use PostgreSQL (`DB_DRIVER=postgres`, `DATABASE_URL`) **or** mount a persistent disk and point `DATABASE_PATH` at it.
-5. Set `ADMIN_EMAILS`, `CONTACT_EMAIL` and the email variables.
-6. Add `GROQ_API_KEY` or run Ollama beside the service.
-7. Put the service behind HTTPS so `Secure` cookies are sent.
-8. Enable provider health checks on `/api/health`.
-9. Run the test suite in CI before deploy.
+Dataset: UCI SMS Spam Collection (CC BY 4.0), pinned by SHA-256. Model: hashed
+unigram/bigram logistic regression with Platt calibration and a
+validation-selected threshold.
 
-`render.yaml` includes a starter web service, a persistent disk for the JSON driver and placeholders for secrets. Set secret values in the provider dashboard, never in the repository.
+Held-out results, English SMS only:
 
-### Admin setup
+| Metric | Value |
+| --- | --- |
+| Precision | 99.07% |
+| Recall | 93.81% |
+| F1 | 96.36% |
+| False positives | 1 / 725 |
+| False negatives | 7 / 113 |
+| Brier score | 0.0094 |
+| Expected calibration error | 0.67 pp |
 
-Add the operator's email to `ADMIN_EMAILS`, sign in normally, then open `/admin`. The first admin does not need a database edit. Admins can grant the stored `admin` role to other accounts; the allowlist always remains authoritative.
+Full-engine held-out results: risky (uncertain + high) precision 88.98%,
+recall 92.92%; high-only precision 100%, recall 85.84%. See
+[`ml/reports/scam-model-benchmark.md`](ml/reports/scam-model-benchmark.md) for
+method, confusion matrices and limitations. These numbers do not establish
+accuracy for phishing email, other languages or website credibility.
 
 ## Tests
 
@@ -178,90 +173,103 @@ cd backend
 npm test
 ```
 
-- `tests/analyzers.test.mjs` - deterministic analyzers, confidence bounds and provenance wording.
-- `tests/pages.test.mjs` - page integrity, asset versions, CSRF script inclusion, extension manifest and icons.
-- `tests/security.test.mjs` - device labels, approximate-location parsing, suspicious-login assessment and token hashing.
-- `tests/integration.test.mjs` - live server: CSRF rejection, registration, verification, auth-gated analyzers, history, export, consent, contact, extension Bearer tokens, admin access and account deletion.
-- `tests/browser.test.mjs` - Playwright-driven Chrome/Edge flow: consent banner, registration, dashboard, mobile overflow and legal pages. The test skips when no browser is installed.
+- `tests/engine.test.mjs` — EN/HI/DE/AR fixtures, phishing links, sender
+  spoofing, prompt injection, bounds, caveats and benchmark floor.
+- `tests/analyzers.test.mjs` — policy analyzers and bounded authenticity.
+- `tests/integration.test.mjs` — live server: CSRF, auth, detection
+  persistence, consent, history, extension tokens, admin and deletion.
+- `tests/browser.test.mjs` — Chromium/Edge flow for registration, dashboard,
+  scanner and the authenticity workbench.
+- `tests/extension.test.mjs` — manifest hygiene, CSP and the bundled engine
+  running offline.
+- `tests/pages.test.mjs`, `tests/security.test.mjs` — page/asset integrity and
+  security helpers.
 
-Individual commands: `npm run test:unit`, `npm run test:integration`, `npm run test:browser`.
+Desktop tests run separately from `desktop/`: `npm test`.
 
-### Regenerating static assets
+## Environment
 
-From the repository root:
+See [`backend/.env.example`](backend/.env.example). Important values:
 
-```bash
-node scripts/build-legal-pages.mjs          # privacy, terms, cookies, disclaimer, data controls, about, contact, extension
-powershell -File scripts/generate-icons.ps1 # brand PNGs and extension icons
-```
+| Variable | Purpose |
+| --- | --- |
+| `PORT`, `FRONTEND_URL`, `NODE_ENV` | Server URL and production cookie/security behaviour |
+| `JWT_SECRET` | Signs session tokens; use a long random value |
+| `DB_DRIVER` | `json` (default) or `postgres` |
+| `DATABASE_PATH` | JSON database path; use a persistent disk in production |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `ANALYSIS_RETENTION_DAYS` | Analysis retention (default 365, minimum 30) |
+| `ADMIN_EMAILS` | Administrator addresses |
+| `GOOGLE_SAFE_BROWSING_KEY` | Enables consent-gated Safe Browsing lookups |
+| `GROQ_API_KEY` / `OLLAMA_URL` | Optional AI explanations |
+| `EMAIL_*`, `SMTP_*` | Transactional email |
 
-The extension itself is loaded unpacked from `extension/` in Chrome or Edge (`chrome://extensions` or `edge://extensions` → Developer mode → Load unpacked).
+Never commit `.env`, `FUTURTEX KEYS.txt` or a populated database.
 
 ## API overview
 
 | Method | Route | Purpose |
-|---|---|---|
-| `POST` | `/api/analyze/privacy` | Privacy policy URL or text (auth required) |
-| `POST` | `/api/analyze/terms` | Terms URL or text (auth required) |
-| `POST` | `/api/analyze/platform` | App URL or policy text (auth required) |
-| `POST` | `/api/analyze/website` | Website credibility (auth required) |
-| `POST` | `/api/analyze/text` | Text provenance (auth required) |
-| `POST` | `/api/analyze/document` | Base64 document + provenance (auth required) |
-| `POST` | `/api/analyze/image` | Base64 image metadata (auth required) |
-| `POST` | `/api/analyze/video` | Base64 video metadata (auth required) |
-| `POST` | `/api/analyze/refine` | Writing refinement (auth required) |
+| --- | --- | --- |
+| `POST` | `/api/analyze/message` | Message scam scan (auth) |
+| `POST` | `/api/analyze/link` | Link scan (auth) |
+| `POST` | `/api/analyze/privacy`, `/terms`, `/platform`, `/website` | Trust analyzers (auth) |
+| `POST` | `/api/analyze/text`, `/document`, `/image`, `/video` | Authenticity assessment (auth) |
 | `POST` | `/api/auth/register`, `/login`, `/logout` | Account session |
-| `POST` | `/api/auth/verify-email`, `/forgot-password`, `/reset-password` | Recovery flows |
-| `GET` | `/api/auth/me` | Current user (or `null`) |
+| `GET` | `/api/auth/me` | Current user |
 | `GET` | `/api/history`, `/api/history/:id` | Saved analyses |
 | `GET` | `/api/dashboard/stats` | Dashboard summary |
-| `GET/PATCH/DELETE` | `/api/profile` | Profile, preferences, export and deletion |
-| `GET/POST` | `/api/consent` | Cookie and storage choices |
-| `POST` | `/api/events` | Consent-gated first-party events |
-| `POST` | `/api/feedback`, `/api/contact` | Product feedback and support |
-| `GET/POST/DELETE` | `/api/extension/tokens` | Extension token lifecycle |
-| `GET/PATCH` | `/api/admin/*` | Admin aggregates and account controls |
-| `POST` | `/api/chat` | AI assistant (auth required) |
+| `GET/PATCH/DELETE` | `/api/profile` | Profile, export and deletion |
+| `GET/POST` | `/api/consent`, `/api/events` | Consent choices and events |
+| `POST` | `/api/feedback`, `/api/contact` | Feedback and support |
+| `GET/POST/DELETE` | `/api/extension/tokens` | App token lifecycle (web and desktop) |
+| `GET/PATCH` | `/api/admin/*` | Admin aggregates and controls |
 
-Cookie-authenticated mutations require the `X-CSRF-Token` header matching the `fx_csrf` cookie. Bearer requests from the extension are exempt.
+Cookie-authenticated mutations require `X-CSRF-Token`; Bearer requests are
+exempt. `GET /api/csrf` seeds the token.
+
+## Deployment
+
+The app is a standard Node service. Render, Railway, Fly.io or a VPS works.
+
+1. Set `NODE_ENV=production` and a long random `JWT_SECRET`.
+2. Set `FRONTEND_URL` to the public HTTPS origin.
+3. Use PostgreSQL or mount a persistent disk for the JSON store.
+4. Configure email, `ADMIN_EMAILS` and `CONTACT_EMAIL`.
+5. Put the service behind HTTPS.
+6. Enable provider health checks on `/api/health`.
+7. Run tests before deploy.
+
+`render.yaml` contains a starter service, a disk for the JSON driver and
+secret placeholders. Set values in the provider dashboard.
 
 ## Security and privacy notes
 
-- Passwords are hashed with bcrypt; session tokens are signed and invalidated through a per-user token version.
-- Cookies are `httpOnly`, `SameSite=Lax` and `Secure` in production. The CSRF cookie is readable by same-origin script by design and contains no personal data.
-- URL fetching blocks private/loopback hosts and revalidates redirects to reduce SSRF risk.
-- Helmet sets a restrictive Content Security Policy; uploads and JSON bodies are size-limited.
-- Rate limits cover auth, password reset, analyses, chat, contact, events and extension tokens.
-- Uploaded media and documents are processed in memory; only short previews and computed results are stored.
-- Extension tokens are stored as SHA-256 hashes and can be revoked individually.
-- The app does not ship advertising trackers or third-party analytics. Optional first-party events require consent.
+- Passwords use bcrypt; sessions are signed and invalidated by token version.
+- Cookies are `httpOnly`, `SameSite=Lax` and `Secure` in production.
+- URL fetching blocks private/loopback hosts and revalidates redirects.
+- Uploads and JSON bodies are size-limited; files are processed in memory.
+- Extension/desktop tokens are hashed at rest and individually revocable.
+- No advertising trackers or third-party analytics.
+- The desktop and extension do not monitor browsing, keystrokes, screen or
+  private conversations. Clipboard and file access require an explicit action.
 
-These are engineering safeguards, not a legal compliance certification. Review the privacy and terms pages with counsel before a commercial launch.
-
-## Limits
-
-| Input | Limit |
-|---|---|
-| Pasted policy/terms text | 60,000 characters |
-| Writing refinement | 12,000 characters |
-| Images | 8 MB |
-| Documents | 12 MB |
-| Video | 18 MB |
-| JSON request body | 30 MB |
-| Saved analyses per account | 500 |
-| Activity entries per account | 200 |
-| Analyses retention | 365 days by default (minimum 30) |
-| Analytics events retention | 90 days |
+These are engineering safeguards, not a legal compliance certification. Legal
+pages need qualified review before a commercial launch.
 
 ## Known limitations
 
-- The legal pages and email copy need review by a qualified lawyer for the deployment jurisdiction.
-- Image and video checks read metadata only; they do not perform pixel-level or frame-level forensics.
-- Text and document provenance is a style indicator, not proof of authorship.
-- PostgreSQL has unit-level coverage but must be verified against the operator's actual database provider.
-- Store publication and signing for the browser extension require the operator's developer accounts.
-- AI explanations depend on an external provider and can be wrong; deterministic results remain available when AI is off.
+- The model benchmark is English SMS only.
+- Image/video checks are metadata and structural checks, not synthetic-media
+  detection; C2PA signatures are not verified.
+- PostgreSQL has code-level coverage but has not been tested against a live
+  server on this machine.
+- SMTP delivery is unverified until a valid App Password is configured.
+- The Windows installer is unsigned and browser-store publication requires
+  operator accounts.
+- Legal copy and licensing documents are pending final review.
 
-## License
+## Licence
 
-No license file is included. Add one before redistributing the code publicly.
+Copyright (c) 2026 FutureX Lab. All rights reserved. No open-source licence is
+granted by this repository. See the licensing documents before redistributing
+any part of the project.

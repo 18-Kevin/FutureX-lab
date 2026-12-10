@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FutureX Lab</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../assets/icon.png" alt="" width="38" height="38" />
+        <div><b>Future<em>X</em></b><small>Lab desktop</small></div>
+      </div>
+
+      <nav class="nav" aria-label="Sections">
+        <button class="nav-item active" type="button" data-view="scan">
+          <span class="nav-index">01</span> Scan
+        </button>
+        <button class="nav-item" type="button" data-view="files">
+          <span class="nav-index">02</span> Files
+        </button>
+        <button class="nav-item" type="button" data-view="history">
+          <span class="nav-index">03</span> History
+        </button>
+        <button class="nav-item" type="button" data-view="settings">
+          <span class="nav-index">04</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <p class="engine-badge"><span class="dot"></span> Offline engine <b id="engineVersion">—</b></p>
+        <p class="tiny">Detection runs on this computer. Nothing is uploaded unless you choose Save.</p>
+        <p class="tiny muted">Version <span id="appVersion">—</span></p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <p class="kicker">FutureX Lab / Desktop</p>
+          <h1 id="viewTitle">Scan a message or link</h1>
+        </div>
+        <button class="account-pill" id="accountPill" type="button" data-view="settings">
+          <span class="status-dot"></span><span id="accountLabel">Offline only</span>
+        </button>
+      </header>
+
+      <section class="view active" data-view-panel="scan">
+        <div class="tabs" role="tablist" aria-label="Scan type">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-scan-mode="message">Message</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-scan-mode="link">Link</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-scan-mode="style">Writing style</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="scanHeading">Check a suspicious message</h2>
+              <p id="scanHint">Paste the full message, including the sender line if you have it.</p>
+            </div>
+            <button class="btn ghost small" id="clipboardButton" type="button">Check clipboard</button>
+          </div>
+
+          <div class="scan-panel active" data-scan-panel="message">
+            <label class="field-label" for="messageInput">Message text</label>
+            <textarea id="messageInput" rows="7" maxlength="20000" placeholder="Paste an SMS, email, chat message or notification…"></textarea>
+            <p class="counter"><span id="messageCount">0</span> / 20,000 characters</p>
+          </div>
+
+          <div class="scan-panel" data-scan-panel="link">
+            <label class="field-label" for="linkInput">Link or URL</label>
+            <input id="linkInput" type="url" maxlength="4000" placeholder="https://example.com/account/verify" autocomplete="off" spellcheck="false" />
+            <p class="hint">The link is parsed locally: look-alike domains, punycode, risky endings, credentials and pressure keywords.</p>
+          </div>
+
+          <div class="scan-panel" data-scan-panel="style">
+            <label class="field-label" for="styleInput">Text sample</label>
+            <textarea id="styleInput" rows="7" maxlength="60000" placeholder="Paste at least 20 words to compare writing-style signals…"></textarea>
+            <p class="hint">Descriptive stylometry only. It never claims authorship or an AI-generated probability.</p>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="scanLocalButton" type="button">Run local check</button>
+            <button class="btn secondary" id="scanSaveButton" type="button" disabled>Check and save</button>
+            <button class="btn ghost" id="demoButton" type="button">Load example</button>
+            <span class="run-status" id="scanStatus" role="status"></span>
+          </div>
+        </div>
+
+        <div class="result-panel" id="scanResult" hidden></div>
+      </section>
+
+      <section class="view" data-view-panel="files">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Inspect a file</h2>
+              <p>Images, video containers and documents. Files are read in memory and are never written to disk.</p>
+            </div>
+          </div>
+
+          <div class="file-drop" id="fileDrop">
+            <p class="file-title" id="fileName">No file selected</p>
+            <p class="hint" id="fileMeta">PNG, JPEG, WebP, GIF, AVIF, MP4, MOV, WebM, MKV, PDF, DOCX, PPTX, TXT, Markdown, HTML, RTF, CSV, JSON · up to 18 MB</p>
+            <button class="btn primary" id="pickFileButton" type="button">Choose file</button>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="analyzeFileButton" type="button" disabled>Analyse locally</button>
+            <button class="btn secondary" id="saveFileButton" type="button" disabled>Analyse and save</button>
+            <span class="run-status" id="fileStatus" role="status"></span>
+          </div>
+          <p class="hint">Image and video results report structural metadata, compression and C2PA presence only. Signatures are not verified, and no synthetic-media classifier is bundled.</p>
+        </div>
+
+        <div class="result-panel" id="fileResult" hidden></div>
+      </section>
+
+      <section class="view" data-view-panel="history">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Saved analysis history</h2>
+              <p>Only results you explicitly saved while connected appear here.</p>
+            </div>
+            <div class="head-actions">
+              <select id="historyType" aria-label="History type">
+                <option value="all">All types</option>
+                <option value="message">Messages</option>
+                <option value="link">Links</option>
+                <option value="authenticity">Authenticity</option>
+              </select>
+              <button class="btn ghost small" id="refreshHistory" type="button">Refresh</button>
+            </div>
+          </div>
+          <p class="run-status" id="historyStatus" role="status"></p>
+          <div class="history-list" id="historyList">
+            <p class="empty">Connect an account and save a result to build history.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view-panel="settings">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Account sync</h2>
+            <p>Create an app token on the FutureX Lab website while signed in, then paste it here. The token is stored with the operating system's credential encryption and sent only to the API address below.</p>
+            <form id="accountForm">
+              <label class="field-label" for="apiBase">API address</label>
+              <input id="apiBase" type="url" placeholder="https://your-futurex-host.example" spellcheck="false" />
+
+              <label class="field-label" for="tokenInput">App token</label>
+              <input id="tokenInput" type="password" placeholder="fx_ext_…" autocomplete="off" spellcheck="false" />
+
+              <div class="actions">
+                <button class="btn primary" id="connectButton" type="submit">Connect</button>
+                <button class="btn ghost" id="disconnectButton" type="button" hidden>Disconnect</button>
+              </div>
+              <p class="run-status" id="accountStatus" role="status"></p>
+            </form>
+            <p class="hint" id="tokenStorageNote"></p>
+          </div>
+
+          <div class="card">
+            <h2>Preferences</h2>
+            <label class="switch">
+              <input id="notifyToggle" type="checkbox" />
+              <span>Show a notification after clipboard checks</span>
+            </label>
+            <label class="field-label" for="localeSelect">Engine language hint</label>
+            <select id="localeSelect">
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="de">German</option>
+              <option value="ar">Arabic</option>
+            </select>
+            <p class="hint">Only the English scam model has a published benchmark. Other languages use the same rule engine and localised evidence; their accuracy is not advertised.</p>
+            <p class="run-status" id="preferencesStatus" role="status"></p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Updates</h2>
+            <p id="updateText">Update checks run only in an installed build with a configured feed.</p>
+            <div class="actions">
+              <button class="btn ghost" id="checkUpdates" type="button">Check for updates</button>
+            </div>
+            <p class="run-status" id="updateStatus" role="status"></p>
+          </div>
+
+          <div class="card">
+            <h2>Privacy boundaries</h2>
+            <ul class="plain-list">
+              <li>No background monitoring, keylogging or screen capture.</li>
+              <li>Clipboard is read only when you press Check clipboard or Ctrl+Shift+F.</li>
+              <li>Selected text is analysed after you copy it; the app never reads another application directly.</li>
+              <li>Files stay in memory for the check and are not uploaded unless you choose Analyse and save.</li>
+              <li>No page content, credentials or private conversations are collected.</li>
+            </ul>
+            <div class="actions">
+              <button class="btn ghost small" id="privacyLink" type="button">Privacy policy</button>
+              <button class="btn ghost small" id="githubLink" type="button">Project page</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="hint">FutureX Lab <span id="aboutVersion">—</span> · engine <span id="aboutEngine">—</span>. Automated results are advisory evidence, not proof or a guarantee.</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

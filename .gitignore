@@ -29,6 +29,9 @@ Thumbs.db
 coverage/
 dist/
 extension/vendor/
+desktop/build/
+desktop/release/
+desktop/node_modules/
 
 # Downloaded ML datasets (re-download with `node ml/train.mjs`; verified by SHA-256)
 ml/data/
