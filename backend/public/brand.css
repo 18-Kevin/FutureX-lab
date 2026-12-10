@@ -1614,3 +1614,18 @@ input[type="color"] {
 }
 
 body.no-scroll .consent-banner { visibility: hidden; }
+
+.release-label {
+  display: block;
+  padding: 0.65rem 1rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.staging-notice {
+  padding: 0.65rem 1rem;
+  margin: 0;
+  border-bottom: 1px solid currentColor;
+  text-align: center;
+  font-size: 0.875rem;
+}

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { getReleaseInfo } from '../config/release.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -28,13 +29,35 @@ test('deployment and recovery documentation is present', () => {
   assert.match(recovery, /deleteAppDataOnUninstall/);
 });
 
-test('the legacy Vercel alias delegates to Render without replaying auth form posts', () => {
+
+test('only the live Vercel host delegates to production and preview traffic goes to isolated staging', () => {
   const config = JSON.parse(read('vercel.json'));
   assert.deepEqual(config.redirects, [{
     source: '/:path*',
     destination: 'https://futurex-lab-api.onrender.com/:path*',
+    statusCode: 303,
+    has: [{ type: 'host', value: String.raw`^futurexlab\.vercel\.app$` }]
+  }, {
+    source: '/:path*',
+    destination: 'https://futurex-lab-staging.onrender.com/:path*',
     statusCode: 303
   }]);
   assert.equal(config.rewrites, undefined);
   assert.match(read(path.join(config.outputDirectory, 'index.html')), /futurex-lab-api\.onrender\.com/);
+});
+
+test('release metadata exposes only the app and engine versions, validated Git SHA and staging flag', () => {
+  const sha = '49c2cd38e526ac657ac51e6275c055c6c3b6105e';
+  const release = getReleaseInfo('https://futurex-lab-staging.onrender.com', {
+    RENDER_GIT_COMMIT: sha,
+    DATABASE_URL: 'must-not-be-exposed'
+  });
+  assert.deepEqual(release, {
+    appVersion: JSON.parse(read('backend/package.json')).version,
+    engineVersion: '3.1.1',
+    commit: sha,
+    staging: true
+  });
+  assert.equal(getReleaseInfo('https://futurex-lab-api.onrender.com', { RENDER_GIT_COMMIT: 'invalid' }).commit, null);
+  assert.equal(getReleaseInfo('https://futurex-lab-api.onrender.com', {}).staging, false);
 });

@@ -20,6 +20,7 @@ import trustRoutes from './routes/trust.mjs';
 import extensionRoutes from './routes/extension.mjs';
 import adminRoutes from './routes/admin.mjs';
 import { startRetentionJob } from './services/retention.mjs';
+import { getReleaseInfo } from './config/release.mjs';
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const publicOrigin = getPublicOrigin();
+const release = getReleaseInfo(publicOrigin);
 
 function assertProductionConfig() {
   if (process.env.NODE_ENV !== 'production') return;
@@ -83,6 +85,10 @@ app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use('/api', generalLimiter);
 
+app.get('/api/version', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(release);
+});
+
 app.get('/api/health', async (req, res) => {
   const ai = aiStatus();
   const startedAt = Date.now();
@@ -99,6 +105,7 @@ app.get('/api/health', async (req, res) => {
     uptimeSeconds: Math.round(process.uptime()),
     storage: storage.driver,
     publicOrigin,
+    release,
     checks: { storage },
     ai: {
       configured: ai.configured,

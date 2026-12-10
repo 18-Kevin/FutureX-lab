@@ -75,7 +75,7 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/brand.css?v=2" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
   <link rel="stylesheet" href="/account.css?v=6" />
   ${styles}
 </head>
@@ -111,7 +111,7 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
 ${body}
   </main>
 ${footer}
-  <script src="/site.js?v=4"></script>
+  <script src="/site.js?v=5"></script>
   ${scripts}
 </body>
 </html>

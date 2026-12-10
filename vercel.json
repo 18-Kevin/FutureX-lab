@@ -6,6 +6,17 @@
     {
       "source": "/:path*",
       "destination": "https://futurex-lab-api.onrender.com/:path*",
+      "statusCode": 303,
+      "has": [
+        {
+          "type": "host",
+          "value": "^futurexlab\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://futurex-lab-staging.onrender.com/:path*",
       "statusCode": 303
     }
   ],
@@ -13,8 +24,14 @@
     {
       "source": "/:path*",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
       ]
     }
   ]

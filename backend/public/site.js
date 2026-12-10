@@ -354,7 +354,40 @@
 
   if (cursorEnabled()) applyCursor(true);
 
+  async function showRelease() {
+    try {
+      const response = await fetch('/api/version');
+      if (!response.ok) return;
+      const release = await response.json();
+      if (!release.appVersion || !release.engineVersion) return;
+
+      const label = document.createElement('small');
+      label.className = 'release-label';
+      label.append(`FutureX Lab ${release.appVersion} · FTE ${release.engineVersion} · `);
+      if (/^[0-9a-f]{40}$/.test(release.commit || '')) {
+        const source = document.createElement('a');
+        source.href = `https://github.com/18-Kevin/FutureX-lab/commit/${release.commit}`;
+        source.textContent = `Commit ${release.commit.slice(0, 12)}`;
+        source.title = release.commit;
+        label.append(source);
+      } else {
+        label.append('Commit unavailable');
+      }
+      (document.querySelector('footer') || document.querySelector('main'))?.after(label);
+
+      if (release.staging) {
+        const notice = document.createElement('p');
+        notice.className = 'staging-notice';
+        notice.textContent = 'Staging preview. Use a test account and sample content only.';
+        document.querySelector('main')?.before(notice);
+      }
+    } catch {
+      // Release information does not block navigation or the analyzers.
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    showRelease();
     fetch('/api/auth/me', { credentials: 'same-origin' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
