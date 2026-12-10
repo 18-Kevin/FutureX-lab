@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-10
 Branch: `main`
-Latest committed milestone: `4329b60` (Windows desktop app).
+Latest committed milestone: `e696ae8` (licensing and IP readiness).
 
 This document is the handover and resume point. Update it at every stable
 milestone. Never record credentials, tokens, database contents or `.env`
@@ -149,7 +149,7 @@ npm run dist             # NSIS x64 installer -> desktop/release/
   Update checks require an installed build and `FUTUREX_UPDATE_FEED`; without
   it, the app reports that no feed is configured.
 
-### Milestone 5 — licensing and IP readiness (current)
+### Milestone 5 — licensing and IP readiness (`e696ae8`)
 - Added proprietary [`LICENSE`](LICENSE), [`NOTICE`](NOTICE),
   [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md),
   [`TRADEMARKS.md`](TRADEMARKS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -286,7 +286,7 @@ shared engine and backend authenticity services with esbuild.
 | `3464adb` | Web experience rebuilt around scanning and authenticity |
 | `4c98634` | Trust Lens offline engine, packages, store materials |
 | `4329b60` | Native Windows desktop app, installer, desktop tests |
-| (next) | Proprietary licence, third-party inventory, IP audit |
+| `e696ae8` | Proprietary licence, third-party inventory, IP audit |
 
 ## 11. Environment
 
