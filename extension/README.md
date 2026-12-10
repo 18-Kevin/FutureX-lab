@@ -95,5 +95,9 @@ check.
 
 ## Licence
 
-Copyright (c) 2026 FutureX Lab. All rights reserved. See the repository
-licensing documents before distribution.
+Copyright (c) 2026 FutureX Lab. All rights reserved. This extension is
+proprietary software; it is not open source. Each package includes
+[`NOTICE.txt`](NOTICE.txt), and the repository root has the full
+[`LICENSE`](../LICENSE), [`NOTICE`](../NOTICE),
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) and
+[`TRADEMARKS.md`](../TRADEMARKS.md) documents.

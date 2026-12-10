@@ -205,7 +205,7 @@ test(
   async () => {
     const page = await context.newPage();
     const errors = collectErrors(page);
-    for (const route of ['/privacy', '/terms', '/cookies', '/ai-disclaimer', '/about', '/contact', '/extension']) {
+    for (const route of ['/privacy', '/terms', '/cookies', '/ai-disclaimer', '/about', '/licenses', '/contact', '/extension']) {
       const response = await page.goto(`${BASE}${route}`, { waitUntil: 'domcontentloaded' });
       assert.equal(response.status(), 200, `${route} responds`);
       assert.ok(await page.locator('h1').first().isVisible(), `${route} has a visible heading`);

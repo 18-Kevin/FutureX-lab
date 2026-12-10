@@ -67,6 +67,7 @@ npm run dist             # NSIS x64 installer -> desktop/release/
 | `extension/` | Trust Lens MV3 source, build entry, store materials. |
 | `backend/scripts/build-extension.mjs` | esbuild bundle + Chrome/Edge zips. |
 | `desktop/` | Native Electron app, engine bundle, installer, desktop tests. |
+| `compliance/` | Licensing audit, dependency inventory, CLA template, private-repo checklist (kept out of `docs/` so the Pages setting does not publish them). |
 | `dist/` | Generated extension packages (git-ignored). |
 | `render.yaml` | Render deployment blueprint. |
 
@@ -148,6 +149,37 @@ npm run dist             # NSIS x64 installer -> desktop/release/
   Update checks require an installed build and `FUTUREX_UPDATE_FEED`; without
   it, the app reports that no feed is configured.
 
+### Milestone 5 — licensing and IP readiness (current)
+- Added proprietary [`LICENSE`](LICENSE), [`NOTICE`](NOTICE),
+  [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md),
+  [`TRADEMARKS.md`](TRADEMARKS.md) and [`CONTRIBUTING.md`](CONTRIBUTING.md).
+  `backend/package.json` now declares `UNLICENSED`; `desktop/package.json`
+  already did.
+- `node scripts/license-audit.mjs` generates
+  [`compliance/THIRD_PARTY_INVENTORY.md`](compliance/THIRD_PARTY_INVENTORY.md). Result:
+  **PASS** for 106 backend and 16 desktop production packages
+  (MIT/ISC/BSD/Apache-2.0/MIT-0/Python-2.0/BlueOak-1.0.0). No copyleft runtime
+  dependency found.
+- UCI SMS Spam Collection attribution (CC BY 4.0), modification notes and
+  benchmark boundaries recorded in `NOTICE` and `THIRD_PARTY_NOTICES.md`.
+- Unused Unsplash-style stock photographs removed from
+  `backend/public/assets/`; brand icons remain project-generated.
+- Extension source headers and package `NOTICE.txt` added; the Chrome/Edge
+  build includes it. Desktop installers place `LICENSE.txt`, `NOTICE.txt` and
+  `THIRD_PARTY_NOTICES.md` in `resources/`; Electron/Chromium notices remain at
+  the install root.
+- [`compliance/LICENSING_AUDIT.md`](compliance/LICENSING_AUDIT.md) records risks and
+  sign-off gates. [`compliance/PRIVATE_REPOSITORY_CHECKLIST.md`](compliance/PRIVATE_REPOSITORY_CHECKLIST.md)
+  prepares a visibility change; **repository visibility is unchanged**.
+- [`compliance/CONTRIBUTOR-LICENSE-AGREEMENT.md`](compliance/CONTRIBUTOR-LICENSE-AGREEMENT.md)
+  is a template pending legal review. No contribution is accepted without a
+  signed agreement.
+- Added a public `/licenses` page with the proprietary notice, dependency
+  credits, CC BY 4.0 dataset attribution, font licences, optional-service
+  terms and trademark statement; footer links were added across the site.
+- Desktop package test extended to verify the shipped licence documents.
+  Desktop suite: **19/19 passing**.
+
 ## 5. Detection engine contract
 
 - `detectMessage(text, { locale })` and `detectLink(url, { locale })`.
@@ -166,8 +198,9 @@ npm run dist             # NSIS x64 installer -> desktop/release/
 
 ## 6. Web/API surface
 
-- Pages: `/`, `/dashboard`, `/extension`, `/about`, `/contact`, `/privacy`,
-  `/terms`, `/cookies`, `/ai-disclaimer`, `/data-controls`, auth pages.
+- Pages: `/`, `/dashboard`, `/extension`, `/about`, `/licenses`, `/contact`,
+  `/privacy`, `/terms`, `/cookies`, `/ai-disclaimer`, `/data-controls`, auth
+  pages.
 - Analysis: `POST /api/analyze/message`, `/link`, `/text`, `/image`, `/video`,
   `/document`, `/privacy`, `/terms`, `/platform`, `/website`.
 - History: `GET /api/history?type=message|link|authenticity|privacy|terms|
@@ -202,9 +235,15 @@ cd desktop
 npm test
 ```
 
-Current result: **18 passing, 0 failing**. Includes a 7–20 second Electron UI
+Current result: **19 passing, 0 failing**. Includes a 7–20 second Electron UI
 test that launches the real app. The packaged installer was also verified
 manually: silent install, launch, uninstall, and preservation of user data.
+
+Licence inventory:
+
+```sh
+node scripts/license-audit.mjs   # writes compliance/THIRD_PARTY_INVENTORY.md
+```
 
 Backend and desktop suites are separate because the desktop build bundles the
 shared engine and backend authenticity services with esbuild.
@@ -222,20 +261,21 @@ shared engine and backend authenticity services with esbuild.
 | Windows installer | Built and verified locally but unsigned; SmartScreen warns until an Authenticode certificate is configured. |
 | Desktop updates | No signed update feed configured; the app can only report that a newer installer must be installed manually. |
 | macOS/Linux app | Packaging config exists but no host was available to build, sign or test. |
-| Licensing/IP | Not yet implemented; no repository visibility change without owner approval. |
+| Licensing/IP | Engineering audit complete: proprietary licence, notices, inventory and private-repo checklist added. Legal review, trademark clearance and owner sign-off pending. Repository visibility unchanged. |
 | Video authenticity | Frame/audio analysis disabled; no trusted ffmpeg path in production. |
 | C2PA | Structural marker parsing only; signatures are not verified. |
 | Language claims | Model benchmark is English SMS only. |
 
 ## 9. Remaining roadmap
 
-1. **Milestone 5 — licensing/IP**: dependency/model/dataset/assets audit,
-   All Rights Reserved notices, contributor ownership, third-party credits,
-   trademark notes, detection-logic protection, private-repo readiness.
-2. **Milestone 6 — infrastructure and handover**: health/backup/recovery
+1. **Milestone 6 — infrastructure and handover**: health/backup/recovery
    docs, Pages or removal of the Pages workflow, legal-copy update, final
-   regression/performance/install tests, benchmark report refresh,
-   Codex handover.
+   regression/performance/install tests, benchmark report refresh, Codex
+   handover.
+2. **Release gates**: owner approval for repository visibility and proprietary
+   terms; counsel review of licence and legal pages; Authenticode certificate;
+   Chrome Web Store / Edge Add-ons accounts; live PostgreSQL, SMTP and Safe
+   Browsing verification on a configured host.
 
 ## 10. Commit log (Phase 2)
 
@@ -246,6 +286,7 @@ shared engine and backend authenticity services with esbuild.
 | `3464adb` | Web experience rebuilt around scanning and authenticity |
 | `4c98634` | Trust Lens offline engine, packages, store materials |
 | `4329b60` | Native Windows desktop app, installer, desktop tests |
+| (next) | Proprietary licence, third-party inventory, IP audit |
 
 ## 11. Environment
 

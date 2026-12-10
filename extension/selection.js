@@ -1,5 +1,8 @@
 /* Injected after "Analyse selected text" — shows an explicit confirmation
- * before any text leaves the browser. */
+ * before any text leaves the browser.
+ *
+ * Copyright (c) 2026 FutureX Lab. All rights reserved.
+ */
 'use strict';
 
 (async function futurexSelectionPrompt() {

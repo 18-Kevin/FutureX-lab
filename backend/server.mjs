@@ -125,6 +125,7 @@ const pages = {
   '/ai-disclaimer': 'ai-disclaimer.html',
   '/data-controls': 'data-controls.html',
   '/about': 'about.html',
+  '/licenses': 'licenses.html',
   '/contact': 'contact.html',
   '/admin': 'admin.html',
   '/extension': 'extension.html'

@@ -134,5 +134,17 @@ machine (no macOS/Linux host). Before shipping:
 
 ## Licence
 
-Copyright (c) 2026 FutureX Lab. All rights reserved. See the repository
-licensing documents before distribution.
+Copyright (c) 2026 FutureX Lab. All rights reserved. The app is proprietary and
+declares `UNLICENSED` in `package.json`. The installer places these documents
+next to the app in `resources/`:
+
+- `resources/LICENSE.txt`
+- `resources/NOTICE.txt`
+- `resources/THIRD_PARTY_NOTICES.md`
+
+Electron's own `LICENSE.electron.txt` and `LICENSES.chromium.html` are included
+at the install root and must not be removed. Full project documents:
+[`LICENSE`](../LICENSE), [`NOTICE`](../NOTICE),
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md),
+[`TRADEMARKS.md`](../TRADEMARKS.md) and
+[`compliance/LICENSING_AUDIT.md`](../compliance/LICENSING_AUDIT.md).

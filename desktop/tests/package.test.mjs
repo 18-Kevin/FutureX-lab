@@ -36,3 +36,11 @@ test('production dependencies stay small and update support is declared', () => 
   assert.ok(!('electron' in pkg.dependencies), 'Electron belongs in devDependencies');
   assert.equal(pkg.license, 'UNLICENSED');
 });
+
+test('licence and attribution documents ship with the installer', () => {
+  const resources = pkg.build.extraResources.map((entry) => entry.to);
+  assert.deepEqual(resources, ['LICENSE.txt', 'NOTICE.txt', 'THIRD_PARTY_NOTICES.md']);
+  for (const entry of pkg.build.extraResources) {
+    assert.ok(fs.existsSync(path.join(ROOT, entry.from)), `missing licence document: ${entry.from}`);
+  }
+});

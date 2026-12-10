@@ -1,0 +1,61 @@
+# FutureX Lab — Notice
+
+Copyright (c) 2026 FutureX Lab. All rights reserved.
+
+FutureX Lab is proprietary software. See [`LICENSE`](LICENSE). No open-source
+licence is granted for the repository as a whole.
+
+## Trademarks
+
+"FutureX Lab", "Trust Lens", the FutureX Lab name, logo and wordmark are
+trademarks or trade names of FutureX Lab. No trademark licence is granted.
+See [`TRADEMARKS.md`](TRADEMARKS.md).
+
+## Third-party components
+
+The Software uses permissively licensed dependencies, Electron and Chromium,
+and SIL Open Font License fonts. Complete attributions and licence links are
+in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The generated dependency
+inventory is in [`docs/THIRD_PARTY_INVENTORY.md`](docs/THIRD_PARTY_INVENTORY.md).
+
+## Dataset attribution
+
+The scam-language classifier was trained on the **UCI SMS Spam Collection**
+(Almeida & Hidalgo, 2011), licensed under **CC BY 4.0**:
+
+- DOI: <https://doi.org/10.24432/C5CC84>
+- Dataset page: <https://archive.ics.uci.edu/dataset/228/sms+spam+collection>
+- Licence: <https://creativecommons.org/licenses/by/4.0/>
+
+Changes made by FutureX Lab: the pinned TSV was split into stratified
+train/validation/test partitions with a fixed seed, text was normalised and
+hashed into unigram/bigram features, and a logistic-regression model with Platt
+calibration was fitted. The dataset itself is not redistributed in this
+repository; `ml/train.mjs` downloads and verifies it by SHA-256. Benchmark
+method and limitations are documented in
+[`ml/reports/scam-model-benchmark.md`](ml/reports/scam-model-benchmark.md).
+
+The trained model weights, feature pipeline, decision thresholds, rules,
+localisation and evidence aggregation are original FutureX Lab materials and
+are not covered by the dataset licence.
+
+## Brand assets
+
+The FutureX Lab logo, icons and wordmark are original project assets generated
+from the geometry in `scripts/generate-icons.ps1`. No third-party stock imagery
+is shipped in the current web, extension or desktop interface. Unused stock
+photographs that were present in an earlier draft were removed during the
+licensing audit.
+
+## Fonts
+
+The web interface loads Bricolage Grotesque, Public Sans, IBM Plex Mono and
+Instrument Serif through Google Fonts. These fonts are licensed under the SIL
+Open Font License 1.1. They are not redistributed as font files by this
+repository.
+
+## Security and licensing contact
+
+Report security issues or licensing questions privately to the repository
+owner through <https://github.com/18-Kevin/FutureX-lab>. Do not open a public
+issue containing a vulnerability, credential or confidential material.

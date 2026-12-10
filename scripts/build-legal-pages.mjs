@@ -48,6 +48,7 @@ const footer = `
         <a href="/cookies">Cookies &amp; storage</a>
         <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
         <a href="/about">About FutureX</a>
+        <a href="/licenses">Licences &amp; credits</a>
       </div>
     </div>
     <div class="container footer-bottom">

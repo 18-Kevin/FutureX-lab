@@ -1,5 +1,8 @@
 /* Optional per-site policy prompt. Runs only on sites the user explicitly
- * granted. Detection is local; nothing is transmitted without a click. */
+ * granted. Detection is local; nothing is transmitted without a click.
+ *
+ * Copyright (c) 2026 FutureX Lab. All rights reserved.
+ */
 'use strict';
 
 (async function futurexPolicyPrompt() {

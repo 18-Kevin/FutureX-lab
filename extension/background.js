@@ -1,6 +1,8 @@
 /* FutureX Lab Trust Lens — MV3 service worker.
  * No browsing-history collection. Network requests happen only after an
  * explicit click or confirmation in the page, and always use a Bearer token.
+ *
+ * Copyright (c) 2026 FutureX Lab. All rights reserved.
  */
 'use strict';
 

@@ -21,6 +21,7 @@ const PAGES = [
   'ai-disclaimer.html',
   'data-controls.html',
   'about.html',
+  'licenses.html',
   'contact.html',
   'admin.html',
   'extension.html'
@@ -78,6 +79,13 @@ test('legal pages describe real processing and the support address', () => {
   const disclaimer = read('ai-disclaimer.html');
   assert.ok(disclaimer.includes('What confidence means'));
   assert.ok(disclaimer.includes('AI-authorship'));
+
+  const licenses = read('licenses.html');
+  assert.ok(licenses.includes('UCI SMS Spam Collection'));
+  assert.ok(licenses.includes('CC BY 4.0'));
+  assert.ok(licenses.includes('SIL Open Font License'));
+  assert.ok(licenses.includes('Licences &amp; credits'));
+  assert.ok(licenses.includes('All rights reserved'));
 });
 
 test('contact and extension pages load their controllers', () => {

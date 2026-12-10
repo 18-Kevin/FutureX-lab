@@ -266,10 +266,21 @@ pages need qualified review before a commercial launch.
 - SMTP delivery is unverified until a valid App Password is configured.
 - The Windows installer is unsigned and browser-store publication requires
   operator accounts.
-- Legal copy and licensing documents are pending final review.
+- The proprietary licence and legal copy are drafted but need qualified legal
+  review; trademarks are unregistered.
 
 ## Licence
 
-Copyright (c) 2026 FutureX Lab. All rights reserved. No open-source licence is
-granted by this repository. See the licensing documents before redistributing
-any part of the project.
+Copyright (c) 2026 FutureX Lab. All rights reserved. FutureX Lab is proprietary
+software; no open-source licence is granted.
+
+- [`LICENSE`](LICENSE) — proprietary licence terms
+- [`NOTICE`](NOTICE) — copyright, dataset attribution and brand notice
+- [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) — dependencies, fonts and services
+- [`TRADEMARKS.md`](TRADEMARKS.md) — name and logo policy
+- [`/licenses`](backend/public/licenses.html) — public credits page served by the web app
+- [`compliance/LICENSING_AUDIT.md`](compliance/LICENSING_AUDIT.md) — audit, risks and open items
+- [`compliance/PRIVATE_REPOSITORY_CHECKLIST.md`](compliance/PRIVATE_REPOSITORY_CHECKLIST.md) — private-visibility preparation
+
+The licence and legal pages still require qualified legal review before a
+commercial launch. Repository visibility is unchanged.

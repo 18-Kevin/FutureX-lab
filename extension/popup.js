@@ -1,4 +1,6 @@
-/* FutureX Lab Trust Lens — popup controller. */
+/* FutureX Lab Trust Lens — popup controller.
+ * Copyright (c) 2026 FutureX Lab. All rights reserved.
+ */
 'use strict';
 
 const DEFAULTS = {

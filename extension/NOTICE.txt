@@ -1,0 +1,14 @@
+FutureX Lab — Trust Lens
+Copyright (c) 2026 FutureX Lab. All rights reserved.
+
+This extension is proprietary software. It is not open source. Use is limited
+to the terms in the FutureX Lab licence and the Chrome Web Store / Microsoft
+Edge Add-ons terms that apply to the listing.
+
+The extension runs the FutureX Lab shared detection engine locally and bundles
+no third-party runtime libraries. It does not include synthetic-media,
+watermark or authorship detection. Results are advisory, not proof.
+
+Full licence: https://github.com/18-Kevin/FutureX-lab/blob/main/LICENSE
+Third-party notices: https://github.com/18-Kevin/FutureX-lab/blob/main/THIRD_PARTY_NOTICES.md
+Trademark policy: https://github.com/18-Kevin/FutureX-lab/blob/main/TRADEMARKS.md

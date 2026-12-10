@@ -2,8 +2,9 @@
   "name": "futurex-lab",
   "version": "2.2.0",
   "private": true,
-  "description": "FutureX Lab - privacy, terms, platform, website and media provenance analysis with accounts, consent, admin oversight and a free AI assistant.",
+  "description": "FutureX Lab - scam, phishing, policy, website and content-provenance analysis with accounts, consent and admin oversight.",
   "type": "module",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=20.11"
   },
@@ -15,7 +16,8 @@
     "test:integration": "node --test tests/integration.test.mjs",
     "migrate:postgres": "node scripts/migrate-json-to-postgres.mjs --source ./database.json",
     "test:browser": "node --test tests/browser.test.mjs",
-    "build:extension": "node scripts/build-extension.mjs"
+    "build:extension": "node scripts/build-extension.mjs",
+    "audit:licenses": "node ../scripts/license-audit.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

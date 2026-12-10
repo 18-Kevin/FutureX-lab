@@ -38,6 +38,7 @@ const FILES = [
   'policy.js',
   'policy.css',
   'selection.js',
+  'NOTICE.txt',
   'icons',
   'vendor'
 ];

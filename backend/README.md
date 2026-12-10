@@ -21,7 +21,9 @@ node --check public/app.js
 npm audit --omit=dev
 ```
 
-The app works without an AI provider: deterministic analyzers remain available, while chat, AI explanations and writing refinement return a clear unavailable message.
+The app works without an AI provider: deterministic analyzers and the local
+detection engine remain available. Optional AI explanations may return a clear
+unavailable message; chat and writing refinement were removed.
 
 ## Layout
 
@@ -30,8 +32,14 @@ The app works without an AI provider: deterministic analyzers remain available, 
 | `server.mjs` | Express app, security middleware and page routes |
 | `config/` | Database, auth, AI, email and validation helpers |
 | `middleware/` | Authentication, rate limits and input validation |
-| `routes/` | Auth, analysis, history, profile and chat APIs |
-| `services/` | Policy/website analyzers, media metadata and document extraction |
+| `routes/` | Auth, message/link analysis, authenticity, history and profile APIs |
+| `services/` | Policy/website analyzers, authenticity and document extraction |
 | `public/` | Static HTML, CSS and vanilla JavaScript |
 
 Uploaded media and documents are processed in memory. Only short previews and computed analysis records are stored.
+
+## Licence
+
+Copyright (c) 2026 FutureX Lab. All rights reserved. Proprietary software; see
+[`../LICENSE`](../LICENSE), [`../THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)
+and [`../compliance/LICENSING_AUDIT.md`](../compliance/LICENSING_AUDIT.md).

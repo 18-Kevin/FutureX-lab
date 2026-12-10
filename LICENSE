@@ -1,0 +1,99 @@
+# FutureX Lab Proprietary License
+
+Copyright (c) 2026 FutureX Lab. All rights reserved.
+
+This repository and the software, models, detection logic, documentation,
+brand assets and related materials in it (the "Software") are proprietary.
+They are not open source. No licence is granted except as stated below.
+
+## 1. Limited permission
+
+You may:
+
+- view the Software on the hosting service where FutureX Lab publishes it;
+- run an unmodified copy of the Software for your own personal, non-commercial
+  evaluation; and
+- use the public web service, browser extension or desktop app under the
+  terms of service that applies to that product.
+
+You may not, without prior written permission from FutureX Lab:
+
+- copy, reproduce, publish, distribute, sublicense, sell, rent, lease or
+  otherwise make the Software available to any third party;
+- modify, translate, adapt or create derivative works from the Software;
+- use the Software or any part of it in a commercial product, internal business
+  system, benchmark, dataset or competing service;
+- reverse engineer, decompile, disassemble or attempt to derive the source
+  code, model weights, rules or detection logic, except where applicable law
+  expressly permits it;
+- scrape, crawl or ingest the Software or its outputs to train, fine-tune or
+  improve any machine-learning model;
+- remove or obscure copyright, licence, trademark or attribution notices; or
+- use the Software in a way that infringes any person's rights or violates law.
+
+## 2. Third-party components
+
+The Software includes or depends on third-party components listed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Those components remain
+under their own licences. If a third-party licence conflicts with this
+licence, the third-party licence governs that component. This licence does not
+grant rights to any third-party trademark or content.
+
+The scam-language model is trained on the UCI SMS Spam Collection, which is
+licensed under CC BY 4.0. Attribution and modification details are recorded in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). The trained model weights,
+rules and detection logic are original FutureX Lab materials.
+
+## 3. Trademarks
+
+"FutureX Lab", "Trust Lens", the FutureX Lab logo and related names and marks
+are trademarks or trade names of FutureX Lab. This licence does not grant any
+right to use them. See [`TRADEMARKS.md`](TRADEMARKS.md).
+
+## 4. Feedback and contributions
+
+Do not submit code, data, model weights or other material unless FutureX Lab
+has agreed in writing. If you send feedback, you grant FutureX Lab a
+perpetual, irrevocable, worldwide, royalty-free licence to use it without
+restriction or compensation. Contributions accepted under a separate written
+agreement are governed by that agreement.
+
+## 5. No warranty
+
+THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY
+KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR
+A PARTICULAR PURPOSE, NON-INFRINGEMENT, ACCURACY OR UNINTERRUPTED OPERATION.
+DETECTION RESULTS ARE ADVISORY AND ARE NOT A GUARANTEE THAT CONTENT IS SAFE OR
+MALICIOUS.
+
+## 6. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, FUTUREX LAB AND ITS SUPPLIERS WILL NOT
+BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE
+DAMAGES, OR FOR LOSS OF DATA, PROFITS, REVENUE OR BUSINESS, ARISING FROM OR
+RELATED TO THE SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+FUTUREX LAB'S TOTAL LIABILITY WILL NOT EXCEED THE AMOUNT YOU PAID FOR THE
+SOFTWARE IN THE TWELVE MONTHS BEFORE THE CLAIM, OR USD 100 IF YOU PAID NOTHING.
+
+Nothing in this licence excludes liability that cannot lawfully be excluded.
+
+## 7. Termination
+
+This licence terminates automatically if you breach it. On termination you
+must stop using the Software and destroy any copies you made. Sections 2 to 8
+survive termination.
+
+## 8. General
+
+This licence is governed by the laws of FutureX Lab's principal place of
+business, without regard to conflict-of-law rules. Courts there have exclusive
+jurisdiction, except that FutureX Lab may seek relief in any court to protect
+its intellectual property. If a provision is unenforceable, the remaining
+provisions stay in effect. This is the entire licence for the Software unless a
+separate signed agreement applies.
+
+Contact: the repository owner through
+<https://github.com/18-Kevin/FutureX-lab> for licensing enquiries.
+
+This document is a proprietary notice and licence, not legal advice. Have
+qualified counsel review it before commercial distribution.
