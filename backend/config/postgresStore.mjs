@@ -200,25 +200,30 @@ export async function findUserById(id) {
   return data ? normalizeUser(data) : null;
 }
 
-export async function updateUser(id, updates) {
-  const user = await findUserById(id);
-  if (!user) return null;
+export async function updateUser(id, updates, { expected, invalidateSessions = false } = {}) {
+  return transaction(async (client) => {
+    const result = await client.query(
+      "SELECT data FROM fx_records WHERE collection = 'users' AND id = $1 FOR UPDATE",
+      [id]
+    );
+    const user = result.rows[0]?.data;
+    if (!user || (expected && (user.passwordHash !== expected.passwordHash ||
+        (user.tokenVersion || 0) !== expected.tokenVersion || user.status === 'suspended'))) {
+      return null;
+    }
 
-  const safeUpdates = { ...updates };
-  delete safeUpdates._id;
-  delete safeUpdates.passwordHash;
-  if (typeof updates.passwordHash === 'string') {
-    user.passwordHash = updates.passwordHash;
-  }
-  Object.assign(user, safeUpdates);
-  user.updatedAt = nowIso();
-  normalizeUser(user);
-  await updateRecord(COLLECTIONS.users, id, user, user.createdAt);
-  await query(`UPDATE fx_records SET email = $2 WHERE collection = 'users' AND id = $1`, [
-    id,
-    user.email
-  ]);
-  return user;
+    const safeUpdates = { ...updates };
+    delete safeUpdates._id;
+    if (typeof safeUpdates.passwordHash !== 'string') delete safeUpdates.passwordHash;
+    Object.assign(user, safeUpdates, { updatedAt: nowIso() });
+    if (invalidateSessions) user.tokenVersion = (user.tokenVersion || 0) + 1;
+    normalizeUser(user);
+    await client.query(
+      "UPDATE fx_records SET data = $2::jsonb, email = $3 WHERE collection = 'users' AND id = $1",
+      [id, JSON.stringify(user), user.email]
+    );
+    return user;
+  });
 }
 
 export async function recordLogin(id, context = null, expected = null) {
@@ -251,7 +256,7 @@ export async function recordLogin(id, context = null, expected = null) {
        AND COALESCE((data->>'tokenVersion')::int, 0) = $5
        AND COALESCE(data->>'status', 'active') <> 'suspended'
      RETURNING data`,
-    [id, user.updatedAt, JSON.stringify(context ? user.security : {}), expected?.passwordHash || user.passwordHash,
+    [id, user.updatedAt, JSON.stringify(context ? { lastLogin: user.security.lastLogin } : {}), expected?.passwordHash || user.passwordHash,
       expected?.tokenVersion ?? user.tokenVersion]
   );
   if (!saved.rowCount) return null;
@@ -260,15 +265,6 @@ export async function recordLogin(id, context = null, expected = null) {
     device: context?.device?.label || null
   });
   return { user: normalizeUser(saved.rows[0].data), previous };
-}
-
-export async function recordChat(id) {
-  const user = await findUserById(id);
-  if (!user) return;
-  user.stats.chatCount += 1;
-  user.stats.lastChatAt = nowIso();
-  user.stats.lastSeenAt = nowIso();
-  await updateRecord(COLLECTIONS.users, id, normalizeUser(user), user.createdAt);
 }
 
 export async function deleteUser(id) {

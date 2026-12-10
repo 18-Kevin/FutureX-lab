@@ -124,11 +124,21 @@ test(
   async () => {
     const page = await context.newPage();
     const errors = collectErrors(page);
+    const analyticsRequests = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/events') analyticsRequests.push(request.url());
+    });
 
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.consent-banner', { timeout: 5000 });
     assert.ok(await page.locator('.consent-banner').isVisible(), 'consent banner is visible');
 
+    await page.click('[data-consent="custom"]');
+    await page.waitForSelector('.consent-modal.open');
+    assert.equal(await page.getByRole('checkbox', { name: 'Optional analytics' }).isChecked(), false);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.consent-banner');
+    assert.equal(analyticsRequests.length, 0);
     await page.click('[data-consent="essential"]');
     await page.waitForSelector('.consent-banner', { state: 'detached' });
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('fx_consent_v1')));
@@ -136,8 +146,7 @@ test(
     assert.equal(stored.essential, true);
     assert.equal(await page.evaluate(() => window.fxConsent().analytics), false);
 
-    const intro = page.locator('main > section').all();
-    const sections = await intro;
+    const sections = await page.locator('main > section').all();
     assert.equal(sections.length, 6);
     for (const section of sections.slice(0, 5)) {
       assert.equal(await section.locator('form, textarea, input[type="file"]').count(), 0);
@@ -195,6 +204,18 @@ test(
     await page.waitForSelector('#scanResults:not([hidden])', { timeout: 8000 });
     assert.equal((await page.textContent('#scanBadge')).trim(), 'High risk');
 
+    for (const tool of ['privacy', 'terms']) {
+      await page.goto(BASE + '/tools/' + tool);
+      await page.locator(`[data-fill="${tool}"]`).click();
+      await page.locator(`[data-type="${tool}"]`).click();
+      await page.waitForSelector('#trustResults.active');
+      assert.ok(await page.locator('#resultSignals .signal-card').count());
+    }
+
+    await page.goto(BASE + '/tools/website');
+    assert.equal(await page.locator('#workspace-title').textContent(), 'Website credibility');
+    assert.ok(await page.locator('#websiteInput').isVisible());
+
     await page.goto(BASE + '/tools/provenance');
     const styleSample =
       'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
@@ -220,6 +241,7 @@ test(
       }
     }
 
+    assert.equal(analyticsRequests.length, 0, 'rejecting optional analytics persists across pages');
     assert.deepEqual(errors, [], `no uncaught browser errors: ${errors.join(' | ')}`);
     await page.close();
   }

@@ -41,16 +41,6 @@ let currentHost = '';
 let currentOrigin = '';
 let config = { ...DEFAULTS, sites: {} };
 
-function normaliseBase(value) {
-  const raw = String(value || '').trim().replace(/\/+$/, '');
-  if (!raw) throw new Error('Enter the FutureX Lab API address.');
-  const url = new URL(raw);
-  if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new Error('The API address must start with http:// or https://.');
-  }
-  return url.origin;
-}
-
 function hostOf(value) {
   try {
     const url = new URL(value);
@@ -116,8 +106,8 @@ async function validateToken() {
   return false;
 }
 
-function showMain() {
-  setupPanel.hidden = true;
+function showMain(connected = false) {
+  setupPanel.hidden = connected;
   mainPanel.hidden = false;
   apiBaseInput.value = config.apiBase;
   tokenInput.value = config.token;
@@ -125,7 +115,7 @@ function showMain() {
   const site = config.sites[currentHost] || {};
   sitePrompt.checked = Boolean(site.prompt);
   siteSelection.checked = site.selection !== false;
-  checkSite.disabled = !currentHost;
+  checkSite.disabled = !currentHost || !connected;
   checkLinkLocal.disabled = !currentHost;
   checkSelectionLocal.disabled = !currentHost;
   updateSiteMode();
@@ -438,7 +428,7 @@ saveTokenButton?.addEventListener('click', async () => {
   saveTokenButton.disabled = true;
   setStatus(setupStatus, 'Checking the API and token…');
   try {
-    const base = normaliseBase(apiBaseInput.value);
+    const base = globalThis.FutureXApiOrigin(apiBaseInput.value);
     const token = tokenInput.value.trim();
     if (!/^fx_ext_[A-Za-z0-9_-]{20,}$/.test(token)) {
       throw new Error('That does not look like a FutureX extension token.');
@@ -457,7 +447,7 @@ saveTokenButton?.addEventListener('click', async () => {
     }
 
     setStatus(setupStatus, 'Connected. Choose a site action from the popup.');
-    showMain();
+    showMain(true);
   } catch (error) {
     setStatus(setupStatus, error.message, true);
   } finally {
@@ -467,10 +457,10 @@ saveTokenButton?.addEventListener('click', async () => {
 
 openWebsite?.addEventListener('click', async () => {
   try {
-    const base = normaliseBase(apiBaseInput.value);
+    const base = globalThis.FutureXApiOrigin(apiBaseInput.value);
     chrome.tabs.create({ url: `${base}/extension` });
   } catch {
-    chrome.tabs.create({ url: 'http://localhost:3000/extension' });
+    setStatus(setupStatus, 'Enter a valid HTTPS API address to open FutureX.', true);
   }
 });
 
@@ -494,13 +484,21 @@ reauth?.addEventListener('click', () => {
 });
 
 openExtensionPage?.addEventListener('click', () => {
-  chrome.tabs.create({ url: `${config.apiBase}/extension` });
+  openConfiguredPage('/extension');
 });
 
 privacyLink?.addEventListener('click', (event) => {
   event.preventDefault();
-  chrome.tabs.create({ url: `${config.apiBase}/privacy` });
+  openConfiguredPage('/privacy');
 });
+
+function openConfiguredPage(path) {
+  try {
+    chrome.tabs.create({ url: globalThis.FutureXApiOrigin(config.apiBase) + path });
+  } catch (error) {
+    setStatus(mainStatus, error.message, true);
+  }
+}
 
 (async function boot() {
   await loadSettings();
@@ -522,14 +520,12 @@ privacyLink?.addEventListener('click', (event) => {
     setStatus(mainStatus, 'Open a normal http(s) page to use the lens.', true);
   }
 
+  showMain();
   if (!config.token) {
-    setupPanel.hidden = false;
-    mainPanel.hidden = false;
-    checkSite.disabled = true;
     setStatus(setupStatus, 'Local checks are ready. Add a token to save server reports.');
     return;
   }
 
   const valid = await validateToken();
-  if (valid) showMain();
+  if (valid) showMain(true);
 })();

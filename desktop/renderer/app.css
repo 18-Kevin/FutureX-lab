@@ -1,13 +1,13 @@
 :root {
-  --ink: #101512;
-  --ink-soft: #1c241f;
-  --paper: #f2efe6;
-  --raised: #faf8f2;
-  --bone: #e7e1d3;
-  --line: #d7d1c2;
-  --muted: #59635c;
-  --faint: #8d9690;
-  --lime: #d9ff57;
+  --ink: #251840;
+  --ink-soft: #302247;
+  --paper: #f6f4ef;
+  --raised: #fffdfa;
+  --bone: #e9e0f4;
+  --line: #ded8e8;
+  --muted: #544b62;
+  --faint: #b9adcb;
+  --lime: #ded1ff;
   --ember: #e2522f;
   --amber: #b7791f;
   --good: #2f6b46;
@@ -108,7 +108,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   height: 7px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 4px rgba(217, 255, 87, 0.15);
+  box-shadow: 0 0 0 4px rgba(172, 131, 244, 0.15);
 }
 .tiny { margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: rgba(242, 239, 230, 0.55); }
 .tiny.muted { color: rgba(242, 239, 230, 0.38); }
@@ -295,7 +295,7 @@ select { width: auto; min-width: 140px; padding: 8px 11px; }
   background: #fffdf7;
   text-align: center;
 }
-.file-drop.dragging { border-color: var(--ink); background: rgba(217, 255, 87, 0.12); }
+.file-drop.dragging { border-color: var(--ink); background: rgba(172, 131, 244, 0.12); }
 .file-title { margin: 0 0 6px; font-weight: 700; }
 .file-drop .hint { max-width: 620px; margin: 0 auto 15px; }
 
@@ -374,7 +374,7 @@ select { width: auto; min-width: 140px; padding: 8px 11px; }
   margin: 18px 0 0;
   padding: 12px 14px;
   border-left: 3px solid var(--lime);
-  background: rgba(217, 255, 87, 0.13);
+  background: rgba(172, 131, 244, 0.13);
   font-size: 12px;
   line-height: 1.55;
   color: var(--muted);

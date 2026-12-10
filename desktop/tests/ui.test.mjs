@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { _electron as electron } from 'playwright-core';
+import { ENGINE_VERSION } from '../../shared/detection/index.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PATH_FILE = path.join(ROOT, 'node_modules', 'electron', 'path.txt');
@@ -36,7 +37,7 @@ test('desktop UI runs local message, link and writing-style checks', async (t) =
   try {
     const window = await application.firstWindow();
     await window.waitForSelector('#engineVersion', { timeout: 20000 });
-    assert.equal((await window.textContent('#engineVersion')).trim(), '2.0.0');
+    assert.equal((await window.textContent('#engineVersion')).trim(), ENGINE_VERSION);
 
     await window.click('#demoButton');
     await window.click('#scanLocalButton');

@@ -57,6 +57,7 @@ async function request(base, token, endpoint, { method = 'GET', body = null, tim
   try {
     response = await fetch(`${base}${endpoint}`, {
       method,
+      redirect: 'error',
       headers,
       body: body === null ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeout)

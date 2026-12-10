@@ -158,3 +158,17 @@ at the install root and must not be removed. Full project documents:
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md),
 [`TRADEMARKS.md`](../TRADEMARKS.md) and
 [`compliance/LICENSING_AUDIT.md`](../compliance/LICENSING_AUDIT.md).
+
+### Release signatures
+
+Use an HTTPS-only `FUTUREX_UPDATE_FEED` address for installed builds. The app
+checks metadata on request and leaves downloads and installation under user
+control. Before publishing a Windows installer, run the signature preflight on
+the exact file from the release build and publish the matching SHA-256.
+
+```powershell
+./scripts/check-windows-signature.ps1 -Installer ./release/FutureX-Lab-Setup-1.0.0-x64.exe -SignerThumbprint <approved-thumbprint>
+```
+
+CI builds unsigned candidates for Windows, macOS and Linux. Windows signing,
+Apple notarization and release publication require the owner's credentials.

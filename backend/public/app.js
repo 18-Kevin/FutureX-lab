@@ -100,7 +100,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     const safeTarget = Math.max(0, Math.min(100, Number(target) || 0));
     const start = Number(resultScore.textContent) || 0;
     const started = performance.now();
-    const duration = reduceMotion ? 0 : 750;
+    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750;
     const circumference = 314;
 
     function draw(now) {
@@ -203,7 +203,6 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
       input?.focus();
       return;
     }
-
 
     clearTrustView();
     trustLoading?.classList.add('active');
@@ -381,7 +380,10 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
 
     const meta = [`Risk score ${score}/100`, `${analysis.confidence || 'low'} confidence`];
     if (analysis.metrics?.engineVersion) meta.push(`engine ${analysis.metrics.engineVersion}`);
-    if (analysis.metrics?.model) meta.push(`model ${analysis.metrics.model}`);
+    const model = analysis.metrics?.ml;
+    if (model?.available && model.model) meta.push(`model ${model.model}`);
+    if (analysis.metrics?.languageStatus === 'beta') meta.push('limited language coverage');
+    if (analysis.metrics?.abstention === 'insufficient-evidence') meta.push('insufficient evidence');
 
     const intel = analysis.metrics?.externalChecks?.linkReputation;
     if (intel) {

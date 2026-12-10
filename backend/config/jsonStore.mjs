@@ -201,10 +201,13 @@ export async function findUserById(id) {
   return getDB().users.find((user) => user._id === id);
 }
 
-export async function updateUser(id, updates) {
+export async function updateUser(id, updates, { expected, invalidateSessions = false } = {}) {
   const database = getDB();
   const user = database.users.find((entry) => entry._id === id);
-  if (!user) return null;
+  if (!user || (expected && (user.passwordHash !== expected.passwordHash ||
+      (user.tokenVersion || 0) !== expected.tokenVersion || user.status === 'suspended'))) {
+    return null;
+  }
 
   const safeUpdates = { ...updates };
   delete safeUpdates._id;
@@ -214,6 +217,7 @@ export async function updateUser(id, updates) {
   }
 
   Object.assign(user, safeUpdates);
+  if (invalidateSessions) user.tokenVersion = (user.tokenVersion || 0) + 1;
   user.updatedAt = nowIso();
   normalizeUser(user);
   saveDB();
@@ -247,18 +251,6 @@ export async function recordLogin(id, context = null, expected = null) {
   });
   saveDB();
   return { user, previous };
-}
-
-export async function recordChat(id) {
-  const database = getDB();
-  const user = database.users.find((entry) => entry._id === id);
-  if (!user) return;
-
-  normalizeUser(user);
-  user.stats.chatCount += 1;
-  user.stats.lastChatAt = nowIso();
-  user.stats.lastSeenAt = nowIso();
-  saveDB();
 }
 
 export async function deleteUser(id) {

@@ -58,16 +58,32 @@ Example restore into a scratch database:
 
 ```sh
 createdb futurex_restore
-pg_restore --clean --if-exists --no-owner -d futurex_restore backup.dump
+pg_restore --exit-on-error --no-owner -d futurex_restore backup.dump
 ```
 
-The repository has no live PostgreSQL test host; validate the exact provider
-commands and extensions on the target before relying on them.
+An encrypted PostgreSQL 16 backup was restored into a separate local database
+and matched the original row count and record checksum. A Chromium session
+authenticated against a restored copy in production mode over test HTTPS,
+loaded account history and completed recovery.
+
+Configure the provider’s snapshot schedule or run the encrypted backup script
+daily from a host with a read-only `PGSERVICE` and the backup recipient’s public
+OpenPGP key. Set `FUTUREX_BACKUP_DIR` to an existing off-host mounted directory
+and `FUTUREX_BACKUP_RECIPIENT` to the full verified key fingerprint. Store the
+private key separately. Use the receiving system’s retention and alerting.
+
+```sh
+bash backend/scripts/backup-postgres.sh
+set -o pipefail
+gpg --decrypt backup.dump.gpg | pg_restore --exit-on-error --no-owner -d futurex_restore
+```
+
+The backup command emits a SHA-256 checksum after a successful encrypted write.
+The production schedule and private-key custody have yet to be configured.
 
 ## 4. Lost or rotated `JWT_SECRET`
 
-Rotating the secret invalidates every session cookie and extension token
-signature that depends on it.
+Rotating the secret invalidates session cookies signed with the old key.
 
 1. Set the new secret in the host environment.
 2. Restart the service.

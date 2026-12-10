@@ -45,7 +45,6 @@ export const createUser = (...args) => store.createUser(...args);
 export const findUserById = (...args) => store.findUserById(...args);
 export const updateUser = (...args) => store.updateUser(...args);
 export const recordLogin = (...args) => store.recordLogin(...args);
-export const recordChat = (...args) => store.recordChat(...args);
 export const deleteUser = (...args) => store.deleteUser(...args);
 
 export const createVerificationToken = (...args) => store.createVerificationToken(...args);

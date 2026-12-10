@@ -215,7 +215,7 @@
   }
 
   chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (response) => {
-    if (!chrome.runtime.lastError && response?.ok && response.settings?.token) {
+    if (!chrome.runtime.lastError && response?.ok && response.settings?.hasToken) {
       send.hidden = false;
     }
   });

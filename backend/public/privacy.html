@@ -119,7 +119,8 @@
     </ul>
 
     <h2 id="ai">3. AI processing</h2>
-    <p>The deterministic analyzers produce the score and signals. AI is used only to rewrite those findings in plain language when the operator has configured a provider and you explicitly consent to an AI explanation. In that case, an excerpt of the submitted text (up to about 2,600 characters) and the deterministic findings are sent to the configured provider. The verdict is never delegated to the model.</p>
+    <p>X Lab AI explains reports saved to your account using their FutureX evidence. This runs on FutureX without sending the report to an AI provider. When you opt in for a general guidance topic, the service sends the published question to the configured AI provider. The assistant does not retain a chat history.</p>
+    <p>The deterministic analyzers produce the score and signals. On analyzer routes that support optional AI, the model rewrites those findings in plain language when the operator has configured a provider and you explicitly consent to an AI explanation. In that case, an excerpt of the submitted text (up to about 2,600 characters) and the deterministic findings are sent to the configured provider. The verdict is never delegated to the model.</p>
     <ul>
       <li><strong>Groq</strong> is a third-party AI provider. Requests are made server-to-server; FutureX Lab does not include your account name or email in the prompt. Groq's own retention and processing terms apply to the request.</li>
       <li><strong>Ollama</strong> is an optional self-hosted or operator-hosted model. In that mode, prompts are sent to the endpoint configured by the operator.</li>

@@ -130,7 +130,6 @@ app.use('/api/admin', adminRoutes);
 const pages = {
   '/sign-in': 'sign-in.html',
   '/register': 'register.html',
-  '/dashboard': 'dashboard.html',
   '/verify-email': 'verify.html',
   '/reset-password': 'reset.html',
   '/privacy': 'privacy.html',
@@ -152,14 +151,16 @@ for (const [route, file] of Object.entries(pages)) {
 const toolRoutes = ['/tools/message', '/tools/link', '/tools/website', '/tools/privacy',
   '/tools/terms', '/tools/provenance'];
 
-app.get(toolRoutes, optionalAuth, (req, res) => {
+app.get([...toolRoutes, '/dashboard'], optionalAuth, (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (!req.user || req.extensionToken) {
     return res.redirect('/sign-in?next=' + encodeURIComponent(req.path.toLowerCase().replace(/\/$/, '')));
   }
-  return res.sendFile(path.join(PUBLIC_DIR, 'workspace.html'));
+  const page = req.path.toLowerCase().replace(/\/$/, '') === '/dashboard' ? 'dashboard.html' : 'workspace.html';
+  return res.sendFile(path.join(PUBLIC_DIR, page));
 });
 
+app.get('/dashboard.html', (req, res) => res.redirect('/dashboard'));
 app.get('/workspace.html', (req, res) => res.redirect('/#tools'));
 
 app.get('/', (req, res) => {

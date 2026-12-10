@@ -12,7 +12,7 @@ operator-specific incident process.
 
 ## 1. Requirements
 
-- Node.js >= 20.11 (tested with Node 24.21.0).
+- Node.js >= 20.11 (tested with Node 24.22.3).
 - npm 11+.
 - A persistent disk for the JSON store, or PostgreSQL for multi-instance
   deployments.
@@ -100,9 +100,9 @@ provider keys. `backend/.env.example` is the safe template.
 
 - The adapter creates the `fx_records` table and indexes at startup. It stores
   collection records as JSONB; see `backend/config/postgresStore.mjs`.
-- Code-level coverage exists, but this repository has not been tested against a
-  live PostgreSQL server on the development machine. Verify connectivity,
-  indexes, retention and restore on the target host before launch.
+- PostgreSQL 16 integration, repeatable migration and encrypted backup restore
+  passed with synthetic records locally. Verify provider connectivity,
+  persistence and restoration before a public cutover.
 
 ## 5. Render blueprint
 
@@ -111,22 +111,26 @@ health check and PostgreSQL for durable storage. Free Render web services do
 not provide a persistent disk, so the blueprint does not request one. To
 deploy:
 
-1. Create the service from the blueprint.
-2. Set `DATABASE_URL` (a free PostgreSQL tier from a provider such as Neon or
+1. Build from the repository root using `npm --prefix backend ci --omit=dev`
+   and start with `npm --prefix backend start`. A backend-only build context
+   omits the shared detection modules. In a dashboard-managed service, clear
+   its Root Directory before changing the build and start commands.
+2. Create or update the intended service during the verified cutover.
+3. Set `DATABASE_URL` (a free PostgreSQL tier from a provider such as Neon or
    Supabase is enough for evaluation), `FRONTEND_URL`, `ADMIN_EMAILS`,
    `CONTACT_EMAIL` and any provider keys in the dashboard. Do not put secrets in
    the YAML.
-3. Do not switch to the JSON driver on the free plan: the filesystem is
+4. Do not switch to the JSON driver on the free plan: the filesystem is
    ephemeral. Use PostgreSQL, or ask the owner to approve a paid plan with a
    persistent disk.
-4. Run the migration once if importing an existing JSON database:
+5. Run the migration once if importing an existing JSON database:
 
    ```sh
    cd backend
    npm run migrate:postgres -- --source ./database.json
    ```
 
-5. Confirm `/api/health` returns `200` with `checks.storage.ok: true`.
+6. Confirm `/api/health` returns `200` with `checks.storage.ok: true`.
 
 The health endpoint reports storage latency and driver, not secrets. A `503`
 means the storage check failed; check the disk, database connection and logs
@@ -195,3 +199,23 @@ accidentally.
       `desktop/scripts/verify-installer.ps1`.
 - [ ] Legal pages reviewed for the deployment jurisdiction.
 - [ ] Backups scheduled and a restore test recorded.
+
+
+## Same-origin release and GitHub Pages
+
+Point the application URL and `FRONTEND_URL` to the HTTPS host serving both
+Express pages and `/api`. Verify account cookies, tool redirects, recovery,
+and Trust Lens and desktop API addresses on that host. Keep verified data
+snapshots and the previous live configuration available for rollback.
+
+The existing GitHub Pages documentation URL answered HTTP 200. The branch
+contains an isolated `docs/` publishing source and a manual
+`Publish FutureX documentation` workflow. Choose **GitHub Actions** under
+**Settings → Pages** and run the workflow from an approved `main` revision.
+The workflow publishes only the static documentation folder. Route the
+application and authentication through the Express service.
+
+Google sign-in needs an approved OAuth client, exact return URLs and secure
+linking to existing verified accounts. Passkeys need a long-lived WebAuthn
+relying party ID and tested account recovery. Both are deferred until the
+production origin and recovery mail are verified.

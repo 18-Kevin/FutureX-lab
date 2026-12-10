@@ -6,14 +6,14 @@
   <title>FutureX Lab — Trust Lens</title>
   <style>
     :root {
-      --ink: #101512;
-      --paper: #f2efe6;
-      --paper-raised: #faf8f2;
-      --bone: #e7e1d3;
-      --line: #d7d1c2;
-      --muted: #59635c;
-      --faint: #8d9690;
-      --lime: #d9ff57;
+      --ink: #251840;
+      --paper: #f6f4ef;
+      --paper-raised: #fffdfa;
+      --bone: #e9e0f4;
+      --line: #ded8e8;
+      --muted: #544b62;
+      --faint: #b9adcb;
+      --lime: #ded1ff;
       --ember: #e2522f;
       --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
       --mono: "IBM Plex Mono", Consolas, monospace;
@@ -36,7 +36,7 @@
     }
     header img { width: 30px; height: 30px; border-radius: 9px; }
     header b { font: 700 18px/1 var(--display); letter-spacing: -0.04em; }
-    header b em { font-style: normal; color: var(--ember); }
+    header b em { font-style: normal; color: var(--lime); }
     header small {
       display: block;
       margin-top: 2px;
@@ -52,7 +52,7 @@
       border-radius: 50%;
       background: var(--faint);
     }
-    header .dot.on { background: var(--lime); box-shadow: 0 0 0 3px rgba(217,255,87,.16); }
+    header .dot.on { background: var(--lime); box-shadow: 0 0 0 3px rgba(172,131,244,.16); }
     main { padding: 14px 16px 18px; }
     h1, h2, h3 { margin: 0; font-family: var(--display); letter-spacing: -0.03em; }
     h1 { font-size: 20px; }
@@ -306,6 +306,7 @@
   </main>
 
   <script src="vendor/futurex-engine.js"></script>
+  <script src="api-origin.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

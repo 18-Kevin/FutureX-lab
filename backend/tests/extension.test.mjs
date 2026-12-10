@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { build } from 'esbuild';
+import { ENGINE_VERSION } from '../../shared/detection/index.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const EXTENSION = path.join(ROOT, 'extension');
@@ -67,7 +68,7 @@ test('extension pages load the bundled engine and no remote scripts', () => {
 });
 
 test('extension entry scripts parse as standalone files', () => {
-  for (const file of ['background.js', 'popup.js', 'selection.js', 'policy.js']) {
+  for (const file of ['api-origin.js', 'background.js', 'popup.js', 'selection.js', 'policy.js']) {
     execFileSync(process.execPath, ['--check', path.join(EXTENSION, file)], {
       stdio: 'pipe'
     });
@@ -77,7 +78,7 @@ test('extension entry scripts parse as standalone files', () => {
 test('bundled engine runs offline and keeps the shared verdict contract', async () => {
   const { engine } = await loadBundle();
   assert.ok(engine, 'bundle must expose FutureXEngine');
-  assert.equal(engine.version, '2.0.0');
+  assert.equal(engine.version, ENGINE_VERSION);
 
   const scam = engine.detectMessage(
     'URGENT: your account will be suspended. Confirm your password and one-time code at http://paypal-secure-login.xyz/verify within 24 hours.'
@@ -97,4 +98,14 @@ test('bundled engine runs offline and keeps the shared verdict contract', async 
 
   const plain = engine.detectLink('https://example.com/news');
   assert.notEqual(plain.verdict, 'high');
+});
+
+test('extension accepts HTTPS or a local HTTP API origin', () => {
+  const context = vm.createContext({ URL });
+  vm.runInContext(fs.readFileSync(path.join(EXTENSION, 'api-origin.js'), 'utf8'), context);
+  assert.equal(context.FutureXApiOrigin('https://futurex.example/'), 'https://futurex.example');
+  assert.equal(context.FutureXApiOrigin('http://127.0.0.1:3000'), 'http://127.0.0.1:3000');
+  for (const invalid of ['http://futurex.example', 'https://user@futurex.example', 'https://futurex.example/subpath']) {
+    assert.throws(() => context.FutureXApiOrigin(invalid));
+  }
 });

@@ -63,6 +63,8 @@ the pinned archive and verifies its SHA-256 before training. Model training and
 benchmark limitations are documented in
 [`ml/reports/scam-model-benchmark.md`](ml/reports/scam-model-benchmark.md).
 
+**Arabic SMS Spam Dataset for Machine Learning, Deep Learning, and Cybersecurity Research**, Zenodo record 24934692. CC BY 4.0. FutureX uses this dataset for external evaluation and redistributes only aggregate benchmark results. [Dataset, authors and license](https://zenodo.org/records/24934692)
+
 ## Fonts
 
 The web interface requests the following fonts from Google Fonts. They are

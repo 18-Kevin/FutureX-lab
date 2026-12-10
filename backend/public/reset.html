@@ -32,14 +32,14 @@
       <h1 id="resetTitle">Choose a new password</h1>
       <p id="resetText">Use at least 8 characters with uppercase, lowercase and a number.</p>
 
-      <form id="resetForm" hidden>
+      <form id="resetForm" method="post" action="/api/auth/reset-password" hidden>
         <label>New password<input id="resetPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
         <label>Confirm new password<input id="resetConfirm" type="password" autocomplete="new-password" minlength="8" required /></label>
         <p class="form-error" id="resetError" role="alert"></p>
         <div class="form-actions"><button class="btn btn-primary" id="resetSubmit" type="submit">Update password</button></div>
       </form>
 
-      <form id="requestForm" hidden>
+      <form id="requestForm" method="post" action="/api/auth/forgot-password" hidden>
         <label>Email address<input id="requestEmail" type="email" autocomplete="email" required /></label>
         <p class="form-error" id="requestError" role="alert"></p>
         <p class="form-success" id="requestSuccess" role="status"></p>

@@ -354,6 +354,7 @@ router.post('/reset-password', passwordResetLimiter, async (req, res) => {
 
 router.post('/change-password', authenticateToken, requireSession, async (req, res) => {
   try {
+    const expected = { passwordHash: req.user.passwordHash, tokenVersion: req.user.tokenVersion || 0 };
     const currentPassword = req.body?.currentPassword;
     const newPassword = req.body?.newPassword;
     const confirmPassword = req.body?.confirmPassword;
@@ -366,15 +367,17 @@ router.post('/change-password', authenticateToken, requireSession, async (req, r
     if (newPassword !== confirmPassword) {
       return res.status(400).json({ error: 'Passwords do not match.' });
     }
-    if (!(await verifyPassword(currentPassword, req.user.passwordHash))) {
+    if (!(await verifyPassword(currentPassword, expected.passwordHash))) {
       return res.status(401).json({ error: 'Current password is incorrect.' });
     }
 
     const hashedPassword = await hashPassword(newPassword);
-    const updated = await updateUser(req.user._id, {
-      passwordHash: hashedPassword,
-      tokenVersion: (req.user.tokenVersion || 0) + 1
-    });
+    const updated = await updateUser(req.user._id, { passwordHash: hashedPassword },
+      { expected, invalidateSessions: true });
+    if (!updated) {
+      clearAuthCookie(res);
+      return res.status(409).json({ error: 'Your account changed. Sign in again before changing your password.' });
+    }
 
     setAuthCookie(res, updated);
     await recordActivity(req.user._id, 'security', 'Password changed');
@@ -389,9 +392,7 @@ router.post('/change-password', authenticateToken, requireSession, async (req, r
 
 router.post('/logout-all', authenticateToken, requireSession, async (req, res) => {
   try {
-    await updateUser(req.user._id, {
-      tokenVersion: (req.user.tokenVersion || 0) + 1
-    });
+    await updateUser(req.user._id, {}, { invalidateSessions: true });
     await recordActivity(req.user._id, 'security', 'Signed out of all devices');
     clearAuthCookie(res);
     res.json({ message: 'All sessions have been signed out.' });

@@ -1,9 +1,14 @@
 # Release blockers
 
-| Area | Verified state | Gate |
+| Area | Verified state | Remaining gate |
 | --- | --- | --- |
-| Public origin | Vercel returned 404 for the current branch's same-origin auth API. The Render API returned 200. | Validate the shared-origin cutover and confirm consumer and callback compatibility. |
-| Production storage | The running Render service reported JSON storage. | Confirm where production data lives and verify backup and rollback before any deploy or change in storage. |
-| Transactional email | Transport is configured according to the public health check. End-to-end delivery is unverified. | Use an owner-approved test inbox to verify branded signup and password recovery. |
-| Distribution | No signing identity or store approvals were supplied. | Verify signed Windows assets and Chrome and Edge submissions under the owner accounts. |
-| Legal | Existing licensing is proprietary. | Owner and qualified legal review for formal claims and distribution. |
+| GitHub | The Cloud push and the GitHub connector both returned HTTP 403. The local branch and incremental handoff bundle hold the commits. | Allow the installation to write to the repository before retrying the branch push. |
+| Public origin | Vercel returned HTTP 404 on the same-origin auth route. Render answered the API and reported JSON storage. Test HTTPS on an isolated restored PostgreSQL copy passed. | Verify the live data location and snapshot. Test the real HTTPS Express origin before moving account traffic or callbacks. |
+| Production storage and backups | PostgreSQL 16 integration passed. Repeated import preserved records and encrypted backup restore matched the source checksum. | Configure and verify durable production storage, backup destination, recipient key, schedule, monitoring and rollback. |
+| Transactional email | Configured according to the Render health response. The local app uses the FutureX sender address when valid credentials are configured. | Verify Gmail SMTP delivery and recovery links using an owner-controlled inbox. |
+| Threat intelligence and AI | Safe Browsing consent and disabled-provider behavior were tested. The assistant uses owned reports and supports opt-in AI general advice. | Verify real provider keys and responses on the intended host. |
+| Browser stores | Chrome and Edge packages build and load in Chromium for Testing. | Submit and verify listings, signing and reviews through the owner's store accounts. |
+| Desktop releases | Linux Electron app and unpacked packaging tested. Windows signature preflight and unsigned CI builds prepared. | Test the signed Windows installer, the packaged AppImage and macOS build, notarization and signed update metadata. |
+| GitHub Pages | Existing public documentation returned HTTP 200. A dedicated static source and manual workflow are prepared. | Confirm Pages source settings and publish once a reviewed revision reaches main. |
+| Detection | Grouped English SMS experiment and independent Arabic evaluation are recorded. | Commission independent contemporary English, Hindi and German validation. Keep Arabic unsupported for production-grade spam detection pending better results. |
+| Legal and visibility | Licensing and third-party notices retained, and processing documentation updated. | Get qualified IP and privacy review. Repository visibility requires owner approval. |

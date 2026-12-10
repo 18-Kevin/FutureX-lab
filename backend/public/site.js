@@ -84,6 +84,7 @@
 
   let consent = readLocalConsent();
   let consentModal = null;
+  let modalTrigger = null;
   let consentBanner = null;
   let serverConsentKnown = false;
 
@@ -181,19 +182,19 @@
           </div>
           <div class="consent-group">
             <div><h3>Analytics</h3><p>First-party page and feature counts used in aggregate to improve the product. No advertising, cross-site tracking, precise location or raw analysis content.</p></div>
-            <label class="switch"><input id="consentAnalytics" type="checkbox" ${current.analytics ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentAnalytics" type="checkbox" aria-label="Optional analytics" ${current.analytics ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
             <div><h3>Preferences</h3><p>Remembers interface choices such as reduced effects and your preferred analyzer. Stored locally; not used for advertising.</p></div>
-            <label class="switch"><input id="consentPreferences" type="checkbox" ${current.preferences ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentPreferences" type="checkbox" aria-label="Interface preferences" ${current.preferences ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
             <div><h3>Product updates</h3><p>Optional marketing email about new tools or research. You can unsubscribe at any time; security and account emails are separate.</p></div>
-            <label class="switch"><input id="consentMarketing" type="checkbox" ${current.marketing ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentMarketing" type="checkbox" aria-label="Product updates" ${current.marketing ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
             <div><h3>Custom cursor</h3><p>A small optional pointer effect on desktop. It is off by default and never appears on touch devices or with reduced motion enabled.</p></div>
-            <label class="switch"><input id="consentCursor" type="checkbox" ${cursorEnabled() ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentCursor" type="checkbox" aria-label="Custom cursor" ${cursorEnabled() ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="form-actions">
             <button class="btn btn-primary" type="button" data-consent-save>Save choices</button>
@@ -205,8 +206,9 @@
   }
 
   function openModal() {
-    closeBanner();
     if (consentModal) return;
+    modalTrigger = document.activeElement;
+    closeBanner();
     const host = document.createElement('div');
     host.innerHTML = modalHtml();
     consentModal = host.firstElementChild;
@@ -217,9 +219,13 @@
   }
 
   function closeModal() {
-    consentModal?.remove();
+    if (!consentModal) return;
+    consentModal.remove();
     consentModal = null;
     document.body.classList.remove('no-scroll');
+    if (modalTrigger?.isConnected) modalTrigger.focus();
+    modalTrigger = null;
+    if (!consent) showBanner();
   }
 
   function cursorEnabled() {
@@ -282,7 +288,22 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && consentModal) closeModal();
+    if (!consentModal) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModal();
+    } else if (event.key === 'Tab') {
+      const items = consentModal.querySelectorAll('button:not([disabled]), input:not([disabled])');
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !consentModal.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !consentModal.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   });
 
   async function syncConsent() {

@@ -1,3 +1,4 @@
+import { ENGINE_VERSION as SHARED_ENGINE_VERSION } from '../../shared/detection/index.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -90,5 +91,5 @@ test('desktop file analysis is bounded and reports disabled capabilities', () =>
 });
 
 test('desktop engine version is reported', () => {
-  assert.equal(ENGINE_VERSION, '2.0.0');
+  assert.equal(ENGINE_VERSION, SHARED_ENGINE_VERSION);
 });

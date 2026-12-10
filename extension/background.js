@@ -7,6 +7,7 @@
 'use strict';
 
 importScripts('vendor/futurex-engine.js');
+importScripts('api-origin.js');
 
 const DEFAULTS = {
   apiBase: 'http://localhost:3000',
@@ -25,7 +26,7 @@ async function settings() {
 }
 
 function apiUrl(base, path) {
-  return `${String(base || '').replace(/\/+$/, '')}${path}`;
+  return `${globalThis.FutureXApiOrigin(base)}${path}`;
 }
 
 function hostOf(url) {
@@ -46,6 +47,8 @@ async function request(path, body) {
   try {
     const response = await fetch(apiUrl(config.apiBase, path), {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(18000),
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${config.token}`
@@ -227,6 +230,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
       try {
         const response = await fetch(apiUrl(config.apiBase, '/api/auth/me'), {
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000),
           headers: { Authorization: `Bearer ${config.token}` }
         });
         const data = await response.json().catch(() => ({}));
@@ -247,7 +252,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     if (message?.type === 'GET_SETTINGS') {
-      sendResponse({ ok: true, settings: await settings() });
+      const config = await settings();
+      let apiBase;
+      try { apiBase = globalThis.FutureXApiOrigin(config.apiBase); } catch { /* reconfigure the origin */ }
+      sendResponse({ ok: true, settings: { apiBase, hasToken: Boolean(apiBase && config.token) } });
       return;
     }
 

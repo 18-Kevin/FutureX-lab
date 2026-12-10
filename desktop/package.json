@@ -93,5 +93,9 @@
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.65.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/18-Kevin/FutureX-lab.git"
   }
 }

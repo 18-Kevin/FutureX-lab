@@ -55,7 +55,7 @@
       <p class="eyebrow no-rule">Account required</p>
       <h1>Your trust workspace.</h1>
       <p class="lede">Sign in to see saved analyses, manage your profile and control your account data.</p>
-      <form id="gateForm">
+      <form method="post" id="gateForm">
         <label>Email<input id="gateEmail" type="email" autocomplete="email" required /></label>
         <label>Password<input id="gatePassword" type="password" autocomplete="current-password" required /></label>
         <p class="form-error" id="gateError" role="alert"></p>
@@ -120,7 +120,7 @@
             <span class="badge" id="profileBadge">Private to you</span>
           </div>
           <p>These details appear only in your account. They are never shown publicly and never included in administrator reports.</p>
-          <form id="profileForm">
+          <form method="post" id="profileForm">
             <div class="form-grid">
               <label>Name<input id="profileName" type="text" required minlength="2" maxlength="80" autocomplete="name" /></label>
               <label>Role<input id="profileRole" type="text" maxlength="80" placeholder="Founder, researcher, student…" /></label>
@@ -157,7 +157,7 @@
 
           <h3 style="margin-top:28px">Change password</h3>
           <p class="panel-note">Changing your password signs out other sessions. Use a unique password and a password manager.</p>
-          <form id="passwordForm">
+          <form method="post" id="passwordForm">
             <div class="form-grid">
               <label class="full">Current password<input id="currentPassword" type="password" autocomplete="current-password" required /></label>
               <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
@@ -172,7 +172,7 @@
           <div class="danger-zone">
             <h3>Delete account</h3>
             <p>This removes your profile, saved analyses, activity, consent record and verification records. It cannot be undone. Uploaded media is never stored, so there is nothing else to erase.</p>
-            <form id="deleteForm">
+            <form method="post" id="deleteForm">
               <div class="form-grid">
                 <label>Password<input id="deletePassword" type="password" autocomplete="current-password" required /></label>
                 <label>Type DELETE to confirm<input id="deleteConfirm" type="text" placeholder="DELETE" required /></label>

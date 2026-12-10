@@ -11,9 +11,8 @@ services:
     name: futurex-lab
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    buildCommand: npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

@@ -44,7 +44,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(here, '..');
 const ASSETS = path.join(APP_ROOT, 'assets');
 const RENDERER = path.join(APP_ROOT, 'renderer', 'index.html');
-const UPDATE_FEED = String(process.env.FUTUREX_UPDATE_FEED || '').trim();
+const UPDATE_FEED = updateFeedUrl(process.env.FUTUREX_UPDATE_FEED);
+
+function updateFeedUrl(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
+      return url.href;
+    }
+  } catch {
+    // A missing or invalid feed leaves offline use and manual updates available.
+  }
+  return '';
+}
 
 let mainWindow = null;
 let tray = null;

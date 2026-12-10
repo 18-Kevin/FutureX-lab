@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-10
 Branch: `codex/futurex-product`
-Latest milestone: account reliability and recovery.
+Latest milestone: product, Trust Engine and release verification.
 
 This document is the handover and resume point. Update it at every stable
 milestone. Never record credentials, tokens, database contents or `.env`
@@ -16,16 +16,14 @@ FutureX Lab is a cybersecurity product for everyday decisions:
 
 1. **Scam and phishing scanning** of messages and links, with exactly three
    outcomes: **No significant risk detected**, **Uncertain**, **High risk**.
-2. **Trust analyzers** for privacy policies, terms, platform practices and
-   website credibility.
+2. **Trust analyzers** for privacy policies, terms and website credibility. The legacy platform API and history remain available.
 3. **Content authenticity** as bounded provenance assessment for text,
    documents, images and video. It must never claim guaranteed synthetic-media
    or AI-authorship detection.
 4. **Trust Lens** browser extension (Chrome/Edge) and a native Windows desktop
    app that reuse the same detection engine.
 
-Out of scope and removed: chat assistant, writing humanizers/refinement,
-generic AI chat, duplicate media-mode selectors.
+X Lab AI offers security guidance and saved report explanations through a signed-in, consent-aware workflow. Writing humanizers, generic chat, redundant news and alternate media-mode selectors are outside the product.
 
 ## 2. Resume instructions
 
@@ -226,6 +224,13 @@ npm run dist             # NSIS x64 installer -> desktop/release/
 - Bounded SMTP waits, checked the transport result, and kept production recovery responses generic.
 - The existing Vercel URL returned 404 for the new same-origin auth endpoint. The Render API responded and reported JSON storage. Preserve a verified database snapshot before production changes.
 
+### Milestones 8–10 — product, research and release preparation
+
+- Added five introductory slides, a tools directory, six authenticated workspaces, dedicated account pages and X Lab AI. Modernized the shared identities and icons.
+- FTE 2.1 reports insufficient evidence and avoids applying the English model to unsupported scripts. Grouped English SMS and independent Arabic benchmarks are recorded in DETECTION_BENCHMARK.md. The production fusion weights are unchanged.
+- Tested transactional migration, repeat imports and encrypted backup restore against PostgreSQL 16. Tested an isolated HTTPS release configuration over that restored data.
+- Added root-level Render build commands, GitHub Actions verification, explicit Pages documentation publishing, Linux desktop packaging checks and Windows signature preflight. Chrome and Edge packages share the same local engine and use HTTPS for remote connections.
+
 ## 5. Detection engine contract
 
 - `detectMessage(text, { locale })` and `detectLink(url, { locale })`.
@@ -239,14 +244,14 @@ npm run dist             # NSIS x64 installer -> desktop/release/
 - The engine must stay free of Node built-ins and network calls. Binary
   decoding and network enrichment belong to backend/desktop wrappers.
 - Supported locales: English, Hindi, German, Arabic. Only English scam-model
-  accuracy is benchmarked; UI copy must not imply validated accuracy for the
-  other languages. Language selection is a hint, not a guarantee.
+  classification is benchmarked on the grouped historical corpus. Arabic SMS validation showed weak spam detection. German and Hindi have smoke tests and require independent corpora.
 
 ## 6. Web/API surface
 
 - Pages: `/`, `/dashboard`, `/extension`, `/about`, `/licenses`, `/contact`,
   `/privacy`, `/terms`, `/cookies`, `/ai-disclaimer`, `/data-controls`, auth
-  pages.
+  pages. Workspace URLs start with `/tools/` and require a session.
+- Assistant: `POST /api/assistant` explains owned reports or serves consent-bound general guidance.
 - Analysis: `POST /api/analyze/message`, `/link`, `/text`, `/image`, `/video`,
   `/document`, `/privacy`, `/terms`, `/platform`, `/website`.
 - History: `GET /api/history?type=message|link|authenticity|privacy|terms|
@@ -301,30 +306,22 @@ shared engine and backend authenticity services with esbuild.
 | Item | Status |
 | --- | --- |
 | SMTP delivery | Local Gmail credentials rejected (535-5.7.8). Needs a valid App Password; verification links appear in dev responses meanwhile. |
-| PostgreSQL | No local `psql`/Docker/PostgreSQL service. Store code exists but is untested against a live server. |
+| PostgreSQL | Tested on isolated PostgreSQL 16, including encrypted backup restore. Production data location, connectivity and backup schedule are unverified. |
 | Safe Browsing | No API key configured; tests force the key empty. |
 | Legal copy | Requires qualified legal review before commercial launch. |
 | Store publishing | Chrome Web Store / Edge Add-ons accounts and signing are operator tasks. |
-| GitHub Pages | Pages build expects `docs/`, which does not exist; the app deploys via Render/Node. |
+| GitHub Pages | Existing documentation returns HTTP 200. Static publishing source and manual workflow were added. Publish only after GitHub write access is restored. |
 | Windows installer | Built and verified locally but unsigned; SmartScreen warns until an Authenticode certificate is configured. |
 | Desktop updates | No signed update feed configured; the app can only report that a newer installer must be installed manually. |
-| macOS/Linux app | Packaging config exists but no host was available to build, sign or test. |
+| macOS/Linux app | Linux X64 unpacked packaging produced a binary and Linux Electron UI passed. Complete AppImage verification and macOS packaging/signing remain open. |
 | Licensing/IP | Engineering audit complete: proprietary licence, notices, inventory and private-repo checklist added. Legal review, trademark clearance and owner sign-off pending. Repository visibility unchanged. |
 | Video authenticity | Frame/audio analysis disabled; no trusted ffmpeg path in production. |
 | C2PA | Structural marker parsing only; signatures are not verified. |
-| Language claims | Model benchmark is English SMS only. |
+| Language claims | Grouped English SMS benchmark and independent Arabic spam benchmark. Hindi and German lack independent benchmarks, and Arabic spam detection is below release quality. |
 
 ## 9. Remaining roadmap
 
-Phase 2 engineering is complete: Milestones 1–6 are committed. Remaining work
-is commercial release preparation, not product construction:
-
-1. **Release gates**: owner approval for repository visibility and proprietary
-   terms; counsel review of licence and legal pages; Authenticode certificate;
-   Chrome Web Store / Edge Add-ons accounts; live PostgreSQL, SMTP and Safe
-   Browsing verification on a configured host; macOS/Linux build hosts.
-2. **Operations**: schedule backups, record a restore test, configure provider
-   health checks and incident contacts.
+See RELEASE_BLOCKERS.md for GitHub access, production cutover, live email and Safe Browsing, platform signing and publication, legal review and multilingual evaluation.
 
 ## 10. Commit log (Phase 2)
 

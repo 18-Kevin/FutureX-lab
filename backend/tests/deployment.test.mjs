@@ -11,6 +11,9 @@ test('Render blueprint stays free-tier and uses durable PostgreSQL storage', () 
   assert.match(yaml, /^\s*plan:\s*free\s*$/m);
   assert.match(yaml, /^\s*healthCheckPath:\s*\/api\/health\s*$/m);
   assert.match(yaml, /key:\s*DATABASE_URL/);
+  assert.doesNotMatch(yaml, /^\s*rootDir:\s*backend\s*$/m);
+  assert.match(yaml, /buildCommand: npm --prefix backend ci --omit=dev/);
+  assert.match(yaml, /startCommand: npm --prefix backend start/);
   assert.doesNotMatch(yaml, /^\s*disk:\s*$/m, 'free web services have no persistent disk');
   assert.doesNotMatch(yaml, /postgres:\/\/[^\s]+/i, 'connection strings must stay in the dashboard');
 });
