@@ -35,6 +35,8 @@ const reauth = document.querySelector('#reauth');
 const backToLens = document.querySelector('#backToLens');
 let connectedToApi = false;
 const openExtensionPage = document.querySelector('#openExtensionPage');
+const helpLink = document.querySelector('#helpLink');
+const statusLink = document.querySelector('#statusLink');
 const privacyLink = document.querySelector('#privacyLink');
 
 let currentTab = null;
@@ -89,16 +91,19 @@ async function validateToken() {
   if (!config.token) {
     tokenStatus.textContent = 'no token';
     tokenDot.classList.remove('on');
+    tokenDot.setAttribute('aria-label', 'Account not connected');
     return false;
   }
   const result = await send({ type: 'VALIDATE_TOKEN' });
   if (result.ok) {
     tokenStatus.textContent = `connected as ${result.user.email}`;
     tokenDot.classList.add('on');
+    tokenDot.setAttribute('aria-label', `Account connected as ${result.user.email}`);
     return true;
   }
   tokenStatus.textContent = result.error || 'token rejected';
   tokenDot.classList.remove('on');
+  tokenDot.setAttribute('aria-label', 'Account token rejected');
   if (result.auth) {
     setStatus(mainStatus, 'The saved token is no longer valid. Local checks still work; create a new token to save reports.', true);
   }
@@ -421,6 +426,7 @@ saveTokenButton?.addEventListener('click', async () => {
 
     setStatus(setupStatus, 'Connected. Choose a site action from the popup.');
     showMain(true);
+    mainPanel.focus();
   } catch (error) {
     setStatus(setupStatus, error.message, true);
   } finally {
@@ -471,11 +477,21 @@ privacyLink?.addEventListener('click', (event) => {
   openConfiguredPage('/privacy');
 });
 
+helpLink?.addEventListener('click', (event) => {
+  event.preventDefault();
+  openConfiguredPage('/help');
+});
+
+statusLink?.addEventListener('click', (event) => {
+  event.preventDefault();
+  openConfiguredPage('/status');
+});
+
 function openConfiguredPage(path) {
   try {
     chrome.tabs.create({ url: globalThis.FutureXApiOrigin(config.apiBase) + path });
   } catch (error) {
-    setStatus(mainStatus, error.message, true);
+    setStatus(setupPanel.hidden ? mainStatus : setupStatus, error.message, true);
   }
 }
 

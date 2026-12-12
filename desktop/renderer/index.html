@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
   <div class="shell">
     <aside class="sidebar">
       <div class="brand">
@@ -19,13 +20,13 @@
       </div>
 
       <nav class="nav" aria-label="Sections">
-        <button class="nav-item active" type="button" data-view="scan" aria-current="page">
+        <button class="nav-item active" type="button" data-view="scan" aria-controls="scanPanel" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8V5h3m8 0h3v3m0 8v3h-3m-8 0H5v-3m4-4h6"/></svg> Scan
         </button>
-        <button class="nav-item" type="button" data-view="history">
+        <button class="nav-item" type="button" data-view="history" aria-controls="historyPanel">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6m-3 0h3v-3m6-8v5l3 2"/></svg> History
         </button>
-        <button class="nav-item" type="button" data-view="settings">
+        <button class="nav-item" type="button" data-view="settings" aria-controls="settingsPanel">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h4m4 0h8M4 17h8m4 0h4M8 4v6m8 4v6"/></svg> Settings
         </button>
       </nav>
@@ -37,18 +38,38 @@
       </div>
     </aside>
 
-    <main class="main">
+    <main class="main" id="mainContent" tabindex="-1">
       <header class="topbar">
         <div>
           <p class="kicker">Desktop workspace</p>
-          <h1 id="viewTitle">Scan a message or link</h1>
+          <h1 id="viewTitle" tabindex="-1">Scan a message or link</h1>
         </div>
         <button class="account-pill" id="accountPill" type="button" data-view="settings">
           <span class="status-dot"></span><span id="accountLabel">Offline only</span>
         </button>
       </header>
 
-      <section class="view active" data-view-panel="scan">
+      <section class="view active" id="scanPanel" data-view-panel="scan" aria-label="Scan">
+        <section class="onboarding card" id="onboardingPanel" aria-labelledby="onboardingTitle" hidden>
+          <div class="onboarding-top">
+            <div>
+              <p class="kicker">First run</p>
+              <h2 id="onboardingTitle">Three steps to a safer check</h2>
+              <p>Everything here works offline. An account only adds saved history and cross-device sync.</p>
+            </div>
+            <button class="btn ghost small" id="onboardingDismiss" type="button">Dismiss</button>
+          </div>
+          <ol class="onboarding-steps">
+            <li><b>Check locally.</b><span>Paste a message or link, or use Check clipboard. Nothing is uploaded.</span></li>
+            <li><b>Read the evidence first.</b><span>The score summarises signals. It is not a probability or proof.</span></li>
+            <li><b>Connect only for history.</b><span>A FutureX app token enables Check and save. Local checks still work without it.</span></li>
+          </ol>
+          <div class="actions">
+            <button class="btn primary" id="onboardingExample" type="button">Load example message</button>
+            <button class="btn ghost" id="onboardingHelp" type="button">Read offline help</button>
+          </div>
+        </section>
+
         <div class="tabs" role="tablist" aria-label="Scan type">
           <button class="tab active" type="button" role="tab" aria-selected="true" id="messageTab" aria-controls="messagePanel" data-scan-mode="message">Message</button>
           <button class="tab" type="button" role="tab" aria-selected="false" id="linkTab" aria-controls="linkPanel" data-scan-mode="link" tabindex="-1">Link</button>
@@ -91,10 +112,42 @@
         </div>
 
         <div class="result-panel" id="scanResult" hidden></div>
+
+        <details class="card help-card" id="offlineHelp">
+          <summary>
+            <span>Offline help and recovery</span>
+            <small>No account or connection required</small>
+          </summary>
+          <div class="help-grid">
+            <div>
+              <h3>What works offline</h3>
+              <ul class="plain-list">
+                <li>Message, link and clipboard checks run against the packaged engine on this computer.</li>
+                <li>Checked text and addresses are not uploaded unless you choose Check and save.</li>
+                <li>Saved history needs a reachable FutureX server and a valid app token.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>If something goes wrong</h3>
+              <ul class="plain-list">
+                <li><b>Empty clipboard:</b> copy the message first, then press Check clipboard again.</li>
+                <li><b>Check failed:</b> confirm the text is under 20,000 characters and retry. A local failure never removes saved history.</li>
+                <li><b>Sync failed:</b> keep the local result, then verify the API address and token under Settings. The check itself still succeeded.</li>
+                <li><b>Token rejected:</b> create a new app token on the website and reconnect. Local checks remain available.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn ghost" id="offlineHelpSettings" type="button">Open account settings</button>
+            <button class="btn ghost" id="offlineHelpCentre" type="button">Open help centre</button>
+            <button class="btn ghost" id="offlineHelpStatus" type="button">System status</button>
+          </div>
+          <p class="run-status" id="helpStatus" role="status"></p>
+        </details>
       </section>
 
 
-      <section class="view" data-view-panel="history">
+      <section class="view" id="historyPanel" data-view-panel="history" aria-label="History">
         <div class="card">
           <div class="card-head">
             <div>
@@ -118,21 +171,28 @@
         </div>
       </section>
 
-      <section class="view" data-view-panel="settings">
+      <section class="view" id="settingsPanel" data-view-panel="settings" aria-label="Settings">
         <div class="grid-2">
           <div class="card">
             <h2>Account sync</h2>
             <p>Create an app token on the FutureX Lab website while signed in, then paste it here. The token is stored with the operating system's credential encryption and sent only to the API address below.</p>
+            <dl class="sync-facts">
+              <div><dt>Local checks</dt><dd>Always available</dd></div>
+              <div><dt>Sync</dt><dd id="syncState">Not connected</dd></div>
+              <div><dt>Token storage</dt><dd id="tokenState">Checking…</dd></div>
+            </dl>
+            <p class="hint" id="accountSummary">Local checks do not need an account.</p>
             <form id="accountForm">
               <label class="field-label" for="apiBase">API address</label>
-              <input id="apiBase" type="url" placeholder="https://your-futurex-host.example" spellcheck="false" />
+              <input id="apiBase" type="url" placeholder="https://your-futurex-host.example" spellcheck="false" aria-describedby="accountSummary" />
 
               <label class="field-label" for="tokenInput">App token</label>
-              <input id="tokenInput" type="password" placeholder="fx_ext_…" autocomplete="off" spellcheck="false" />
+              <input id="tokenInput" type="password" placeholder="fx_ext_…" autocomplete="off" spellcheck="false" aria-describedby="tokenStorageNote accountStatus" />
 
               <div class="actions">
                 <button class="btn primary" id="connectButton" type="submit">Connect</button>
                 <button class="btn ghost" id="disconnectButton" type="button" hidden>Disconnect</button>
+                <button class="btn ghost" id="testConnection" type="button" hidden>Test connection</button>
               </div>
               <p class="run-status" id="accountStatus" role="status"></p>
             </form>
@@ -146,13 +206,17 @@
               <span>Show a notification after clipboard checks</span>
             </label>
             <label class="field-label" for="localeSelect">Engine language hint</label>
-            <select id="localeSelect">
+            <select id="localeSelect" aria-describedby="localeHint">
               <option value="en">English</option>
               <option value="hi">Hindi</option>
               <option value="de">German</option>
               <option value="ar">Arabic</option>
             </select>
-            <p class="hint">Only the English scam model has a published benchmark. Other languages use the same rule engine and localised evidence; their accuracy is not advertised.</p>
+            <p class="hint" id="localeHint">Only the English scam model has a published benchmark. Other languages use the same rule engine and localised evidence; their accuracy is not advertised.</p>
+            <div class="actions">
+              <button class="btn ghost small" id="showOnboarding" type="button">Show welcome guide</button>
+            </div>
+            <p class="hint">Preferences are stored locally on this computer.</p>
             <p class="run-status" id="preferencesStatus" role="status"></p>
           </div>
         </div>
@@ -178,8 +242,11 @@
             </ul>
             <div class="actions">
               <button class="btn ghost small" id="privacyLink" type="button">Privacy policy</button>
+              <button class="btn ghost small" id="settingsHelp" type="button">Help centre</button>
+              <button class="btn ghost small" id="settingsStatus" type="button">System status</button>
               <button class="btn ghost small" id="githubLink" type="button">Project page</button>
             </div>
+            <p class="run-status" id="siteLinksStatus" role="status"></p>
           </div>
         </div>
 

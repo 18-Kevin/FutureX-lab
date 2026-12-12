@@ -67,6 +67,22 @@ test('extension pages load the bundled engine and no remote scripts', () => {
   assert.match(background, /importScripts\('vendor\/futurex-engine\.js'\)/);
 });
 
+test('Trust Lens exposes help, status and keyboard-accessible recovery links', () => {
+  const popup = fs.readFileSync(path.join(EXTENSION, 'popup.html'), 'utf8');
+  const script = fs.readFileSync(path.join(EXTENSION, 'popup.js'), 'utf8');
+
+  assert.match(popup, /id="helpLink"/);
+  assert.match(popup, /id="statusLink"/);
+  assert.match(popup, /id="privacyLink"/);
+  assert.match(popup, /aria-label="Account not connected"/);
+  assert.match(popup, /id="mainPanel" hidden tabindex="-1"/);
+  assert.match(popup, /:focus-visible/);
+  assert.match(popup, /Local link and selected-text checks work without an account/);
+  assert.match(script, /openConfiguredPage\('\/help'\)/);
+  assert.match(script, /openConfiguredPage\('\/status'\)/);
+  assert.match(script, /mainPanel\.focus\(\)/);
+});
+
 test('extension entry scripts parse as standalone files', () => {
   for (const file of ['api-origin.js', 'background.js', 'popup.js', 'selection.js']) {
     execFileSync(process.execPath, ['--check', path.join(EXTENSION, file)], {

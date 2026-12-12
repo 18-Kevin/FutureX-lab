@@ -608,6 +608,15 @@ test('admin routes are restricted and expose aggregates only', async () => {
     body: { priority: 'whenever' }
   });
   assert.equal(badUpdate.status, 400);
+
+  const summary = await json(await request(adminJar, '/api/admin/summary'));
+  assert.ok(summary.summary.accounts.total >= 2);
+  assert.ok(summary.summary.feedback.total >= 1);
+  assert.ok(!JSON.stringify(summary).includes('@test.local'), 'summary contains no account identifiers');
+  assert.ok(!JSON.stringify(summary).includes('pressure signals'), 'summary contains no report text');
+
+  const summaryEmail = await request(adminJar, '/api/admin/summary/email', { method: 'POST' });
+  assert.equal(summaryEmail.status, 503, 'summary email refuses to pretend delivery is configured');
 });
 
 test('suspicious logins are recorded even when email delivery is off', async () => {
