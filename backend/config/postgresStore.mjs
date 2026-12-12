@@ -57,8 +57,8 @@ async function transaction(work) {
   }
 }
 
-async function insertRecord(collection, id, userId, data, createdAt = null, email = null) {
-  await query(
+async function insertRecord(collection, id, userId, data, createdAt = null, email = null, run = query) {
+  await run(
     `INSERT INTO fx_records (collection, id, user_id, email, created_at, data)
      VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now()), $6::jsonb)`,
     [collection, id, userId, email, createdAt, JSON.stringify(data)]
@@ -83,7 +83,7 @@ async function updateRecord(collection, id, data, createdAt = null) {
   return data;
 }
 
-async function pushActivity(userId, type, label, meta = {}, at = null) {
+async function pushActivity(userId, type, label, meta = {}, at = null, run = query) {
   const data = {
     id: newId('act'),
     userId,
@@ -92,8 +92,8 @@ async function pushActivity(userId, type, label, meta = {}, at = null) {
     meta: meta && typeof meta === 'object' ? meta : {},
     at: at || nowIso()
   };
-  await insertRecord(COLLECTIONS.activity, data.id, userId, data, data.at);
-  await query(
+  await insertRecord(COLLECTIONS.activity, data.id, userId, data, data.at, null, run);
+  await run(
     `DELETE FROM fx_records
      WHERE collection = 'activity' AND id IN (
        SELECT id FROM fx_records
@@ -290,28 +290,29 @@ export async function recordLogin(id, context = null, expected = null) {
 }
 
 export async function deleteUser(id) {
-  const user = await findUserById(id);
-  if (!user) return;
+  await transaction(async (client) => {
+    if (!(await lockAccount(client, id))) return;
 
-  await query(
-    `DELETE FROM fx_records
+    await client.query(
+      `DELETE FROM fx_records
      WHERE user_id = $1 AND collection NOT IN ('admin_audit', 'feedback')`,
-    [id]
-  );
-  await query(`DELETE FROM fx_records WHERE collection = 'users' AND id = $1`, [id]);
-  await query(
-    `UPDATE fx_records
+      [id]
+    );
+    await client.query(`DELETE FROM fx_records WHERE collection = 'users' AND id = $1`, [id]);
+    await client.query(
+      `UPDATE fx_records
      SET user_id = NULL,
          data = jsonb_set(jsonb_set(jsonb_set(data, '{userId}', 'null'), '{email}', '""'), '{name}', '"Deleted account"')
      WHERE collection = 'feedback' AND user_id = $1`,
-    [id]
-  );
-  await query(
-    `UPDATE fx_records
+      [id]
+    );
+    await client.query(
+      `UPDATE fx_records
      SET data = jsonb_set(data, '{details,redacted}', 'true')
      WHERE collection = 'admin_audit' AND data->>'targetId' = $1`,
-    [id]
-  );
+      [id]
+    );
+  });
 }
 
 /* ------------------------------ account email ---------------------------- */
@@ -450,22 +451,28 @@ export async function createAnalysis(entry) {
     createdAt: nowIso()
   };
 
-  await insertRecord(COLLECTIONS.analyses, analysis.id, entry.userId, analysis, analysis.createdAt);
-  await query(
-    `DELETE FROM fx_records
-     WHERE collection = 'analyses' AND id IN (
-       SELECT id FROM fx_records
-       WHERE collection = 'analyses' AND user_id = $1
-       ORDER BY created_at DESC OFFSET 500
-     )`,
-    [entry.userId]
-  );
-  await pushActivity(entry.userId, 'analysis', `${entry.title} completed`, {
-    analysisId: analysis.id,
-    analysisType: entry.type,
-    score: entry.score
+  return transaction(async (client) => {
+    if (!(await lockAccount(client, entry.userId))) {
+      throw Object.assign(new Error('Sign in to save an analysis.'), { status: 401 });
+    }
+    const run = client.query.bind(client);
+    await insertRecord(COLLECTIONS.analyses, analysis.id, entry.userId, analysis, analysis.createdAt, null, run);
+    await run(
+      `DELETE FROM fx_records
+       WHERE collection = 'analyses' AND id IN (
+         SELECT id FROM fx_records
+         WHERE collection = 'analyses' AND user_id = $1
+         ORDER BY created_at DESC OFFSET 500
+       )`,
+      [entry.userId]
+    );
+    await pushActivity(entry.userId, 'analysis', `${entry.title} completed`, {
+      analysisId: analysis.id,
+      analysisType: entry.type,
+      score: entry.score
+    }, null, run);
+    return analysis;
   });
-  return analysis;
 }
 
 export async function listAnalyses(userId, { type = 'all', limit = 20, offset = 0 } = {}) {

@@ -59,3 +59,19 @@ FUTUREX_EXPECTED_COMMIT="$(git rev-parse HEAD)" node backend/scripts/check-auth-
   same service to deploy-after-checks. Old JSON recovery is closed.
 
 [Hosted acceptance](https://github.com/18-Kevin/FutureX-lab/actions/runs/48967490732) · [Encrypted recovery rehearsal](https://github.com/18-Kevin/FutureX-lab/actions/runs/48967933227)
+
+### Hosted storage probe
+
+The candidate can verify Neon account and report persistence independently of
+mail delivery. The startup probe takes a temporary 32-character hexadecimal
+`BETA_PERSISTENCE_PROBE_ID` and `BETA_PERSISTENCE_PROBE_PHASE` on the **candidate
+Render service only**. Deploy the tested SHA first with phase `seed` and check
+for the successful synthetic-write log. Start a second deployment of the same
+SHA with phase `verify`. Check for `account and report survived redeployment;
+fixture removed` before marking persistence passed. A log that says the fixture
+is already absent does not prove a previous deployment persisted it. Clear both
+temporary variables after checking. The probe uses a reserved mailbox and sends
+no mail. It cannot remove a record whose fixture marker does not match.
+
+After the candidate checks pass, confirm controlled inbox delivery before
+merging or promoting the Vercel alias.

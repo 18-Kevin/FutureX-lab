@@ -23,6 +23,7 @@ import { startRetentionJob } from './services/retention.mjs';
 import { getReleaseInfo } from './config/release.mjs';
 import { assertProductionConfig } from './config/production.mjs';
 import { verifyEmailTransport } from './config/mailTransport.mjs';
+import { runReleasePersistenceProbe } from './services/releasePersistence.mjs';
 
 dotenv.config();
 
@@ -216,6 +217,14 @@ async function start() {
         throw new Error('Public Beta mail preflight failed: ' + (mail.reason || 'wrong-transport'));
       }
       console.log('Public Beta mail preflight: approved HTTPS sender verified');
+    }
+    const probe = process.env.BETA_PERSISTENCE_PROBE_PHASE;
+    if (probe) {
+      if (release.channel !== 'public-beta' || storageDriver() !== 'postgres') {
+        throw new Error('Public Beta persistence check requires the beta PostgreSQL runtime.');
+      }
+      const outcome = await runReleasePersistenceProbe(process.env.BETA_PERSISTENCE_PROBE_ID, probe);
+      console.log('Public Beta persistence check: ' + outcome);
     }
     startRetentionJob();
     app.listen(PORT, () => {
