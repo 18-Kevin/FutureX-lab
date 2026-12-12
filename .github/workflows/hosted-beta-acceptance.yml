@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   hosted:
-    if: ${{ !startsWith(github.event.head_commit.message, 'Recovery rehearsal') }}
+    if: ${{ !startsWith(github.event.head_commit.message, 'Recovery rehearsal') && !startsWith(github.event.head_commit.message, 'Version attestation') }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -127,4 +127,33 @@ jobs:
           assert.equal(oldRows.length, 12);
           assert.deepEqual(await records('/futurex_restore_test'), oldRows);
           console.log('Restored and compared 12 synthetic records across all 12 collections.');
+          NODE
+
+  deployed-versions:
+    if: startsWith(github.event.head_commit.message, 'Version attestation')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Attest the production candidate and staging release
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const origins = [
+            ['https://futurex-lab-api.onrender.com', '5d73614a34456dcfccb80a9fb91e0c6058317d1c', false],
+            ['https://futurex-lab-staging.onrender.com', '3bbde99a3c7068dec7b34b9fc4b945620c673578', true]
+          ];
+          for (const [origin, commit, staging] of origins) {
+            const response = await fetch(origin + '/api/version', { signal: AbortSignal.timeout(60000) });
+            assert.equal(response.status, 200);
+            const version = await response.json();
+            assert.equal(version.commit, commit);
+            assert.equal(version.staging, staging);
+            assert.equal(version.appVersion, '2.2.0');
+            assert.equal(version.engineVersion, '3.1.1');
+            if (!staging) assert.equal(version.channel, 'public-beta');
+            console.log(JSON.stringify({ origin, version }));
+          }
           NODE
