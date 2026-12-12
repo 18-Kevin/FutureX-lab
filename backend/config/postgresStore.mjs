@@ -693,21 +693,19 @@ export async function listFeedback({
   status = 'all',
   category = 'all',
   priority = 'all',
-  query = '',
+  query: search = '',
   limit = 100
 } = {}) {
   const result = await query(
     `SELECT data FROM fx_records
-     WHERE collection = 'feedback' ${status === 'all' ? '' : "AND data->>'status' = $1"}
+     WHERE collection = 'feedback'
      ORDER BY created_at DESC
-     LIMIT $2`,
-    status === 'all'
-      ? [500]
-      : [normalizeStatus(status), 500]
+     LIMIT $1`,
+    [500]
   );
   return result.rows
     .map((row) => row.data)
-    .filter((entry) => feedbackMatches(entry, { status, category, priority, query }))
+    .filter((entry) => feedbackMatches(entry, { status, category, priority, query: search }))
     .slice(0, Math.min(Math.max(Number(limit) || 100, 1), 500));
 }
 
