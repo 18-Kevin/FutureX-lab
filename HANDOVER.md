@@ -3,7 +3,8 @@
 Continue the existing product on `codex/futurex-product` in
 `18-Kevin/FutureX-lab`. Fetch the remote branch, verify the working tree
 and follow the current status before changing traffic or storage.
-[Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md)
+[Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md) ·
+[Product experience progress](OPENCODE_PRODUCT_PROGRESS.md)
 
 ## Public Beta deployment
 
@@ -25,6 +26,19 @@ The legacy snapshot search is closed.
   controlled inbox delivery and persistence across redeploy.
 - Leave the public alias on its existing deployment until the candidate
   passes the database, mail and origin checks.
+
+## Product experience branch
+
+`opencode/product-experience` is based on `codex/futurex-product` at
+`5d73614`. It adds the local X Lab AI knowledge base, consent-gated beta
+feedback and admin triage, the Founder Command Center, branded transactional
+email improvements, searchable history and CSV report index, Public Beta help,
+status, changelog and onboarding pages, plus desktop and Trust Lens
+onboarding, offline help, recovery and accessibility polish. It does not alter
+FTE 3.1.1, detection verdicts, ownership checks or production configuration.
+See [OPENCODE_PRODUCT_PROGRESS.md](OPENCODE_PRODUCT_PROGRESS.md) for the file
+map, test results, privacy boundaries and the additive admin API contracts
+that still need Codex review.
 
 ## Where to start
 

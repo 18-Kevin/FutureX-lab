@@ -49,7 +49,9 @@ async function generalReply({ guide, question, language, previous, consent }) {
   const result = guideAnswer({ guide, question, language, previous });
   if (guide && consent === true) {
     const selected = await rankGuide(getGuide(guide, language));
-    if (selected === 3) result.steps.reverse();
+    if (selected === 3 && result.steps?.length > 2) {
+      [result.steps[1], result.steps[2]] = [result.steps[2], result.steps[1]];
+    }
     result.provider = selected ? 'ordered' : 'built-in';
   }
   return result;
@@ -62,7 +64,7 @@ router.post('/turn', async (req, res, next) => {
     if (question !== undefined && (!typed || question.length > 500) ||
         suggestion !== undefined && (typeof suggestion !== 'string' || suggestion.length > 40 || typed) ||
         reportId !== undefined && (typeof reportId !== 'string' || !reportIdPattern.test(reportId)) ||
-        !['auto', 'en', 'hi'].includes(locale) || !typed && !suggestion && !reportId) {
+        !['auto', 'en', 'hi', 'hinglish'].includes(locale) || !typed && !suggestion && !reportId) {
       return res.status(400).json({ error: 'Use a suggestion or enter a question of up to 500 characters.' });
     }
 
@@ -78,7 +80,13 @@ router.post('/turn', async (req, res, next) => {
       }
       const report = await getAnalysis(req.user._id, reportId);
       if (!report) return res.status(404).json({ error: 'This report is unavailable.' });
-      const answer = reportTurn({ report, question: question?.trim(), suggestion, previous, language });
+      const answer = reportTurn({
+        report,
+        question: question?.trim(),
+        suggestion,
+        previous,
+        language: language === 'hinglish' ? 'en' : language
+      });
       const refs = answer.evidence?.map(item => item.ref) || previous?.refs;
       return res.json({ ...answer, language, context: writeContext(req, { reportId, refs, language }) });
     }

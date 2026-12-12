@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="FutureX Lab system status: storage, AI configuration, email delivery, release information and current Public Beta limitations." />
+  <title>System status &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/help">Help</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/help">Help centre <span>05</span></a>
+      <a href="/about">About <span>06</span></a>
+      <a href="/contact">Support <span>07</span></a>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Public Beta / System status</p>
+        <h1>What is running. <em>What is limited.</em></h1>
+        <p class="lede">Live configuration for this deployment. Status reflects server checks, not a promise of uptime. Optional AI and email can be unavailable while deterministic analysis keeps working.</p>
+        <p class="status-live" id="statusSummary" role="status" aria-live="polite">Checking the deployment…</p>
+      </div>
+    </section>
+
+    <section class="section legal-section">
+      <div class="container legal-layout">
+        <nav class="legal-nav" aria-label="Status sections">
+          <h2>On this page</h2>
+          <a href="#services">Services</a>
+          <a href="#release">Release</a>
+          <a href="#limits">Known limits</a>
+          <a href="#incidents">Report an incident</a>
+        </nav>
+
+        <article class="legal-doc">
+          <h2 id="services">Services</h2>
+          <div class="status-grid" id="statusGrid">
+            <div class="status-card is-pending">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div><strong>Storage</strong><p>Checking…</p></div>
+            </div>
+            <div class="status-card is-pending">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div><strong>FTE analysis</strong><p>Checking…</p></div>
+            </div>
+            <div class="status-card is-pending">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div><strong>X Lab AI</strong><p>Checking…</p></div>
+            </div>
+            <div class="status-card is-pending">
+              <span class="status-dot" aria-hidden="true"></span>
+              <div><strong>Email delivery</strong><p>Checking…</p></div>
+            </div>
+          </div>
+          <p class="panel-note">Deterministic analyzers are the core service. X Lab AI works from the local help knowledge base when no provider is configured, and provider explanations never decide a verdict.</p>
+
+          <h2 id="release">Release</h2>
+          <dl class="status-facts" id="releaseFacts">
+            <div><dt>Version</dt><dd id="releaseVersion">—</dd></div>
+            <div><dt>Channel</dt><dd id="releaseChannel">Public Beta</dd></div>
+            <div><dt>Commit</dt><dd id="releaseCommit">—</dd></div>
+            <div><dt>Server time</dt><dd id="releaseTime">—</dd></div>
+            <div><dt>Uptime</dt><dd id="releaseUptime">—</dd></div>
+          </dl>
+          <p class="panel-note">The <a href="/changelog">Public Beta changelog</a> lists shipped changes. Version endpoints are read-only and contain no account data.</p>
+
+          <h2 id="limits">Known limits</h2>
+          <ul class="help-list">
+            <li><strong>Public Beta.</strong> Interfaces and data views can change. Feedback is reviewed by a person; not every request becomes a roadmap item.</li>
+            <li><strong>AI is optional.</strong> Provider explanations can be unavailable, rate-limited or consent-gated. The result and its evidence remain valid without AI.</li>
+            <li><strong>Email is deployment-dependent.</strong> If delivery is not configured, the dashboard says so instead of pretending a message was sent.</li>
+            <li><strong>Sessions are stateless.</strong> “Sign out all devices” invalidates tokens, but the lab does not publish a live per-device session inventory.</li>
+            <li><strong>Approximate analytics.</strong> Optional analytics use coarse country and device labels, never raw IP addresses or precise locations.</li>
+          </ul>
+
+          <h2 id="incidents">Report an incident</h2>
+          <p>If a page fails, an analysis looks wrong, or an accessibility issue blocks you, use the <a href="/contact">support form</a> and include the page, time, device and what you expected. Do not include passwords, tokens, private documents or another person’s data.</p>
+          <p>For a suspected detection error, include the saved report from your own dashboard and choose “Detection concern”. The <a href="/help#feedback">feedback guide</a> explains how consent and attachment work.</p>
+          <p class="legal-note">This page reports configuration and coarse availability only. It is not a formal service-level agreement.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/onboarding">Guided tour</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/status">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+        <a href="/licenses">Licences &amp; credits</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/changelog">Changelog</a>
+        <a href="/privacy">Privacy</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=6"></script>
+  <script src="/status.js?v=1"></script>
+</body>
+</html>

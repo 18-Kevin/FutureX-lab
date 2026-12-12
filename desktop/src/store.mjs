@@ -17,7 +17,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   apiBase: 'http://localhost:3000',
   notify: true,
   saveByDefault: false,
-  locale: 'en'
+  locale: 'en',
+  onboardingDone: false
 });
 
 const LOCALES = new Set(['en', 'hi', 'de', 'ar']);
@@ -31,6 +32,7 @@ function cleanSettings(current, patch = {}) {
   if (typeof patch.notify === 'boolean') next.notify = patch.notify;
   if (typeof patch.saveByDefault === 'boolean') next.saveByDefault = patch.saveByDefault;
   if (typeof patch.locale === 'string' && LOCALES.has(patch.locale)) next.locale = patch.locale;
+  if (typeof patch.onboardingDone === 'boolean') next.onboardingDone = patch.onboardingDone;
 
   return next;
 }

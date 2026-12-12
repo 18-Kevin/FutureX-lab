@@ -79,6 +79,7 @@ export const listEvents = (...args) => store.listEvents(...args);
 
 export const createFeedback = (...args) => store.createFeedback(...args);
 export const listFeedback = (...args) => store.listFeedback(...args);
+export const updateFeedback = (...args) => store.updateFeedback(...args);
 export const updateFeedbackStatus = (...args) => store.updateFeedbackStatus(...args);
 
 export const createExtensionToken = (...args) => store.createExtensionToken(...args);
@@ -99,5 +100,7 @@ export const getAllAnalysesAdmin = (...args) => store.getAllAnalysesAdmin(...arg
 export const getAllFeedback = (...args) => store.getAllFeedback(...args);
 export const getAllEvents = (...args) => store.getAllEvents(...args);
 export const getAllExtensionTokens = (...args) => store.getAllExtensionTokens(...args);
+export const getAllSecurityEvents = (...args) => store.getAllSecurityEvents(...args);
+export const getAllNotifications = (...args) => store.getAllNotifications(...args);
 
 export const pruneRetention = (...args) => store.pruneRetention(...args);

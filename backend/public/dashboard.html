@@ -10,7 +10,7 @@
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   <link rel="stylesheet" href="/brand.css?v=3" />
-  <link rel="stylesheet" href="/account.css?v=6" />
+  <link rel="stylesheet" href="/account.css?v=7" />
   <link rel="stylesheet" href="/product.css?v=4" />
 </head>
 <body class="account-surface dashboard-surface">
@@ -49,7 +49,7 @@
 
   <div class="account-main" id="gateWrap" hidden>
     <div class="gate">
-      <div class="auth-icon" aria-hidden="true">⌁</div>
+      <div class="auth-icon" aria-hidden="true">âŒ</div>
       <p class="eyebrow no-rule">Account required</p>
       <h1>Your trust workspace.</h1>
       <p class="lede">Sign in to see saved analyses, manage your profile and control your account data.</p>
@@ -75,6 +75,7 @@
       </div>
       <div class="account-actions">
         <a class="btn btn-primary" href="/tools/message">Scan a message</a>
+        <a class="btn" href="/onboarding">Guided tour</a>
         <button class="btn" id="exportButton" type="button">Export my data</button>
         <button class="btn" type="button" data-cookie-settings>Cookie settings</button>
       </div>
@@ -86,22 +87,38 @@
       <div class="stat-card account-stat"><span>Email status</span><strong id="statEmail">—</strong><small>Account verification</small></div>
     </section>
 
-    <nav class="account-jump" aria-label="Sections in your account"><a href="#historyHeading">Reports</a><a href="#profilePanel">Profile</a><a href="#securityPanel">Security</a><a href="#activityHeading">Activity</a></nav>
+    <nav class="account-jump" aria-label="Sections in your account"><a href="#historyHeading">Reports</a><a href="#profilePanel">Profile</a><a href="#preferencesPanel">Preferences</a><a href="#securityPanel">Security</a><a href="#notificationHeading">Notifications</a></nav>
+
+    <section class="panel onboarding-panel" id="onboardingPanel" aria-labelledby="onboardingHeading" hidden>
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow no-rule">Public Beta · Getting started</p>
+          <h2 id="onboardingHeading">A short path through the lab.</h2>
+        </div>
+        <a class="btn btn-small" href="/onboarding">Open the guided tour</a>
+      </div>
+      <ol class="onboarding-steps" id="onboardingSteps"></ol>
+    </section>
+
     <div class="dash-layout">
       <div>
         <section class="panel" aria-labelledby="historyHeading">
           <div class="panel-head">
             <h2 id="historyHeading">Analysis history</h2>
-            <select id="historyFilter" aria-label="Filter history by type">
-              <option value="all">All types</option>
-              <option value="message">Message scan</option>
-              <option value="link">Link scan</option>
-              <option value="authenticity">Authenticity (archived)</option>
-              <option value="privacy">Privacy policy</option>
-              <option value="terms">Terms &amp; conditions</option>
-              <option value="platform">Platform policy (archived)</option>
-              <option value="website">Website trust</option>
-            </select>
+            <div class="history-tools">
+              <input id="historySearch" type="search" placeholder="Search title or verdict" aria-label="Search analysis history" />
+              <select id="historyFilter" aria-label="Filter history by type">
+                <option value="all">All types</option>
+                <option value="message">Message scan</option>
+                <option value="link">Link scan</option>
+                <option value="authenticity">Authenticity (archived)</option>
+                <option value="privacy">Privacy policy</option>
+                <option value="terms">Terms &amp; conditions</option>
+                <option value="platform">Platform policy (archived)</option>
+                <option value="website">Website trust</option>
+              </select>
+              <a class="btn btn-small" id="historyExport" href="/api/history/export.csv">Export index</a>
+            </div>
           </div>
           <div id="historyList" aria-live="polite"><div class="loading">Loading history…</div></div>
           <div class="pager">
@@ -129,10 +146,14 @@
               <label>Avatar colour<input id="profileColor" type="color" value="#d9ff57" /></label>
               <div></div>
               <label class="full">Short bio<textarea id="profileBio" maxlength="600" placeholder="What do you use FutureX Lab for?"></textarea></label>
-              <div class="check-row">
-                <label class="check"><input id="prefEmail" type="checkbox" /> Account and security emails</label>
-                <label class="check"><input id="prefSecurity" type="checkbox" /> New sign-in alerts</label>
-                <label class="check"><input id="prefNews" type="checkbox" /> Product news and research updates</label>
+              <div class="check-row" id="preferencesPanel">
+                <fieldset class="preference-group">
+                  <legend>Email preferences</legend>
+                  <label class="check"><input id="prefEmail" type="checkbox" /> Account and security emails</label>
+                  <label class="check"><input id="prefSecurity" type="checkbox" /> New sign-in alerts</label>
+                  <label class="check"><input id="prefNews" type="checkbox" /> Product news and research updates</label>
+                  <p class="panel-note">Account and security notices can be limited, but verification and password-recovery messages are always sent when needed. <a href="/help#notifications">Notification help</a>.</p>
+                </fieldset>
               </div>
             </div>
             <div class="form-actions">
@@ -185,11 +206,61 @@
       </div>
 
       <aside>
-        <section class="panel" aria-labelledby="activityHeading">
-          <div class="panel-head"><h2 id="activityHeading">Recent activity</h2></div>
-          <ul class="activity" id="activityList"></ul>
+        <section class="panel" aria-labelledby="notificationHeading">
+          <div class="panel-head">
+            <h2 id="notificationHeading">Notifications</h2>
+            <span class="badge">Account activity</span>
+          </div>
+          <p class="panel-note">Security, account and feedback events appear here. Email preferences are in <a href="#preferencesPanel">Profile &amp; preferences</a>.</p>
+          <ul class="activity notification-list" id="notificationList" aria-live="polite"></ul>
+          <details class="notification-help">
+            <summary>What gets recorded?</summary>
+            <p>Sign-ins, password changes, verification, profile updates, consent changes, exports, feedback and analysis activity. Passwords, tokens, raw inputs and precise locations are never included.</p>
+          </details>
           <div class="panel-head" style="margin-top:22px"><h2>Account</h2></div>
           <dl class="account-facts" id="accountFacts"></dl>
+        </section>
+
+        <section class="panel" id="feedbackPanel" aria-labelledby="feedbackHeading">
+          <div class="panel-head">
+            <h2 id="feedbackHeading">Beta feedback</h2>
+            <span class="badge">Voluntary</span>
+          </div>
+          <p class="panel-note">Report a usability problem, request a feature or flag a suspected detection error. A person reviews every note. You can send feedback without attaching a report.</p>
+          <form id="feedbackForm" novalidate>
+            <div class="form-grid">
+              <label>Category
+                <select id="feedbackCategory">
+                  <option value="usability">Usability or interface</option>
+                  <option value="feature">Feature request</option>
+                  <option value="bug">Technical problem</option>
+                  <option value="detection">Suspected detection error</option>
+                  <option value="other">Something else</option>
+                </select>
+              </label>
+              <label>Rating (optional)
+                <select id="feedbackRating">
+                  <option value="">No rating</option>
+                  <option value="5">5 · Excellent</option>
+                  <option value="4">4 · Good</option>
+                  <option value="3">3 · Mixed</option>
+                  <option value="2">2 · Poor</option>
+                  <option value="1">1 · Very poor</option>
+                </select>
+              </label>
+              <label class="full">What happened?<textarea id="feedbackMessage" rows="4" maxlength="1200" placeholder="What did you expect, what happened, and which page or tool was involved?"></textarea></label>
+              <label class="full">Attach one of your saved reports (optional)
+                <select id="feedbackReport"><option value="">Do not attach a report</option></select>
+              </label>
+            </div>
+            <label class="check"><input id="feedbackConsent" type="checkbox" /> I allow FutureX Lab to attach a bounded summary of the selected report (verdict, score and up to five signals). I understand the report must belong to my account and that I can send feedback without attaching anything.</label>
+            <p class="form-error" id="feedbackError" role="alert"></p>
+            <div class="form-actions">
+              <button class="btn btn-primary" id="feedbackSubmit" type="submit">Send feedback</button>
+              <span class="form-note" id="feedbackStatus" role="status"></span>
+            </div>
+          </form>
+          <p class="panel-note">Never include passwords, tokens or private documents. Read the <a href="/help#feedback">feedback guide</a>.</p>
         </section>
 
         <section class="panel">
@@ -203,8 +274,13 @@
 
         <section class="panel">
           <div class="panel-head"><h2>Support</h2></div>
-          <p>Questions about a result, privacy or your account? The lab reads every message.</p>
-          <div class="form-actions"><a class="btn btn-small" href="/contact">Contact the lab</a></div>
+          <p>Questions about a result, privacy or your account? Start with the help centre, then contact the lab.</p>
+          <div class="form-actions">
+            <a class="btn btn-small" href="/help">Help centre</a>
+            <a class="btn btn-small" href="/status">System status</a>
+            <a class="btn btn-small" href="/contact">Contact</a>
+          </div>
+          <p class="panel-note"><a href="/changelog">Public Beta changelog</a> · <a href="/onboarding">Guided tour</a></p>
         </section>
       </aside>
     </div>
@@ -240,7 +316,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="/site.js?v=5"></script>
+  <script src="/site.js?v=6"></script>
   <script src="/product.js?v=4"></script>
   <script src="/dashboard.js?v=8"></script>
 </body>

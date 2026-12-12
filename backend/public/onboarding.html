@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="A five-step guided tour of FutureX Lab: choose an analyzer, read the evidence, ask X Lab AI, manage privacy and send beta feedback." />
+  <title>Guided tour &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/help">Help</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/help">Help centre <span>05</span></a>
+      <a href="/about">About <span>06</span></a>
+      <a href="/contact">Support <span>07</span></a>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Public Beta / Guided tour</p>
+        <h1>Five steps. <em>Better judgement.</em></h1>
+        <p class="lede">A short walkthrough of the lab. No account is needed to read the tour, and you can jump to any step.</p>
+      </div>
+    </section>
+
+    <section class="section legal-section">
+      <div class="container tour-layout">
+        <div class="tour-progress" aria-hidden="true">
+          <span class="tour-progress-bar" id="tourProgress"></span>
+        </div>
+
+        <div class="tour-shell" id="tourShell">
+          <ol class="tour-steps" id="tourSteps">
+            <li class="tour-step is-active" data-step="1">
+              <p class="eyebrow no-rule">Step 01 / Choose</p>
+              <h2>Pick the right analyzer.</h2>
+              <p>A message, a link, a website, a privacy policy and a terms document are different evidence problems. Using the matching analyzer matters more than using every analyzer.</p>
+              <ul class="help-list">
+                <li><strong>Message scanner</strong> for texts, emails and chat screenshots.</li>
+                <li><strong>Link analysis</strong> for a URL you have not opened.</li>
+                <li><strong>Website trust</strong> for a page that asks for data or payment.</li>
+                <li><strong>Privacy and terms</strong> for what a service says it will do.</li>
+              </ul>
+              <div class="tour-actions">
+                <a class="btn btn-primary" href="/tools/message">Try the message scanner</a>
+                <a class="btn" href="/#tools">See all analyzers</a>
+              </div>
+            </li>
+
+            <li class="tour-step" data-step="2" hidden>
+              <p class="eyebrow no-rule">Step 02 / Read</p>
+              <h2>Read evidence before the score.</h2>
+              <p>Every result separates the verdict from the signals and the caveat. A high score is not proof of misconduct. A low score is not a guarantee of safety.</p>
+              <ul class="help-list">
+                <li>Start with the verdict and confidence.</li>
+                <li>Open the signals that changed the outcome.</li>
+                <li>Read the caveat before acting.</li>
+                <li>Verify through a channel you find independently.</li>
+              </ul>
+              <div class="tour-actions">
+                <a class="btn btn-primary" href="/tools/link">Inspect a link</a>
+                <a class="btn" href="/help#results">How to read results</a>
+              </div>
+            </li>
+
+            <li class="tour-step" data-step="3" hidden>
+              <p class="eyebrow no-rule">Step 03 / Ask</p>
+              <h2>Use X Lab AI for the follow-up.</h2>
+              <p>The floating assistant is grounded in a local help knowledge base and can explain a report you own. It supports English, Hindi and Hinglish, and it never overrides an FTE verdict.</p>
+              <ul class="help-list">
+                <li>Ask what a signal means in plain language.</li>
+                <li>Ask what to verify before replying or paying.</li>
+                <li>Ask for a safer next step when you feel pressured.</li>
+                <li>Private report text is not sent to an external provider by default.</li>
+              </ul>
+              <div class="tour-actions">
+                <a class="btn btn-primary" href="/help#xlab">How X Lab AI works</a>
+                <a class="btn" href="/help#safety">Digital safety basics</a>
+              </div>
+            </li>
+
+            <li class="tour-step" data-step="4" hidden>
+              <p class="eyebrow no-rule">Step 04 / Control</p>
+              <h2>Keep your data on your terms.</h2>
+              <p>Analyses stay in your private history. You can search, filter, export an index, download the full account export, revoke extension access and delete data.</p>
+              <ul class="help-list">
+                <li>Optional analytics require consent and stay coarse.</li>
+                <li>Uploaded images and videos are processed in memory, not saved.</li>
+                <li>Email preferences can limit non-essential notices.</li>
+                <li>Account deletion invalidates the current session.</li>
+              </ul>
+              <div class="tour-actions">
+                <a class="btn btn-primary" href="/dashboard">Open your dashboard</a>
+                <a class="btn" href="/data-controls">Data controls</a>
+              </div>
+            </li>
+
+            <li class="tour-step" data-step="5" hidden>
+              <p class="eyebrow no-rule">Step 05 / Improve</p>
+              <h2>Tell the lab what broke.</h2>
+              <p>Beta feedback is voluntary and reviewed by a person. You can report a usability problem, request a feature or flag a suspected detection error. Attaching a report is optional and requires explicit permission.</p>
+              <ul class="help-list">
+                <li>Choose the category that matches your note.</li>
+                <li>Describe what you expected and what happened.</li>
+                <li>Attach an owned report only if you consent.</li>
+                <li>Never include a password, token or private document.</li>
+              </ul>
+              <div class="tour-actions">
+                <a class="btn btn-primary" href="/dashboard#feedbackPanel">Send feedback</a>
+                <a class="btn" href="/help#feedback">Feedback guide</a>
+              </div>
+            </li>
+          </ol>
+
+          <div class="tour-nav">
+            <button class="btn" id="tourPrev" type="button" disabled>Previous step</button>
+            <span id="tourStatus" role="status" aria-live="polite">Step 1 of 5</span>
+            <button class="btn btn-primary" id="tourNext" type="button">Next step</button>
+          </div>
+          <a class="tour-skip" href="/help">Skip the tour and open the help centre</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/onboarding">Guided tour</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/status">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+        <a href="/licenses">Licences &amp; credits</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/changelog">Changelog</a>
+        <a href="/privacy">Privacy</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=6"></script>
+  <script src="/onboarding.js?v=1"></script>
+</body>
+</html>
