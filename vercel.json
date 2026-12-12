@@ -4,6 +4,17 @@
   "outputDirectory": "deploy/vercel-redirect",
   "redirects": [
     {
+      "source": "/",
+      "destination": "https://futurex-lab-api.onrender.com/",
+      "statusCode": 303,
+      "has": [
+        {
+          "type": "host",
+          "value": "^futurexlab\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
       "source": "/:path*",
       "destination": "https://futurex-lab-api.onrender.com/:path*",
       "statusCode": 303,
@@ -13,6 +24,11 @@
           "value": "^futurexlab\\.vercel\\.app$"
         }
       ]
+    },
+    {
+      "source": "/",
+      "destination": "https://futurex-lab-staging.onrender.com/",
+      "statusCode": 303
     },
     {
       "source": "/:path*",
