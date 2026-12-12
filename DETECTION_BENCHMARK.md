@@ -1,5 +1,34 @@
 # FutureX detection benchmark
 
+## Research-only Arabic SMS comparison
+
+The pinned Egyptian Arabic spam corpus has two labels and is primarily
+from 2020–2023. Arabic lexical folding removed diacritics and normalized
+alef forms. Normalized text, phrase ends and linked domains formed groups
+before splitting. Fit, early stop, calibration, threshold selection and
+test used disjoint groups. The IMC Arabic reports were reserved as a
+separate positive-only source. No tested key crossed partitions.
+
+| Method | Grouped F1 | Grouped precision / recall | Grouped FP / FN | Grouped malicious low | External high / 55 | External malicious low |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| FTE 3.1.1 | 0.00% | — / 0.00% | 0 / 445 | 0 | 0 | 0 |
+| Arabic words | 98.00% | 97.13% / 98.88% | 13 / 5 | 5 | 16 | 39 |
+| Arabic subwords | 98.44% | 97.78% / 99.10% | 10 / 4 | 4 | 19 | 35 |
+| Arabic graph | 98.66% | 97.79% / 99.55% | 10 / 2 | 2 | 18 | 36 |
+
+The 4,001-row grouped test contains 445 spam and 3,556 benign messages.
+The graph's grouped false-alarm rate was 0.28%, Brier was 0.00258, ECE
+was 0.25 percentage points and p95 inference time was 0.151 ms on this
+runner. All three research arms used a 128 KiB packed weight table. FTE
+abstained on the entire grouped test. External precision and calibration
+cannot be estimated from positive-only reports. The graph missed 37 of
+55 reports and falsely reassured on 36. Its historical spam score
+does not support a release change. Hindi, Hinglish and German still
+lack verified matched control cohorts for this experiment.
+[Full metrics](ml/reports/faeg-arabic-study.json) · [Arabic corpus](https://zenodo.org/records/24934692) · [IMC source](https://doi.org/10.1145/3730567.3764431)
+
+See [reproduction notes](ml/faeg/README.md#arabic-research).
+
 ## FAEG decision-policy ablation
 
 The original and matched-guard arms share fitted graph weights, calibration

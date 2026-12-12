@@ -1,0 +1,236 @@
+{
+  "task": "Arabic SMS spam research, with positive-only IMC external recall",
+  "baseline": "3.1.1",
+  "splits": {
+    "overlapExcluded": 0,
+    "duplicates": 29,
+    "conflicts": 0,
+    "groups": 27471,
+    "campaignKeyOverlap": 0,
+    "folds": {
+      "fit": {
+        "positive": 1846,
+        "benign": 13515
+      },
+      "stop": {
+        "positive": 277,
+        "benign": 2507
+      },
+      "calibration": {
+        "positive": 254,
+        "benign": 2514
+      },
+      "decision": {
+        "positive": 477,
+        "benign": 3012
+      },
+      "test": {
+        "positive": 445,
+        "benign": 3556
+      },
+      "external": {
+        "positive": 55,
+        "benign": 0
+      }
+    }
+  },
+  "models": {
+    "words": {
+      "epoch": 45,
+      "lookupBytes": 131072,
+      "thresholds": {
+        "high": 0.2,
+        "low": 0.19
+      }
+    },
+    "subwords": {
+      "epoch": 45,
+      "lookupBytes": 131072,
+      "thresholds": {
+        "high": 0.24,
+        "low": 0.23
+      }
+    },
+    "graph": {
+      "epoch": 45,
+      "lookupBytes": 131072,
+      "thresholds": {
+        "high": 0.24,
+        "low": 0.23
+      }
+    }
+  },
+  "groupedTest": {
+    "fte": {
+      "highTrue": 0,
+      "highFalse": 0,
+      "missed": 445,
+      "benignNonHigh": 3556,
+      "benignLow": 0,
+      "lowMalicious": 0,
+      "uncertain": 4001,
+      "uncertainMalicious": 445,
+      "rows": 4001,
+      "precision": null,
+      "recall": 0,
+      "f1": 0,
+      "falseAlarmRate": 0,
+      "falseReassuranceRate": 0,
+      "uncertaintyRate": 1,
+      "learnedCoverage": 0,
+      "brier": null,
+      "ece10": null,
+      "p95ms": 0.0735
+    },
+    "words": {
+      "highTrue": 440,
+      "highFalse": 13,
+      "missed": 5,
+      "benignNonHigh": 3543,
+      "benignLow": 3543,
+      "lowMalicious": 5,
+      "uncertain": 0,
+      "uncertainMalicious": 0,
+      "rows": 4001,
+      "precision": 0.971302,
+      "recall": 0.988764,
+      "f1": 0.979955,
+      "falseAlarmRate": 0.003656,
+      "falseReassuranceRate": 0.011236,
+      "uncertaintyRate": 0,
+      "learnedCoverage": 1,
+      "brier": 0.004096,
+      "ece10": 0.004653,
+      "p95ms": 0.0792
+    },
+    "subwords": {
+      "highTrue": 441,
+      "highFalse": 10,
+      "missed": 4,
+      "benignNonHigh": 3546,
+      "benignLow": 3546,
+      "lowMalicious": 4,
+      "uncertain": 0,
+      "uncertainMalicious": 0,
+      "rows": 4001,
+      "precision": 0.977827,
+      "recall": 0.991011,
+      "f1": 0.984375,
+      "falseAlarmRate": 0.002812,
+      "falseReassuranceRate": 0.008989,
+      "uncertaintyRate": 0,
+      "learnedCoverage": 1,
+      "brier": 0.002891,
+      "ece10": 0.002576,
+      "p95ms": 0.1406
+    },
+    "graph": {
+      "highTrue": 443,
+      "highFalse": 10,
+      "missed": 2,
+      "benignNonHigh": 3546,
+      "benignLow": 3545,
+      "lowMalicious": 2,
+      "uncertain": 1,
+      "uncertainMalicious": 0,
+      "rows": 4001,
+      "precision": 0.977925,
+      "recall": 0.995506,
+      "f1": 0.986637,
+      "falseAlarmRate": 0.002812,
+      "falseReassuranceRate": 0.004494,
+      "uncertaintyRate": 0.00025,
+      "learnedCoverage": 1,
+      "brier": 0.002581,
+      "ece10": 0.002503,
+      "p95ms": 0.1508
+    }
+  },
+  "positiveOnlyHoldout": {
+    "fte": {
+      "highTrue": 0,
+      "highFalse": 0,
+      "missed": 55,
+      "benignNonHigh": 0,
+      "benignLow": 0,
+      "lowMalicious": 0,
+      "uncertain": 55,
+      "uncertainMalicious": 55,
+      "rows": 55,
+      "precision": null,
+      "recall": 0,
+      "f1": null,
+      "falseAlarmRate": null,
+      "falseReassuranceRate": 0,
+      "uncertaintyRate": 1,
+      "learnedCoverage": 0,
+      "brier": null,
+      "ece10": null,
+      "p95ms": 0.1428
+    },
+    "words": {
+      "highTrue": 16,
+      "highFalse": 0,
+      "missed": 39,
+      "benignNonHigh": 0,
+      "benignLow": 0,
+      "lowMalicious": 39,
+      "uncertain": 0,
+      "uncertainMalicious": 0,
+      "rows": 55,
+      "precision": null,
+      "recall": 0.290909,
+      "f1": null,
+      "falseAlarmRate": null,
+      "falseReassuranceRate": 0.709091,
+      "uncertaintyRate": 0,
+      "learnedCoverage": 1,
+      "brier": null,
+      "ece10": null,
+      "p95ms": 0.1649
+    },
+    "subwords": {
+      "highTrue": 19,
+      "highFalse": 0,
+      "missed": 36,
+      "benignNonHigh": 0,
+      "benignLow": 0,
+      "lowMalicious": 35,
+      "uncertain": 1,
+      "uncertainMalicious": 1,
+      "rows": 55,
+      "precision": null,
+      "recall": 0.345455,
+      "f1": null,
+      "falseAlarmRate": null,
+      "falseReassuranceRate": 0.636364,
+      "uncertaintyRate": 0.018182,
+      "learnedCoverage": 1,
+      "brier": null,
+      "ece10": null,
+      "p95ms": 0.4435
+    },
+    "graph": {
+      "highTrue": 18,
+      "highFalse": 0,
+      "missed": 37,
+      "benignNonHigh": 0,
+      "benignLow": 0,
+      "lowMalicious": 36,
+      "uncertain": 1,
+      "uncertainMalicious": 1,
+      "rows": 55,
+      "precision": null,
+      "recall": 0.327273,
+      "f1": null,
+      "falseAlarmRate": null,
+      "falseReassuranceRate": 0.654545,
+      "uncertaintyRate": 0.018182,
+      "learnedCoverage": 1,
+      "brier": null,
+      "ece10": null,
+      "p95ms": 0.3941
+    }
+  },
+  "benchmarkPeakRssKiB": 579588
+}

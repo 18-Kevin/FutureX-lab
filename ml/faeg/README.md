@@ -110,3 +110,19 @@ benchmark and the release benchmark reject the extra source as a training
 input. The policy study holds it aside automatically. The CEAS labels
 describe historical spam rather than adjudicated contemporary phishing.
 [Corpus license](https://zenodo.org/records/8339691)
+
+## Arabic research
+
+Use the pinned Arabic CSV already described in the detection benchmark
+and the existing prepared corpus for the held-out IMC Arabic reports.
+
+```sh
+node ml/faeg/arabic-study.mjs /private/path/ARA_SMS_Dataset_Final.csv /private/path/examples.jsonl
+```
+
+This experiment compares words, character subwords and graph features
+with the same Arabic folding and group-separated splits. Thresholds meet
+an empirical false-alarm and false-reassurance budget on the decision
+fold. The historical score does not generalize reliably to the separately
+collected scam reports. The script outputs metrics; it does not produce a
+shippable Arabic model. [Benchmark](../../DETECTION_BENCHMARK.md)

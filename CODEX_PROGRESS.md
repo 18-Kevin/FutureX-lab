@@ -1,5 +1,24 @@
 # Codex progress
 
+## Independent review and staging verification (2026-12-12)
+
+- Staging `fc76713` passed Chromium registration, session, five-workspace,
+  FTE, X Lab AI, consent, saved reports and desktop/Trust Lens API checks.
+  The production Render candidate remains `74538d0`. The public alias
+  still awaits controlled inbox confirmation. An isolated rehearsal also
+  proved that the prior beta data adapter reads a newer account and
+  owned report during a code rollback.
+- Integrated OpenCode's three commits in `codex/opencode-beta-integration`
+  at `bb9da18`. Tightened attachment cleanup and guarded against stale
+  feedback metadata surviving account deletion. Verification passed
+  97 backend and 12 PostgreSQL checks. Keep product changes separate
+  from the held first public release.
+- An Arabic graph scored 98.66% grouped historical spam F1, but rated
+  36 of 55 independent positive reports low. It remains experimental.
+  Insufficient matched controls still prevent Hindi, Hinglish and German
+  release claims. [Detection results](DETECTION_BENCHMARK.md)
+
+
 ## Hosted persistence and analyzer review (2026-12-12)
 
 - A synthetic account and report survived two Render deployments on Neon.

@@ -26,6 +26,12 @@ The legacy snapshot search is closed.
 - Leave the public alias on its existing deployment until the candidate
   passes the database, mail and origin checks.
 
+OpenCode's product changes passed the combined backend checks on
+`codex/opencode-beta-integration` at `bb9da18`. The initial public beta
+still uses the separate release branch. After the inbox gate and initial
+cutover, review the product release with the updated account-deletion
+contract and verified administrator requirement.
+
 ## Where to start
 
 - `shared/detection/` contains FTE 3.1.1, a browser-safe offline engine. Keep

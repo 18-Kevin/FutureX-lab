@@ -86,3 +86,9 @@ variables were cleared without another deploy. The test never addressed
 a real mailbox. The controlled inbox test remains the launch gate.
 The earlier candidate `dep-dcein5mgekts73c11obg` is retained for code
 rollback using the same Neon database. The public Vercel alias is unchanged.
+
+The staging refresh `fc76713` passed the hosted Chromium synthetic journey.
+A separate PostgreSQL rehearsal wrote a newer-release account and report,
+then read them with the previous beta adapter `5d73614` before cleaning up.
+Use the earlier known build and database binding during a code rollback.
+The Vercel alias is still held while the owner completes the inbox test.
