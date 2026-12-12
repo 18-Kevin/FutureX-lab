@@ -16,8 +16,8 @@ The legacy snapshot search is closed.
 
 - Full isolated preview: https://futurex-lab-staging.onrender.com/.
   The last verified application commit is
-  `3bbde99a3c7068dec7b34b9fc4b945620c673578`, Render deploy
-  `dep-dceilnbncjis73c19odg`. `GET /api/version` confirms the running
+  `fc767134b8ed93699b54d02621a5fa98928e9f6b`, Render deploy
+  `dep-dcejategekts73c2vmng`. `GET /api/version` confirms the running
   SHA. The service has auto-deploy disabled and uses disposable
   synthetic data.
 - The Render candidate `74538d0` is live, with verified Neon TLS and an
