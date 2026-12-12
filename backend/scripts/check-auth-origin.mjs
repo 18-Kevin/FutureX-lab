@@ -37,6 +37,8 @@ const checks = new Map([
 ]);
 
 if (expectedCommit) {
+  checks.set('/blogs.html', async response => response.status === 303 &&
+    response.headers.get('location') === '/changelog');
   checks.set('/api/version', async response => {
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return false;
     const version = await response.json();
@@ -61,7 +63,7 @@ const results = await Promise.all([...checks].map(([route, predicate]) => check(
 if (alias) {
   const legacy = getOrigin(alias);
   const marker = '/verify-email?token=futurex-release-check';
-  const routes = ['/', marker];
+  const routes = ['/', '/privacy.html', '/terms.html', '/blogs.html', marker];
   results.push(...await Promise.all(routes.map(route => check(legacy, route, async response =>
     response.status === 303 && response.headers.get('location') === origin + route))));
 }

@@ -166,6 +166,7 @@ app.get([...toolRoutes, '/dashboard'], optionalAuth, (req, res) => {
 
 app.get('/dashboard.html', (req, res) => res.redirect('/dashboard'));
 app.get('/workspace.html', (req, res) => res.redirect('/#tools'));
+app.get('/blogs.html', (req, res) => res.redirect(303, '/changelog'));
 
 app.get('/', (req, res) => {
   if (req.query.auth === 'login') return res.redirect('/sign-in');
