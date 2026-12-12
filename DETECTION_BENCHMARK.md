@@ -1,5 +1,52 @@
 # FutureX detection benchmark
 
+## FAEG decision-policy ablation
+
+The original and matched-guard arms share fitted graph weights, calibration
+and cutoffs. The matched arm uses the shipped FTE decision guard. In the
+unchanged holdouts, all 11 extra SMS false alarms came from cases with weak
+corroboration. Six of seven extra email false alarms had weak corroboration.
+The seventh contained protective wording. Applying the guard eliminated
+eight SMS false alarms and three email false alarms but also removed
+11 genuine SMS alerts and one genuine email alert.
+
+| Held-out set | Decision | Precision | Recall | F1 | False alarms | Misses | Malicious low |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SMS, 345 rows | FTE 3.1.1 | 93.23% | 88.57% | 90.84% | 9 | 16 | 0 |
+| | FAEG original | 86.49% | 91.43% | 88.89% | 20 | 12 | 1 |
+| | Matched guard | 90.70% | 83.57% | 86.99% | 12 | 23 | 1 |
+| | Per-source cap | 90.70% | 83.57% | 86.99% | 12 | 23 | 1 |
+| | Adaptive attenuation | 91.34% | 82.86% | 86.89% | 11 | 24 | 1 |
+| Private email, 47 rows | FTE 3.1.1 | 80.00% | 44.44% | 57.14% | 2 | 10 | 0 |
+| | FAEG original | 50.00% | 50.00% | 50.00% | 9 | 9 | 0 |
+| | Matched guard | 57.14% | 44.44% | 50.00% | 6 | 10 | 0 |
+| | Per-source cap | 57.14% | 44.44% | 50.00% | 6 | 10 | 0 |
+| | Adaptive attenuation | 57.14% | 44.44% | 50.00% | 6 | 10 | 0 |
+
+The SMS false-alarm rate moved from 9.76% to 5.37% under attenuation.
+Uncertainty rose from 31.59% to 37.68%. SMS Brier changed from 0.07314
+to 0.07310, and ECE increased from 7.88 to 7.95 points. On private email,
+Brier rose from 0.31928 to 0.32263 and ECE rose from 30.28 to 33.56 points.
+The graph retains 64.25 KiB of weights per channel. The original and
+adaptive SMS p95 were 0.2725 ms and 0.2727 ms in the same offline run.
+Email prohibits low-risk decisions, so its zero malicious low verdicts
+follow from the decision policy. [Full ablation](ml/reports/faeg-policy-study.json)
+
+The separate CEAS08 holdout contributed 32,596 deduplicated historical
+emails under the pinned curated corpus license. Its label is spam, which
+includes content outside the product phishing definition. Every associated
+campaign component was excluded from fitting, calibration and decision
+selection. Of 271 extra original graph false alarms, 246 came from
+body-only email without corroboration. The matched guard cut the overall
+false-alarm rate from 1.74% to 0.34%, while recall fell from 4.80% to 0.12%.
+The weighted guard had 0.62% false alarms and 0.27% recall. It improved
+Brier from 0.28868 to 0.26155 without producing an acceptable operating
+point. FTE recall was 0.06%. These results identify a source and task shift
+rather than validating phishing recall on an inbox. The matched modern
+email cohort still has only 29 benign controls. The adaptive policy does
+not replace FTE 3.1.1. [Held-out replay](ml/reports/faeg-policy-ceas08.json) · [Curated corpus](https://zenodo.org/records/8339691)
+
+
 ## FAEG source-holdout experiment
 
 | Cohort | Method | Precision | Recall | F1 | FP | FN | Malicious rated low | Uncertain | Brier |

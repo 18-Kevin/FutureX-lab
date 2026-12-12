@@ -11,6 +11,7 @@ const input = process.argv[2];
 if (!input) throw new Error('Usage: node ml/benchmark-reliability.mjs /path/to/examples.jsonl [--publish]');
 const architectures = ['semantic', 'word', 'subword-fusion'];
 const rows = fs.readFileSync(input, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+if (rows.some(row => row.source === 'ceas08')) throw new Error('CEAS08 is reserved for the FAEG policy study.');
 const groupHash = key => createHash('sha256').update(`fte31:2026:${key}`).digest().readUInt32BE() / 2 ** 32;
 
 function deduplicate(examples) {

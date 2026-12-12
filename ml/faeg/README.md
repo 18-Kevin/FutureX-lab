@@ -80,3 +80,33 @@ pasted sender evidence rather than fetching sites or verifying sender headers.
 Website observations, trustworthy header provenance and current matched
 control traffic need independently labeled evaluation before entering
 decisions. [Benchmark limitations](../../DETECTION_BENCHMARK.md)
+
+## Decision policy ablation
+
+The policy study holds the graph fit fixed. It compares the original policy,
+FTE's corroboration guard at the same cutoffs, threshold selection capped
+separately on each adequately represented benign source, and an adaptive
+margin that is shrunk when URL and sender evidence are weak. For the adaptive
+arm, compute `z′ = z × (2 + I[structured URL risk] + I[sender conflict]) / 4`
+before fitting a separate two-parameter calibrator. Wording and clause
+features are deliberately treated as overlapping. Both extra weights are
+heuristics and do not imply that the evidence sources are independent.
+
+Fit the cutoffs on the campaign-separated decision fold. Apply the empirical
+false-alarm cap to the overall fold and to each benign source with at least
+15 controls. Group scenario splits by collector. The original scores and
+fixed-cutoff arm isolate the effect of the guard. The wider retrospective
+benchmarks show a false-alarm reduction accompanied by additional misses.
+[Results](../../DETECTION_BENCHMARK.md)
+
+```sh
+node ml/faeg/policy-study.mjs /private/path/examples.jsonl
+```
+
+To add the independent historical spam stress test, pass the pinned file
+`--ceas-holdout CEAS_08.csv` to the existing preparation command. Then
+run the policy study on that combined input. Both the original FAEG
+benchmark and the release benchmark reject the extra source as a training
+input. The policy study holds it aside automatically. The CEAS labels
+describe historical spam rather than adjudicated contemporary phishing.
+[Corpus license](https://zenodo.org/records/8339691)

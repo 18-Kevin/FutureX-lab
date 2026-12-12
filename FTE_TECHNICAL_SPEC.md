@@ -9,7 +9,11 @@ relationships. It records conflicting evidence and deconstructs the score
 into contributions. Fit, early stopping, calibration and decision thresholds
 use disjoint campaign groups. Its source-holdout tradeoffs do not support
 replacing FTE 3.1.1. Fresh English controls and two-class Hindi and Hinglish
-corpora are still needed. [Formulation and reproduction](ml/faeg/README.md) · [Results and limits](DETECTION_BENCHMARK.md)
+corpora are still needed. A fixed-weight policy ablation found that weak
+corroboration accounted for most extra false alarms. The experimental
+source-capped and attenuated policies reduced false alarms with measurable
+recall losses. A new historical spam source exposed severe domain shift.
+[Formulation and reproduction](ml/faeg/README.md) · [Results and limits](DETECTION_BENCHMARK.md)
 
 
 ## Message routing and limits

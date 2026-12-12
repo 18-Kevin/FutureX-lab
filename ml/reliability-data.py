@@ -23,6 +23,7 @@ PINS = {
     'scenario_validation': 'a6a652087bbc328618cc39720a3ec66be53e106d9184dcf83791bc4da705a1fc',
     'scenario_test': '2719d61aaf82b4b38e256e7e0d5ecee4a19588a7f522b863c713a435d0dffa31',
 }
+CEAS_PIN = '22375e7d5f5a8229dbe987914ee9b3705656c590038662a7df6054629b376074'
 URL = re.compile(r"\b(?:https?://|www\.)[^\s<>\"']+", re.I)
 ADDRESS = re.compile(r'\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b', re.I)
 SHARED = {'example.com', 'example.org', 'example.net', 'google.com', 'microsoft.com', 'youtube.com', 'facebook.com', 'linkedin.com', 'wikipedia.org', 'bit.ly', 't.co', 'tinyurl.com', 'goo.gl', 'github.io', 'pages.dev', 'duckdns.org', 'wordpress.com', 'wixsite.com'}
@@ -133,6 +134,13 @@ def data(args):
                 # Headers are included only in the contemporary email corpus. The lexical model only sees subject and body.
                 yield row(source, 'email', 'en', label, text)
     yield from phishplens(args.phishplens)
+    if args.ceas_holdout:
+        with args.ceas_holdout.open(encoding='utf-8-sig', newline='') as messages:
+            for item in csv.DictReader(messages):
+                if item['label'] in ('0', '1') and item['body'].strip():
+                    yield row('ceas08', 'email', 'en', int(item['label']),
+                              f"{item['subject']}\n{email_body(item['body'])}", kind='historical-spam')
+
     from pyarrow.parquet import read_table
     for split in ('train', 'validation', 'test'):
         for item in read_table(getattr(args, f'scenario_{split}')).to_pylist():
@@ -144,7 +152,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for source in PINS:
         parser.add_argument(f"--{source.replace('_', '-')}", type=Path, required=True)
+    parser.add_argument('--ceas-holdout', type=Path, help='Historical spam research holdout. Never train on these rows.')
     args = parser.parse_args()
+    if args.ceas_holdout and hashlib.sha256(args.ceas_holdout.read_bytes()).hexdigest() != CEAS_PIN:
+        parser.error('CEAS holdout SHA-256 mismatch')
     for source, expected in PINS.items():
         if hashlib.sha256(getattr(args, source).read_bytes()).hexdigest() != expected:
             parser.error(f'{source} SHA-256 mismatch')

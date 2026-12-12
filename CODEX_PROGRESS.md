@@ -1,5 +1,18 @@
 # Codex progress
 
+## FAEG operating-point study (2026-12-12)
+
+- Reproduced the original graph on the pinned corpora. Isolated the effect
+  of the shipped corroboration rule at identical logits and cutoffs.
+  Compared per-source false-alarm constraints and adaptive attenuation with
+  independent calibration. Weak corroboration explains 11 of 11 extra
+  SMS false alarms. Reducing them also reduced recall.
+- Added CEAS08 as a pinned test-only historical spam holdout with campaign
+  exclusion and protections against use in the publishing pipeline. Its
+  source shift is severe. None of the results support replacing FTE 3.1.1.
+  [Results and reproduction](DETECTION_BENCHMARK.md)
+
+
 ## Hosted Public Beta candidate (2026-12-12)
 
 - Render adopted the existing API service in place on the free plan. The

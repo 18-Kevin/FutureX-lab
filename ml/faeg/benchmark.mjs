@@ -2,13 +2,11 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { pathToFileURL } from 'node:url';
 import { ENGINE_VERSION, detectMessage } from '../../shared/detection/index.mjs';
 import { collectMessageSignals } from '../../shared/detection/message-channel.mjs';
 import { calibrate, expectedCalibrationError, trainLogistic } from '../train.mjs';
 import { ARCHITECTURES, experimentalVerdict, modelFeatures, prepareScoring, scoreFeatures } from './evidence.mjs';
-
-const file = process.argv[2];
-if (!file) throw new Error('Usage: node ml/faeg/benchmark.mjs /path/to/prepared-examples.jsonl');
 
 function campaignGroups(rows) {
   const roots = rows.map((_, index) => index);
@@ -35,7 +33,8 @@ function campaignGroups(rows) {
   return groups.values();
 }
 
-function partition(rows, externalSource) {
+export function partition(rows, externalSource) {
+  const holdouts = new Set([externalSource].flat());
   const sets = { fit: [], stop: [], calibration: [], decision: [], test: [], external: [] };
   let overlapExcluded = 0;
   let duplicates = 0;
@@ -43,7 +42,7 @@ function partition(rows, externalSource) {
   let groups = 0;
   for (const group of campaignGroups(rows)) {
     groups++;
-    const external = group.filter(row => row.source === externalSource);
+    const external = group.filter(row => holdouts.has(row.source));
     const anchor = group.map(row => row.key).sort()[0];
     const fraction = createHash('sha256').update('futurex-faeg-1:' + anchor).digest().readUInt32BE() / 2 ** 32;
     const fold = fraction < 0.14 ? 'test' : fraction < 0.26 ? 'decision' : fraction < 0.36 ? 'calibration' :
@@ -73,7 +72,7 @@ function partition(rows, externalSource) {
   return { sets, overlapExcluded, duplicates, conflicts, groups };
 }
 
-function binary(rows) {
+export function binary(rows) {
   const counts = { highTrue: 0, highFalse: 0, missed: 0, benignNonHigh: 0, benignLow: 0, lowMalicious: 0,
     uncertain: 0, uncertainMalicious: 0 };
   const probabilities = [];
@@ -128,7 +127,7 @@ function thresholds(rows, channel) {
   return { high: best.high, low };
 }
 
-function fit(rows, architecture, channel) {
+export function fit(rows, architecture, channel) {
   const selected = {};
   for (const fold of ['fit', 'stop', 'calibration', 'decision']) {
     selected[fold] = rows[fold].map(({ text, label }) => {
@@ -187,48 +186,62 @@ function evaluate(rows, models, channel) {
   }));
 }
 
-const cohorts = { sms: [], email: [] };
-const unvalidatedLanguages = {};
-const input = createReadStream(file);
-const digest = createHash('sha256');
-input.on('data', data => digest.update(data));
-for await (const line of createInterface({ input, crlfDelay: Infinity })) {
-  if (!line.trim()) continue;
-  const { channel, language, source, text, label, key, campaign } = JSON.parse(line);
-  if (!(Object.hasOwn(cohorts, channel) && typeof text === 'string' && text && typeof key === 'string' &&
-    typeof source === 'string' && [0, 1].includes(label) && Array.isArray(campaign) &&
-    campaign.every(item => typeof item === 'string'))) throw new Error('Invalid prepared record.');
-  if (language === 'en') cohorts[channel].push({ source, text, label, key, keys: ['exact:' + key, ...campaign] });
-  else {
-    const counts = unvalidatedLanguages[language] ??= { positives: 0, controls: 0 };
-    counts[label ? 'positives' : 'controls']++;
-  }
-}
-
-const report = { protocol: 1, inputSha256: digest.digest('hex'), fte: ENGINE_VERSION,
-  runtime: process.version, platform: `${process.platform}-${process.arch}`, unvalidatedLanguages, channels: {} };
-for (const channel of Object.keys(cohorts)) {
-  const externalSource = channel === 'sms' ? 'scenario-test' : 'private';
-  const { sets, ...split } = partition(cohorts[channel], externalSource);
-  const profile = Object.fromEntries(Object.entries(sets).map(([name, rows]) => [
-    name, { positives: rows.filter(row => row.label).length, controls: rows.filter(row => !row.label).length }
-  ]));
-  if (Object.values(profile).some(({ positives, controls }) => !positives || !controls)) {
-    throw new Error(`${channel} has a fold without both classes.`);
+export async function loadCohorts(file) {
+  const cohorts = { sms: [], email: [] };
+  const unvalidatedLanguages = Object.create(null);
+  const input = createReadStream(file);
+  const digest = createHash('sha256');
+  input.on('data', data => digest.update(data));
+  for await (const line of createInterface({ input, crlfDelay: Infinity })) {
+    if (!line.trim()) continue;
+    const { channel, language, source, text, label, key, campaign } = JSON.parse(line);
+    if (!(Object.hasOwn(cohorts, channel) && typeof text === 'string' && text && typeof key === 'string' &&
+      typeof source === 'string' && [0, 1].includes(label) && Array.isArray(campaign) &&
+      campaign.every(item => typeof item === 'string'))) throw new Error('Invalid prepared record.');
+    if (language === 'en') cohorts[channel].push({ source, text, label, key, keys: ['exact:' + key, ...campaign] });
+    else {
+      const counts = unvalidatedLanguages[language] ??= { positives: 0, controls: 0 };
+      counts[label ? 'positives' : 'controls']++;
+    }
   }
 
-  const models = Object.fromEntries(ARCHITECTURES.map(method => [method, fit(sets, method, channel)]));
-  report.channels[channel] = {
-    externalSource, split: { ...split, campaignKeyOverlap: 0, ...profile },
-    model: {
-      fte: { lookupBytes: 131072 },
-      ...Object.fromEntries(Object.entries(models).map(([name, model]) => [name, {
-        lookupBytes: model.weights.byteLength, epoch: model.epoch, thresholds: model.thresholds
-      }]))
-    },
-    groupedTest: evaluate(sets.test, models, channel),
-    sourceHoldout: evaluate(sets.external, models, channel)
-  };
+  return { cohorts, unvalidatedLanguages, inputSha256: digest.digest('hex') };
 }
-report.benchmarkPeakRssKiB = process.resourceUsage().maxRSS;
-console.log(JSON.stringify(report, null, 2));
+
+async function runBenchmark(file) {
+  if (!file) throw new Error('Usage: node ml/faeg/benchmark.mjs /path/to/prepared-examples.jsonl');
+  const { cohorts, unvalidatedLanguages, inputSha256 } = await loadCohorts(file);
+
+  if (cohorts.email.some(row => row.source === 'ceas08')) throw new Error('Use policy-study.mjs for the optional CEAS08 holdout.');
+  const report = { protocol: 1, inputSha256, fte: ENGINE_VERSION,
+    runtime: process.version, platform: `${process.platform}-${process.arch}`, unvalidatedLanguages, channels: {} };
+  for (const channel of Object.keys(cohorts)) {
+    const externalSource = channel === 'sms' ? 'scenario-test' : 'private';
+    const { sets, ...split } = partition(cohorts[channel], externalSource);
+    const profile = Object.fromEntries(Object.entries(sets).map(([name, rows]) => [
+      name, { positives: rows.filter(row => row.label).length, controls: rows.filter(row => !row.label).length }
+    ]));
+    if (Object.values(profile).some(({ positives, controls }) => !positives || !controls)) {
+      throw new Error(`${channel} has a fold without both classes.`);
+    }
+
+    const models = Object.fromEntries(ARCHITECTURES.map(method => [method, fit(sets, method, channel)]));
+    report.channels[channel] = {
+      externalSource, split: { ...split, campaignKeyOverlap: 0, ...profile },
+      model: {
+        fte: { lookupBytes: 131072 },
+        ...Object.fromEntries(Object.entries(models).map(([name, model]) => [name, {
+          lookupBytes: model.weights.byteLength, epoch: model.epoch, thresholds: model.thresholds
+        }]))
+      },
+      groupedTest: evaluate(sets.test, models, channel),
+      sourceHoldout: evaluate(sets.external, models, channel)
+    };
+  }
+  report.benchmarkPeakRssKiB = process.resourceUsage().maxRSS;
+  console.log(JSON.stringify(report, null, 2));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await runBenchmark(process.argv[2]);
+}
