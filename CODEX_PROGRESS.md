@@ -1,5 +1,18 @@
 # Codex progress
 
+## Hosted persistence and analyzer review (2026-12-12)
+
+- A synthetic account and report survived two Render deployments on Neon.
+  The second deployment removed the fixture and passed the live HTTPS origin
+  checks. The Vercel alias is held for controlled inbox delivery.
+- PostgreSQL writes now save the analysis and its activity in one transaction.
+  Account deletion and report creation share the account-row lock. The probe
+  was rehearsed with PostgreSQL 16 and exercised live on the candidate.
+- Policy and terms evidence keeps comma-delimited exceptions in the quoted
+  clause. Website analysis keeps the page findings when the optional
+  registration lookup fails and interprets only exact HTML media types.
+  Thirteen analyzer checks passed. [Live checkpoint](BETA_RELEASE.md)
+
 ## FAEG operating-point study (2026-12-12)
 
 - Reproduced the original graph on the pinned corpora. Isolated the effect

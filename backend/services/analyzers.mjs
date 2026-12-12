@@ -22,7 +22,8 @@ function normalizeText(text) {
 }
 
 const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
-const contrast = /;|,\s*(?:but|however|except|unless|although)\b/i;
+// Keep exceptions attached to the claim they qualify in quoted evidence.
+const contrast = /;|,\s*(?:but|however|although)\b/i;
 
 function clauses(text) {
   return [...sentences.segment(text)].flatMap(({ segment }) =>
@@ -638,10 +639,18 @@ export async function analyzeWebsite(rawUrl, { readPage = fetchPage, lookupAge =
   const domain = getRegistrableDomain(finalUrl.hostname);
   const https = finalUrl.protocol === 'https:';
   const headers = page.headers || {};
-  const asHtml = /^(?:text\/html|application\/xhtml\+xml)\b/i.test(page.contentType || '');
+  const mediaType = (page.contentType || '').split(';', 1)[0].trim().toLowerCase();
+  const asHtml = mediaType === 'text/html' || mediaType === 'application/xhtml+xml';
   const readable = page.ok && asHtml && !page.binary && !page.bodyUnavailable && Boolean(page.text?.trim());
   const links = readable ? extractLinks(page.text, finalUrl) : [];
-  const domainAge = page.ok ? await lookupAge(finalUrl.hostname) : { found: false, reason: 'Page unavailable' };
+  let domainAge = { found: false, reason: 'Page unavailable' };
+  if (page.ok) {
+    try {
+      domainAge = await lookupAge(finalUrl.hostname);
+    } catch {
+      domainAge = { found: false, reason: 'Registration data unavailable' };
+    }
+  }
   const signals = [];
   const add = (id, title, status, detail, category, evidence = '') =>
     signals.push({ id, title, status, detail, category, evidence });

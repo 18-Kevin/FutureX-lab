@@ -38,6 +38,15 @@ for (const [name, analyze, cases] of [['Privacy', analyzePrivacyText, policyCase
   });
 }
 
+test('quoted policy and terms findings retain their exceptions', () => {
+  const privacy = 'You can delete your account, except when we must preserve records required by law.';
+  const terms = 'Your subscription renews automatically, unless you cancel by the end of the trial.';
+  for (const [analyze, sample, id] of [[analyzePrivacyText, privacy, 'deletion'], [analyzeTermsText, terms, 'auto-renewal']]) {
+    const signal = analyze(sample).signals.find(item => item.id === id);
+    assert.equal(signal.evidence, sample);
+  }
+});
+
 test('repeating unrelated text does not produce supportive or conclusive policy findings', () => {
   const result = analyzePrivacyText('The store opens early on weekdays. '.repeat(200));
   assert.equal(result.confidence, 'low');
@@ -64,6 +73,25 @@ test('website report describes TLS, headers, redirects and links without grading
   assert.equal(report.metrics.links.terms, null);
   assert.ok(ids(report).has('redirect-host'));
   assert.ok(report.signals.every(signal => signal.status !== 'good'));
+});
+
+test('website analysis preserves page evidence when registration lookup fails', async () => {
+  const report = await analyzeWebsite('https://example.com', {
+    readPage: async () => fixture({ contentType: ' Text/HTML ; charset=UTF-8', text: '<a href="/privacy">Privacy</a>' }),
+    lookupAge: async () => { throw new Error('Registration fixture outage'); }
+  });
+  assert.equal(report.metrics.links.privacy, 'https://example.com/privacy');
+  assert.equal(report.metrics.coverage, 'page-response');
+  assert.deepEqual(report.metrics.domainAge, { available: false, reason: 'Registration data unavailable' });
+});
+
+test('a different media type cannot support HTML page findings', async () => {
+  const report = await analyzeWebsite('https://example.com', {
+    readPage: async () => fixture({ contentType: 'text/html-sample', text: '<a href="/privacy">Privacy</a>' }),
+    lookupAge: async () => ({ found: false })
+  });
+  assert.equal(report.metrics.links.privacy, null);
+  assert.equal(report.metrics.coverage, 'headers-only');
 });
 
 test('unavailable or partial pages cannot support content absence claims', async () => {

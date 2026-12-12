@@ -37,7 +37,7 @@ FUTUREX_EXPECTED_COMMIT="$(git rev-parse HEAD)" node backend/scripts/check-auth-
   https://futurex-lab-api.onrender.com https://futurexlab.vercel.app
 ```
 
-## Verified checkpoint, 2026-12-12
+## Earlier candidate checkpoint, 2026-12-12
 
 - Render candidate `5d73614a34456dcfccb80a9fb91e0c6058317d1c` is live on
   `https://futurex-lab-api.onrender.com/` in deploy
@@ -75,3 +75,14 @@ no mail. It cannot remove a record whose fixture marker does not match.
 
 After the candidate checks pass, confirm controlled inbox delivery before
 merging or promoting the Vercel alias.
+
+### Hosted persistence result, 2026-12-12
+
+The Render candidate runs app 2.2.0, FTE 3.1.1 and commit `74538d0`.
+Deploy `dep-dcej74mk1f9s73agjl50` created the synthetic account and report.
+Separate deploy `dep-dcej7teq1p3s73eofd70` read both records from Neon, removed
+the fixture, and passed the HTTPS origin and version preflight. Both probe
+variables were cleared without another deploy. The test never addressed
+a real mailbox. The controlled inbox test remains the launch gate.
+The earlier candidate `dep-dcein5mgekts73c11obg` is retained for code
+rollback using the same Neon database. The public Vercel alias is unchanged.

@@ -20,9 +20,9 @@ The legacy snapshot search is closed.
   `dep-dceilnbncjis73c19odg`. `GET /api/version` confirms the running
   SHA. The service has auto-deploy disabled and uses disposable
   synthetic data.
-- The Render candidate `5d73614` is live, with verified Neon TLS and an
-  approved Brevo sender. The Vercel public alias and PR #6 are held for
-  controlled inbox delivery and persistence across redeploy.
+- The Render candidate `74538d0` is live, with verified Neon TLS and an
+  approved Brevo sender. A synthetic account and report survived redeploy.
+  The Vercel public alias and PR #6 are held for controlled inbox delivery.
 - Leave the public alias on its existing deployment until the candidate
   passes the database, mail and origin checks.
 
