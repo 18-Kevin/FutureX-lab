@@ -234,7 +234,7 @@ async function start() {
     });
   } catch (error) {
     console.error('Failed to start server:', error.code || error.name);
-    if (error.name === 'Error' && /^(?:Public Beta |JWT_SECRET )/.test(error.message)) console.error(error.message);
+    if (error.name === 'Error' && /^(?:Public Beta |JWT_SECRET |JSON production storage requires )/.test(error.message)) console.error(error.message);
     process.exit(1);
   }
 }
