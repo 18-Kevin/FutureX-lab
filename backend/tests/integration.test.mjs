@@ -492,7 +492,14 @@ test('admin routes are restricted and expose aggregates only', async () => {
       acceptTerms: true
     }
   });
-  assert.equal(registered.status, 201, JSON.stringify(await json(registered)));
+  const registration = await json(registered);
+  assert.equal(registered.status, 201, JSON.stringify(registration));
+
+  const pending = await request(adminJar, '/api/admin/overview');
+  assert.equal(pending.status, 403, 'an allowlisted address must be verified first');
+  const token = new URL(registration.verification.devVerificationUrl).searchParams.get('token');
+  const verified = await request(adminJar, '/api/auth/verify-email', { method: 'POST', body: { token } });
+  assert.equal(verified.status, 200);
 
   const overview = await request(adminJar, '/api/admin/overview');
   const overviewBody = await json(overview);

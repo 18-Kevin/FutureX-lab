@@ -5,6 +5,13 @@ Continue the existing product on `codex/futurex-product` in
 and follow the current status before changing traffic or storage.
 [Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md)
 
+## Public Beta deployment
+
+The owner authorized fresh production PostgreSQL. The saved Neon binding
+initialized an empty database on the old Render release. Use the reviewed
+deployment plan in [Public Beta release](BETA_RELEASE.md) for the new code.
+The legacy snapshot search is closed.
+
 ## Live state
 
 - Full isolated preview: https://futurex-lab-staging.onrender.com/.
@@ -15,9 +22,8 @@ and follow the current status before changing traffic or storage.
   synthetic data.
 - Vercel alias build fixed. Public production still serves its previous
   release. Render production currently runs `d066353`. PR #6 is open.
-- Existing Render access cannot export the Free runtime's complete JSON
-  database. No snapshot exists in the owner's possession. Keep production
-  unchanged while the provider-assisted export route is evaluated.
+- Leave the public alias on its existing deployment until the candidate
+  passes the database, mail and origin checks.
 
 ## Where to start
 
@@ -61,8 +67,8 @@ CHROMIUM_PATH=/path/to/chromium node backend/scripts/check-staging-browser.mjs F
 
 ## First release actions
 
-1. Locate the live JSON store and obtain a consistent, encrypted export.
-   Verify a restore and record the rollback procedure before changing traffic.
+1. Confirm durable Neon TLS and synthetic retention across a redeploy.
+   Verify recovery and record the rollback procedure before changing traffic.
 2. Stage the root-level Render build against isolated storage. Confirm
    the canonical HTTPS origin and actual branded email delivery from the
    approved sender. Re-run the origin preflight before any alias change.

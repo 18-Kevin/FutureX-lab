@@ -31,6 +31,7 @@ const checks = new Map([
     const health = await response.json();
     return health.status === 'ok' && health.publicOrigin === origin && health.emailConfigured === true &&
       (!expectedCommit || (health.storage === 'postgres' && health.checks?.storage?.ok === true &&
+        health.checks.storage.tlsVerified === true &&
         health.release?.commit === expectedCommit));
   }]
 ]);
@@ -39,7 +40,7 @@ if (expectedCommit) {
   checks.set('/api/version', async response => {
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return false;
     const version = await response.json();
-    return version.commit === expectedCommit && version.staging === false && Boolean(version.appVersion);
+    return version.commit === expectedCommit && version.staging === false && version.channel === 'public-beta' && Boolean(version.appVersion);
   });
 }
 

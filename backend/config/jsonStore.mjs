@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import dotenv from 'dotenv';
-import { isAdminUser, adminEmails } from './admin.mjs';
+import { isAdminUser } from './admin.mjs';
 import { maySendAccountEmail, resolveAccountEmailDelivery } from './accountEmailToken.mjs';
 
 dotenv.config();
@@ -51,7 +51,6 @@ export function normalizeUser(user) {
   user.updatedAt = user.updatedAt || user.createdAt;
   user.status = user.status === 'suspended' ? 'suspended' : 'active';
   if (user.role !== 'admin') user.role = 'user';
-  if (adminEmails().has(String(user.email || '').toLowerCase())) user.role = 'admin';
 
   const profile = user.profile && typeof user.profile === 'object' ? user.profile : {};
   user.profile = {
@@ -195,7 +194,6 @@ export async function createUser(user, verification) {
   user._id = createId('usr');
   user.tokenVersion = 0;
   user.status = 'active';
-  if (adminEmails().has(String(user.email || '').toLowerCase())) user.role = 'admin';
   normalizeUser(user);
   database.users.push(user);
   if (verification) database.email_verifications.push({ ...verification, userId: user._id });

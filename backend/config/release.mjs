@@ -10,6 +10,7 @@ export function getReleaseInfo(publicOrigin, env = process.env) {
     appVersion: version,
     engineVersion: ENGINE_VERSION,
     commit: /^[0-9a-f]{40}$/i.test(commit) ? commit.toLowerCase() : null,
+    ...(env.PUBLIC_BETA === 'true' ? { channel: 'public-beta' } : {}),
     staging: publicOrigin === 'https://futurex-lab-staging.onrender.com'
   };
 }

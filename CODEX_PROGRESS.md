@@ -1,5 +1,15 @@
 # Codex progress
 
+## Public Beta release preparation (2026-12-12)
+
+- The owner authorized a clean production database and securely bound Neon in
+  Render. The existing Render deployment initialized PostgreSQL with zero users
+  and analyses. The production build still needs the repository-root configuration.
+- Prepared an in-place free Blueprint candidate plan, verified TLS and sender
+  startup checks, a public release marker and owner email verification before
+  administrator access. Follow the live delivery, persistence and routing gates
+  in [Public Beta release](BETA_RELEASE.md).
+
 ## Verified staging release (2026-12-10)
 
 - Render deploy `dep-dcdfkhu1egvs73a9uhh0` and the visible application

@@ -2,9 +2,7 @@
 #
 # The free-tier blueprint uses an external PostgreSQL database for durable
 # storage because Render free web services do not provide a persistent disk.
-# Set DATABASE_URL in the dashboard (a free PostgreSQL tier from a provider
-# such as Neon or Supabase is sufficient for evaluation). Apply to the existing
-# production service only after its current database is secured and restored.
+# Keep DATABASE_URL, the JWT key and the approved mail sender in Render secrets.
 services:
   - type: web
     name: futurex-lab-api
@@ -12,10 +10,19 @@ services:
     autoDeployTrigger: checksPass
     runtime: node
     plan: free
+    rootDir: "."
     buildCommand: npm --prefix backend ci --omit=dev
     startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
+      - key: PUBLIC_BETA
+        value: "true"
+      - key: BETA_REQUIRE_MAIL_PREFLIGHT
+        value: "false"
+      - key: ADMIN_ALLOW_ROLE_CHANGES
+        value: "false"
+      - key: FRONTEND_URL
+        value: https://futurex-lab-api.onrender.com
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
@@ -45,8 +52,6 @@ services:
         sync: false
       - key: BREVO_API_KEY
         sync: false
-      # Set FRONTEND_URL only when using a verified custom origin.
-      # Render provides RENDER_EXTERNAL_URL for the default hostname.
       - key: ANALYSIS_RETENTION_DAYS
         value: "365"
       - key: RETENTION_INTERVAL_HOURS

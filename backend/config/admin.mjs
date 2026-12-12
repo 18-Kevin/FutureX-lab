@@ -12,7 +12,7 @@ export function adminEmails() {
 }
 
 export function isAdminUser(user) {
-  if (!user) return false;
+  if (!user || user.isVerified !== true) return false;
   if (user.role === 'admin') return true;
   return adminEmails().has(String(user.email || '').toLowerCase());
 }

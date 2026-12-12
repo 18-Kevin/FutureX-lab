@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getReleaseInfo } from '../config/release.mjs';
+import { assertProductionConfig } from '../config/production.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -61,4 +62,18 @@ test('release metadata exposes only the app and engine versions, validated Git S
   });
   assert.equal(getReleaseInfo('https://futurex-lab-api.onrender.com', { RENDER_GIT_COMMIT: 'invalid' }).commit, null);
   assert.equal(getReleaseInfo('https://futurex-lab-api.onrender.com', {}).staging, false);
+});
+
+test('public beta requires durable PostgreSQL, verified TLS and HTTPS transactional mail', () => {
+  const env = { NODE_ENV: 'production', JWT_SECRET: 'x'.repeat(32), PUBLIC_BETA: 'true' };
+  assert.throws(() => assertProductionConfig(env), /requires PostgreSQL/);
+  Object.assign(env, { DB_DRIVER: 'postgres', DATABASE_URL: 'postgres://fixture@localhost/db' });
+  assert.throws(() => assertProductionConfig(env), /verified TLS/);
+  Object.assign(env, { PGSSL: 'true' });
+  assert.throws(() => assertProductionConfig({ ...env, DATABASE_URL: env.DATABASE_URL + '?sslmode=disable' }), /verified TLS/);
+  assert.throws(() => assertProductionConfig({ ...env, DATABASE_URL: env.DATABASE_URL + '?sslmode=require&uselibpqcompat=true' }), /verified TLS/);
+  assert.throws(() => assertProductionConfig(env), /HTTPS transactional email/);
+  Object.assign(env, { EMAIL_TRANSPORT: 'brevo', BREVO_API_KEY: 'fixture', EMAIL_FROM: 'fixture@example.com' });
+  assert.doesNotThrow(() => assertProductionConfig(env));
+  assert.equal(getReleaseInfo('https://futurex-lab-api.onrender.com', env).channel, 'public-beta');
 });

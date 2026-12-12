@@ -7,6 +7,7 @@ import { VERIFICATION_TOKENS, maySendAccountEmail, resolveAccountEmailDelivery }
 dotenv.config();
 
 let pool = null;
+let tlsVerified = false;
 
 const COLLECTIONS = {
   users: 'users',
@@ -107,14 +108,26 @@ export async function connectDB() {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error('DATABASE_URL is required for the PostgreSQL driver.');
 
+  const beta = process.env.PUBLIC_BETA === 'true';
+  const connection = beta ? new URL(connectionString) : null;
+  if (connection) connection.searchParams.delete('sslmode'); // Use the verified TLS options below.
+
   pool = new pg.Pool({
-    connectionString,
+    connectionString: connection?.toString() || connectionString,
     max: Number(process.env.PG_POOL_MAX) || 10,
+    connectionTimeoutMillis: 8000,
     ssl:
       process.env.PGSSL === 'true'
         ? { rejectUnauthorized: process.env.PGSSL_REJECT_UNAUTHORIZED !== 'false' }
         : undefined
   });
+
+  if (beta) {
+    const tls = await query('SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()');
+    tlsVerified = tls.rows[0]?.ssl === true;
+    if (!tlsVerified) throw new Error('Public Beta PostgreSQL connection did not report TLS.');
+    console.log('Public Beta PostgreSQL preflight: verified TLS in use');
+  }
 
   await query(`
     CREATE TABLE IF NOT EXISTS fx_records (
@@ -147,12 +160,13 @@ export async function connectDB() {
 
 export async function healthCheck() {
   await query('SELECT 1');
-  return { ok: true, driver: 'postgres' };
+  return { ok: true, driver: 'postgres', ...(tlsVerified ? { tlsVerified } : {}) };
 }
 
 export async function disconnectDB() {
   if (pool) await pool.end();
   pool = null;
+  tlsVerified = false;
   console.log('Disconnected from PostgreSQL');
 }
 

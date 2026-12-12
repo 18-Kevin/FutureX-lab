@@ -21,6 +21,8 @@ import extensionRoutes from './routes/extension.mjs';
 import adminRoutes from './routes/admin.mjs';
 import { startRetentionJob } from './services/retention.mjs';
 import { getReleaseInfo } from './config/release.mjs';
+import { assertProductionConfig } from './config/production.mjs';
+import { verifyEmailTransport } from './config/mailTransport.mjs';
 
 dotenv.config();
 
@@ -29,17 +31,6 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
 const publicOrigin = getPublicOrigin();
 const release = getReleaseInfo(publicOrigin);
-
-function assertProductionConfig() {
-  if (process.env.NODE_ENV !== 'production') return;
-
-  const jwtSecret = String(process.env.JWT_SECRET || '');
-  if (jwtSecret.length < 32) {
-    throw new Error(
-      'JWT_SECRET must be set to a random value of at least 32 characters in production.'
-    );
-  }
-}
 
 if (process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1);
@@ -95,7 +86,7 @@ app.get('/api/health', async (req, res) => {
   let storage;
   try {
     const result = await healthCheck();
-    storage = { ok: result.ok, driver: result.driver, latencyMs: Date.now() - startedAt };
+    storage = { ...result, latencyMs: Date.now() - startedAt };
   } catch (error) {
     storage = { ok: false, driver: storageDriver(), latencyMs: Date.now() - startedAt };
   }
@@ -209,7 +200,9 @@ app.use((err, req, res, next) => {
     res.set('Cache-Control', 'no-store');
     console.error('Server error:', err.code || err.name);
   }
-  res.status(status).json({ error: err?.message || 'Internal server error.' });
+  const message = status === 503 ? 'FutureX Lab is temporarily unavailable. Try again shortly.' :
+    status >= 500 ? 'Internal server error.' : err?.message || 'Request could not be processed.';
+  res.status(status).json({ error: message });
 });
 
 async function start() {
@@ -217,6 +210,13 @@ async function start() {
     assertProductionConfig();
     await connectDB();
     initEmailService();
+    if (process.env.BETA_REQUIRE_MAIL_PREFLIGHT === 'true') {
+      const mail = await verifyEmailTransport();
+      if (!mail.ok || mail.mode !== 'brevo') {
+        throw new Error('Public Beta mail preflight failed: ' + (mail.reason || 'wrong-transport'));
+      }
+      console.log('Public Beta mail preflight: approved HTTPS sender verified');
+    }
     startRetentionJob();
     app.listen(PORT, () => {
       const ai = aiStatus();
@@ -233,7 +233,8 @@ async function start() {
       );
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error('Failed to start server:', error.code || error.name);
+    if (error.name === 'Error' && /^(?:Public Beta |JWT_SECRET )/.test(error.message)) console.error(error.message);
     process.exit(1);
   }
 }

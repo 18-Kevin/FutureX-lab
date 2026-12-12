@@ -12,12 +12,10 @@ verified build is `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`. Consult
 repository-root build. Vercel can build the corrected configuration again.
 `futurexlab.vercel.app` still serves the old production application.
 
-Production Render deploy `dep-dcd7ns97lnhs73ar5dug` serves `d066353` with
-an ephemeral JSON store. The owner has no backup. Existing access
-offers no shell or full export. The secure next step is to obtain a supported
-read-consistent export from the provider and verify a restore and checksum.
-Use an approved durable PostgreSQL service and actual transactional email
-before merging PR #6. Do not restart production to try to obtain its file.
+The owner now authorizes a fresh Neon production database for the beta.
+Use the [Public Beta release plan](BETA_RELEASE.md). OpenCode should
+continue product work on its separate branch and preserve the existing
+authenticated endpoints, consent semantics and FTE 3.1.1 contract.
 
 ## Verification
 
