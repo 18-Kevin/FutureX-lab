@@ -16,12 +16,13 @@ The legacy snapshot search is closed.
 
 - Full isolated preview: https://futurex-lab-staging.onrender.com/.
   The last verified application commit is
-  `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`, Render deploy
-  `dep-dcdfkhu1egvs73a9uhh0`. `GET /api/version` confirms the running
+  `3bbde99a3c7068dec7b34b9fc4b945620c673578`, Render deploy
+  `dep-dceilnbncjis73c19odg`. `GET /api/version` confirms the running
   SHA. The service has auto-deploy disabled and uses disposable
   synthetic data.
-- Vercel alias build fixed. Public production still serves its previous
-  release. Render production currently runs `d066353`. PR #6 is open.
+- The Render candidate `5d73614` is live, with verified Neon TLS and an
+  approved Brevo sender. The Vercel public alias and PR #6 are held for
+  controlled inbox delivery and persistence across redeploy.
 - Leave the public alias on its existing deployment until the candidate
   passes the database, mail and origin checks.
 

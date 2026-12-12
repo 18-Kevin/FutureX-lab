@@ -7,13 +7,14 @@ remote commit before edits. Keep existing Git history and production intact.
 ## Hosted service
 
 The full app runs at https://futurex-lab-staging.onrender.com/. The last
-verified build is `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`. Consult
+verified build is `3bbde99a3c7068dec7b34b9fc4b945620c673578`. Consult
 `/api/version` for the exact running SHA. It uses isolated synthetic data and a
 repository-root build. Vercel can build the corrected configuration again.
 `futurexlab.vercel.app` still serves the old production application.
 
-The owner now authorizes a fresh Neon production database for the beta.
-Use the [Public Beta release plan](BETA_RELEASE.md). OpenCode should
+The Render candidate `5d73614` is live with fresh Neon storage and the
+approved Brevo sender preflight. The public alias is held for inbox delivery
+and persistence across redeploy. Use the [Public Beta release plan](BETA_RELEASE.md). OpenCode should
 continue product work on its separate branch and preserve the existing
 authenticated endpoints, consent semantics and FTE 3.1.1 contract.
 

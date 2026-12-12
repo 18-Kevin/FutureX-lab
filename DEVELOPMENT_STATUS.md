@@ -1,5 +1,14 @@
 # FutureX Lab development status
 
+## Current beta checkpoint
+
+Render serves the verified beta candidate `5d73614`. The public Vercel
+alias remains on the previous release. The separate synthetic staging
+service serves `3bbde99`. Live Neon TLS and the approved Brevo sender
+preflight passed. Inbox delivery and live persistence are the release
+gates. The legacy JSON recovery requirement is superseded.
+[Beta release evidence](BETA_RELEASE.md)
+
 Updated 2026-12-10. Continue on `codex/futurex-product`. The product refresh and
 private X Lab AI are already integrated on the branch. This continuation
 verified the production mismatch, hardened account-page transitions, fixed
@@ -37,12 +46,9 @@ verification and recovery still need a configured test sender and inbox.
 [Hosted staging](https://futurex-lab-staging.onrender.com/)
 
 The public alias still serves the older version and PR #6 is open.
-Vercel's project can build the branch from the corrected root. Production
-Render continues on `d066353` with an ephemeral JSON store. A complete
-encrypted live snapshot is unavailable through existing authorized access.
-A synthetic 12-collection copy passed a checksum, byte comparison,
-PostgreSQL restore and repeat import. The owner must arrange a supported
-production export and verify actual sender delivery before a safe cutover.
+The Render candidate uses the repository root and the approved Neon database.
+An encrypted 12-collection synthetic restore passed. Confirm actual email
+delivery and persistence before cutover.
 [Release blockers](RELEASE_BLOCKERS.md)
 
 The experimental FAEG prototype is available under `ml/faeg/`. Its source

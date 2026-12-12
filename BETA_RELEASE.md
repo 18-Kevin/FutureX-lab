@@ -36,3 +36,26 @@ delivery. Keep links and recipient information out of public logs.
 FUTUREX_EXPECTED_COMMIT="$(git rev-parse HEAD)" node backend/scripts/check-auth-origin.mjs \
   https://futurex-lab-api.onrender.com https://futurexlab.vercel.app
 ```
+
+## Verified checkpoint, 2026-12-12
+
+- Render candidate `5d73614a34456dcfccb80a9fb91e0c6058317d1c` is live on
+  `https://futurex-lab-api.onrender.com/` in deploy
+  `dep-dcein5mgekts73c11obg`. Root Directory is `.`. Candidate deploys are manual.
+- Neon certificate verification and clean initialization passed from that
+  runtime. The Brevo HTTPS preflight confirmed the approved sender. Actual
+  inbox delivery and the cross-redeploy account check are still pending.
+- Hosted sign-in, registration, verification and reset pages, anonymous
+  account API, secure CSRF, health and version checks passed. Ten concurrent
+  read-only probes had a 166 ms median and a 346 ms maximum on that runner.
+- Isolated staging at `https://futurex-lab-staging.onrender.com/` serves
+  `3bbde99a3c7068dec7b34b9fc4b945620c673578`. Chromium passed the five workspaces,
+  FTE 3.1.1, X Lab AI, session reload, responsiveness and test account cleanup.
+- An encrypted, checksummed PostgreSQL 16 archive restored exactly 12
+  synthetic records into a separate database. This rehearsal used no live
+  accounts. Neon point-in-time recovery has yet to be exercised.
+- PR #6 and the public Vercel alias remain held for the inbox and live
+  persistence checks. The prepared main-branch Blueprint plan switches the
+  same service to deploy-after-checks. Old JSON recovery is closed.
+
+[Hosted acceptance](https://github.com/18-Kevin/FutureX-lab/actions/runs/48967490732) · [Encrypted recovery rehearsal](https://github.com/18-Kevin/FutureX-lab/actions/runs/48967933227)

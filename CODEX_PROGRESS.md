@@ -1,5 +1,17 @@
 # Codex progress
 
+## Hosted Public Beta candidate (2026-12-12)
+
+- Render adopted the existing API service in place on the free plan. The
+  repository-root release `5d73614` passed database TLS, schema initialization,
+  and approved Brevo sender startup checks. The old public Vercel alias is held.
+- CI passed 81 backend, 12 PostgreSQL and four FAEG checks and all three unsigned
+  desktop builds. Hosted browser acceptance passed on isolated staging.
+  Live read-only probes and an encrypted 12-record restore rehearsal passed.
+- The controlled inbox test and persistence across a Render redeploy are pending.
+  Follow the prepared main-branch and alias steps once those checks pass.
+  [Beta release checkpoint](BETA_RELEASE.md)
+
 ## Public Beta release preparation (2026-12-12)
 
 - The owner authorized a clean production database and securely bound Neon in
