@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   hosted:
+    if: github.event.head_commit.message != 'Run isolated beta recovery rehearsal'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -42,3 +43,87 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
           node backend/scripts/check-staging-browser.mjs 3bbde99a3c7068dec7b34b9fc4b945620c673578
+
+  recovery:
+    if: github.event.head_commit.message == 'Run isolated beta recovery rehearsal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    services:
+      database:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: futurex-rehearsal-only
+          POSTGRES_DB: futurex_seed_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d futurex_seed_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 8
+    env:
+      DATABASE_URL: postgres://postgres:futurex-rehearsal-only@127.0.0.1:5432/futurex_seed_test
+      DATABASE_CONTAINER: ${{ job.services.database.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix backend ci --omit=dev
+      - name: Encrypt, verify and restore a synthetic PostgreSQL archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          scratch="$(mktemp -d "$RUNNER_TEMP/futurex-restore.XXXXXXXX")"
+          export GNUPGHOME="$scratch/keys"
+          mkdir -m 700 "$GNUPGHOME"
+          trap 'gpgconf --kill gpg-agent || true; rm -rf "$scratch"' EXIT
+          cat > "$scratch/synthetic.json" <<'JSON'
+          {
+            "users": [{"_id": "test-user", "name": "Fixture", "email": "fixture@example.invalid"}],
+            "analyses": [{"id": "report", "userId": "test-user", "type": "message"}],
+            "email_verifications": [{"userId": "test-user", "token": "test-verify"}],
+            "password_reset_tokens": [{"userId": "test-user", "token": "test-reset"}],
+            "activity": [{"id": "activity", "userId": "test-user"}],
+            "consents": [{"userId": "test-user", "analytics": false}],
+            "events": [{"id": "event", "userId": "test-user"}],
+            "feedback": [{"id": "feedback", "userId": "test-user"}],
+            "extension_tokens": [{"id": "extension", "userId": "test-user"}],
+            "admin_audit": [{"id": "audit", "userId": "test-user"}],
+            "security_events": [{"id": "security", "userId": "test-user"}],
+            "notification_log": [{"id": "notification", "userId": "test-user"}]
+          }
+          JSON
+          node backend/scripts/migrate-json-to-postgres.mjs --source "$scratch/synthetic.json" --apply
+          gpg --batch --quiet --pinentry-mode loopback --passphrase '' --quick-generate-key 'FutureX recovery fixture' rsa2048 encrypt 1d
+          recipient="$(gpg --batch --with-colons --list-keys | awk -F: '$1=="fpr" { print $10; exit }')"
+          docker exec "$DATABASE_CONTAINER" pg_dump -U postgres -Fc --no-owner futurex_seed_test |
+            gpg --batch --quiet --recipient "$recipient" --encrypt -o "$scratch/futurex.dump.gpg"
+          (
+            cd "$scratch"
+            sha256sum futurex.dump.gpg > futurex.dump.gpg.sha256
+            sha256sum --check --strict futurex.dump.gpg.sha256
+          )
+          docker exec "$DATABASE_CONTAINER" createdb -U postgres futurex_restore_test
+          gpg --batch --quiet --decrypt "$scratch/futurex.dump.gpg" |
+            docker exec -i "$DATABASE_CONTAINER" pg_restore -U postgres -d futurex_restore_test --exit-on-error --single-transaction --no-owner
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import pg from './backend/node_modules/pg/lib/index.js';
+          async function records(database) {
+            const url = new URL(process.env.DATABASE_URL);
+            url.pathname = database;
+            const pool = new pg.Pool({ connectionString: url.toString() });
+            try {
+              return (await pool.query('SELECT collection,id,data FROM fx_records ORDER BY collection,id')).rows;
+            } finally { await pool.end(); }
+          }
+          const oldRows = await records('/futurex_seed_test');
+          assert.equal(oldRows.length, 12);
+          assert.deepEqual(await records('/futurex_restore_test'), oldRows);
+          console.log('Restored and compared 12 synthetic records across all 12 collections.');
+          NODE
