@@ -18,7 +18,12 @@ key, the sender and the JWT key in Render secret configuration.
 - The release passed platform CI, the three unsigned build jobs, and the
   post-deployment origin check. Brevo delivered verification, sign-in and
   recovery messages at the exact production revision. The two emailed links
-  worked and recovery revoked the previous session.
+  worked and recovery revoked the previous session. Chromium starting at the
+  public URL verified the homepage, legacy URLs, five workspaces, email mode,
+  X Lab AI, saved reports, feedback, administrator boundaries and mobile
+  layout. The synthetic account and inbox were deleted. Eight concurrent
+  read-only version checks all returned the expected SHA, with a 652 ms
+  median and 717 ms maximum from the test runner, including both origins.
 - The existing free Render service deploys from `main` after passing checks.
   Existing secrets and the Neon database were retained. The Blueprint source
   remains paused because Render rejected switching its source branch. The
