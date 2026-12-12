@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import * as jsonStore from './jsonStore.mjs';
+import { RESET_TOKENS, VERIFICATION_TOKENS } from './accountEmailToken.mjs';
 
 dotenv.config();
 
@@ -13,11 +14,16 @@ export function newAnalysisId() {
   return store.newAnalysisId();
 }
 
-export async function connectDB() {
-  const driver = String(process.env.DB_DRIVER || '').toLowerCase();
-  const usePostgres = driver === 'postgres' || (driver !== 'json' && Boolean(process.env.DATABASE_URL));
+export function configuredStorageDriver(env = process.env) {
+  const driver = env.DB_DRIVER?.trim().toLowerCase();
+  if (driver && !['json', 'postgres'].includes(driver)) {
+    throw new Error('DB_DRIVER must be json or postgres.');
+  }
+  return driver || (env.DATABASE_URL ? 'postgres' : 'json');
+}
 
-  if (usePostgres) {
+export async function connectDB() {
+  if (configuredStorageDriver() === 'postgres') {
     if (!process.env.DATABASE_URL) {
       throw new Error('DB_DRIVER=postgres requires DATABASE_URL.');
     }
@@ -44,20 +50,14 @@ export const findUserByEmail = (...args) => store.findUserByEmail(...args);
 export const createUser = (...args) => store.createUser(...args);
 export const findUserById = (...args) => store.findUserById(...args);
 export const updateUser = (...args) => store.updateUser(...args);
-export const setUserVerified = (...args) => store.setUserVerified(...args);
 export const recordLogin = (...args) => store.recordLogin(...args);
-export const recordChat = (...args) => store.recordChat(...args);
 export const deleteUser = (...args) => store.deleteUser(...args);
 
-export const findVerificationToken = (...args) => store.findVerificationToken(...args);
-export const createVerificationToken = (...args) => store.createVerificationToken(...args);
-export const deleteVerificationToken = (...args) => store.deleteVerificationToken(...args);
-export const deleteVerificationTokensForUser = (...args) =>
-  store.deleteVerificationTokensForUser(...args);
-
+export const createAccountToken = (...args) => store.createAccountToken(...args);
+export const finishAccountTokenDelivery = (...args) => store.finishAccountTokenDelivery(...args);
 export const findResetToken = (...args) => store.findResetToken(...args);
-export const createResetToken = (...args) => store.createResetToken(...args);
-export const deleteResetToken = (...args) => store.deleteResetToken(...args);
+export const verifyAccountEmail = (token) => store.applyAccountToken(VERIFICATION_TOKENS, token, { isVerified: true });
+export const resetAccountPassword = (token, passwordHash) => store.applyAccountToken(RESET_TOKENS, token, { passwordHash });
 
 export const createAnalysis = (...args) => store.createAnalysis(...args);
 export const listAnalyses = (...args) => store.listAnalyses(...args);
@@ -79,6 +79,7 @@ export const listEvents = (...args) => store.listEvents(...args);
 
 export const createFeedback = (...args) => store.createFeedback(...args);
 export const listFeedback = (...args) => store.listFeedback(...args);
+export const updateFeedback = (...args) => store.updateFeedback(...args);
 export const updateFeedbackStatus = (...args) => store.updateFeedbackStatus(...args);
 
 export const createExtensionToken = (...args) => store.createExtensionToken(...args);
@@ -99,5 +100,7 @@ export const getAllAnalysesAdmin = (...args) => store.getAllAnalysesAdmin(...arg
 export const getAllFeedback = (...args) => store.getAllFeedback(...args);
 export const getAllEvents = (...args) => store.getAllEvents(...args);
 export const getAllExtensionTokens = (...args) => store.getAllExtensionTokens(...args);
+export const getAllSecurityEvents = (...args) => store.getAllSecurityEvents(...args);
+export const getAllNotifications = (...args) => store.getAllNotifications(...args);
 
 export const pruneRetention = (...args) => store.pruneRetention(...args);

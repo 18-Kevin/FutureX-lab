@@ -1,0 +1,31 @@
+# One-time adoption plan for the existing production service. This blueprint
+# runs the verified candidate branch while the Vercel production alias is held.
+services:
+  - type: web
+    name: futurex-lab-api
+    branch: codex/futurex-product
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: "."
+    autoDeployTrigger: "off"
+    buildCommand: npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUBLIC_BETA
+        value: "true"
+      - key: BETA_REQUIRE_MAIL_PREFLIGHT
+        value: "true"
+      - key: DB_DRIVER
+        value: postgres
+      - key: PGSSL
+        value: "true"
+      - key: FRONTEND_URL
+        value: https://futurex-lab-api.onrender.com
+      - key: EMAIL_TRANSPORT
+        value: brevo
+      - key: ADMIN_ALLOW_ROLE_CHANGES
+        value: "false"

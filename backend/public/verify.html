@@ -8,11 +8,8 @@
   <title>Verify email · FutureX Lab</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/account.css?v=5" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
 </head>
 <body>
   <header class="site-header">
@@ -27,10 +24,13 @@
 
   <main class="auth-page">
     <div class="auth-card">
-      <div class="auth-icon" id="verifyIcon">⌁</div>
+      <div class="auth-icon" id="verifyIcon">âŒ</div>
       <p class="eyebrow">Email verification</p>
-      <h1 id="verifyTitle">Checking your link…</h1>
-      <p id="verifyText">Please wait while we confirm your email address.</p>
+      <h1 id="verifyTitle">Confirm your email</h1>
+      <p id="verifyText">Select Verify email to confirm your address.</p>
+      <form id="verifyForm" method="post" action="/api/auth/verify-email" hidden>
+        <button id="verifySubmit" type="submit" class="btn btn-primary">Verify email</button>
+      </form>
       <p class="form-error" id="verifyError" role="alert"></p>
       <div class="auth-links" id="verifyLinks" hidden>
         <a href="/dashboard">Go to dashboard</a>
@@ -39,7 +39,7 @@
     </div>
   </main>
 
-  <script src="/site.js?v=2"></script>
-  <script src="/verify.js?v=3"></script>
+  <script src="/site.js?v=6"></script>
+  <script src="/verify.js?v=5"></script>
 </body>
 </html>

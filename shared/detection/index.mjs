@@ -1,5 +1,5 @@
 /*
- * FutureX Detection Engine — shared by the web backend, Trust Lens extension
+ * FutureX Trust Engine (FTE) — shared by the web backend, Trust Lens extension
  * and Windows desktop app.
  *
  * Layers: deterministic manipulation rules, an offline calibrated scam-language
@@ -12,13 +12,15 @@
 
 import { detectLanguage, normalizeText } from './language.mjs';
 import { analyzeTextRules } from './textRules.mjs';
-import { classifyScamLanguage, modelInfo } from './ml.mjs';
+import { isFusionInScope } from './fusion.mjs';
+import { collectMessageSignals } from './message-channel.mjs';
+import { modelInfo, scoreMessageChannel } from './channel-inference.mjs';
 import { analyzeSender } from './sender.mjs';
 import { analyzeUrls, analyzeUrl } from './url.mjs';
 import { CATEGORY_ACTIONS } from './lexicons.mjs';
 import { SUPPORTED_LOCALES, normalizeLocale, t } from './i18n.mjs';
 
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '3.1.1';
 
 const HIGH_RISK = 58;
 const UNCERTAIN = 26;
@@ -46,10 +48,9 @@ function mlContribution(probability) {
   return Math.min(80, ((probability - 0.35) / 0.65) * 80);
 }
 
-function confidenceFor({ text, language, ml, urls, sender, categories, evidence }) {
+function confidenceFor({ words, language, ml, urls, sender, categories, evidence }) {
   let score = 42;
   const reasons = [];
-  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
 
   if (words >= 12) {
     score += 12;
@@ -140,10 +141,19 @@ function combineRisk({ rulePoints, mlProbability, urlScore, senderScore, categor
  * Analyse a suspicious message, email, SMS or chat snippet.
  *
  * @param {string} raw
- * @param {{ language?: string, locale?: string }} options
+ * @param {{ language?: string, locale?: string, channel?: 'sms' | 'email' }} options
  */
 export function detectMessage(raw, options = {}) {
-  const text = normalizeText(raw);
+  return assessMessage(raw, options, { context: collectMessageSignals(raw, options) });
+}
+
+// Used by historical benchmarks with their original classifier and scoring parameters.
+export function detectMessageWithClassifier(raw, options, classify, fuse, fallbackClassifier = classify) {
+  return assessMessage(raw, options, { classify, fuse, fallbackClassifier });
+}
+
+function assessMessage(raw, options, { context, classify, fuse, fallbackClassifier }) {
+  const text = context?.text ?? normalizeText(raw);
   if (!text) {
     const locale = normalizeLocale(options.locale);
     return {
@@ -154,18 +164,25 @@ export function detectMessage(raw, options = {}) {
     };
   }
 
-  const detectedLanguage = detectLanguage(text);
-  const language = options.language && options.language !== 'auto' ? options.language : detectedLanguage;
-  const locale = normalizeLocale(options.locale || (['en', 'hi', 'de', 'ar'].includes(language) ? language : 'en'));
-  const words = text.split(/\s+/).filter(Boolean);
+  const language = context?.language ?? (options.language && options.language !== 'auto'
+    ? options.language : detectLanguage(text, { normalized: true }));
+  const locale = context?.locale ?? normalizeLocale(options.locale || (['en', 'hi', 'de', 'ar'].includes(language) ? language : 'en'));
+  const words = context?.words ?? text.split(/\s+/).filter(Boolean).length;
 
-  const rules = analyzeTextRules(text, { language, locale });
-  const ml = classifyScamLanguage(text, { minTokens: 3 });
-  const mlApplied = ml.available && ['en', 'unknown'].includes(language);
+  const sender = context?.sender ?? analyzeSender(raw, { legacyAuthCredit: true });
+  const urls = context?.urls ?? analyzeUrls(text, { locale });
+  const scope = { language, words, senderPresent: sender.present, urlScore: urls.worst?.score || 0 };
+  const inScope = !context && isFusionInScope(scope);
+  const scorer = inScope ? classify : fallbackClassifier;
+  const rules = context?.rules ?? analyzeTextRules(text, { language, locale, normalized: true, contextual: Boolean(fuse) && inScope });
+  const channelResult = context ? scoreMessageChannel(context) : null;
+  const canUseEnglishModel = language === 'en' ||
+    (language === 'unknown' && /\p{Script=Latin}/u.test(text) &&
+      !/[\p{Letter}&&\P{Script=Latin}]/v.test(text));
+  const ml = channelResult?.ml ?? (canUseEnglishModel
+    ? scorer(text, { minTokens: 3 }) : { available: false, threshold: null, model: scorer.info?.version });
+  const mlApplied = ml.available;
   const mlProbability = mlApplied ? ml.probability : null;
-
-  const sender = analyzeSender(raw);
-  const urls = analyzeUrls(text, { locale });
 
   const evidence = [...rules.evidence];
   if (sender.present) {
@@ -195,7 +212,7 @@ export function detectMessage(raw, options = {}) {
         severity,
         weight,
         title: t(locale, 'category.ml'),
-        detail: t(locale, 'detail.ml', { percent })
+        detail: t(locale, context ? 'detail.channelPattern' : 'detail.ml', { percent })
       });
     }
   } else {
@@ -205,7 +222,7 @@ export function detectMessage(raw, options = {}) {
       severity: 'info',
       weight: 0,
       title: t(locale, 'evidence.limited'),
-      detail: t(locale, 'detail.mlUnavailable')
+      detail: t(locale, context ? 'detail.channelCoverage' : 'detail.mlUnavailable')
     });
   }
 
@@ -232,18 +249,24 @@ export function detectMessage(raw, options = {}) {
   deduped.sort((a, b) => Math.abs(b.weight || 0) - Math.abs(a.weight || 0));
 
   const categories = [...new Set(rules.matchedCategories)];
-  const score = combineRisk({
+  const legacyScore = context ? null : combineRisk({
     rulePoints: rules.points,
     mlProbability,
     urlScore: urls.worst?.score || 0,
     senderScore: sender.score,
     categoryCount: rules.categoryCount,
     protective: rules.protective,
-    wordCount: words.length
+    wordCount: words
   });
-  const verdict = verdictFor(score);
+  const fusion = fuse?.({
+    ...scope, mlProbability, legacyScore,
+    rulePoints: rules.rawPoints,
+    conjunction: rules.conjunction, localProtection: rules.localProtection,
+    portableThreat: rules.evidence.some(item => item.severity === 'high')
+  });
+  const score = channelResult?.score ?? fusion?.score ?? legacyScore;
   const confidence = confidenceFor({
-    text,
+    words,
     language,
     ml: { available: mlApplied },
     urls,
@@ -251,6 +274,35 @@ export function detectMessage(raw, options = {}) {
     categories,
     evidence: deduped
   });
+  const insufficient = !mlApplied && words < 5 && !urls.count &&
+    !sender.present && categories.length === 0;
+  if (insufficient) {
+    confidence.reasons.push('insufficient-evidence');
+    deduped.push({
+      id: 'insufficient-evidence',
+      category: 'coverage',
+      severity: 'info',
+      weight: 0,
+      title: t(locale, 'evidence.limited'),
+      detail: t(locale, 'detail.insufficientMessage')
+    });
+  }
+  const verdict = channelResult?.verdict ?? fusion?.verdict ?? (insufficient && score < UNCERTAIN ? 'uncertain' : verdictFor(score));
+  const abstention = verdict !== 'uncertain' ? null : insufficient ? 'insufficient-evidence' :
+    channelResult?.reason ?? 'mixed-evidence';
+  if (channelResult?.coverage === 'rules-only') {
+    confidence.score = Math.min(confidence.score, 47);
+    confidence.level = 'low';
+    confidence.reasons.push('limited-model-coverage');
+  } else if (channelResult && (abstention || context.channel === 'email')) {
+    confidence.score = Math.min(confidence.score, 71);
+    if (confidence.level === 'high') confidence.level = 'medium';
+  }
+  if (fusion && abstention) {
+    confidence.score = Math.min(confidence.score, 71);
+    if (confidence.level === 'high') confidence.level = 'medium';
+    confidence.reasons.push(fusion.meta.guard === 'legacy-warning' ? 'conflicting-evidence' : 'fusion-uncertainty');
+  }
 
   return {
     ok: true,
@@ -262,7 +314,9 @@ export function detectMessage(raw, options = {}) {
       ...confidence,
       label: t(locale, `confidence.${confidence.level}`)
     },
-    summary: summarize(verdict, locale),
+    summary: channelResult?.coverage === 'rules-only'
+      ? `${summarize(verdict, locale)} ${t(locale, 'scope.rulesOnly')}`
+      : summarize(verdict, locale),
     actions: actionsFor({
       verdict,
       categories,
@@ -275,10 +329,14 @@ export function detectMessage(raw, options = {}) {
     categories,
     meta: {
       language,
+      ...(fusion ? { fusion: fusion.meta } : {}),
+      ...(context ? { channel: context.channel, channelSource: context.route, coverage: channelResult.coverage,
+        coverageLimitation: channelResult.limitation, decisionReason: channelResult.reason } : {}),
+      abstention,
       languageStatus:
         SUPPORTED_LOCALES.find((item) => item.code === language)?.status || 'limited',
       locale,
-      words: words.length,
+      words,
       characters: text.length,
       urls: urls.count,
       ml: {
@@ -293,7 +351,7 @@ export function detectMessage(raw, options = {}) {
         replyTo: sender.replyTo?.domain || '',
         auth: sender.auth || {}
       },
-      model: modelInfo(),
+      model: scorer?.info ? { ...scorer.info } : modelInfo(),
       engineVersion: ENGINE_VERSION
     },
     caveat: t(locale, 'caveat.default'),

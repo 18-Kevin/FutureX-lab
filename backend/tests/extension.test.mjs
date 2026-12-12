@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { build } from 'esbuild';
+import { ENGINE_VERSION } from '../../shared/detection/index.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const EXTENSION = path.join(ROOT, 'extension');
@@ -52,7 +53,7 @@ test('extension manifest is MV3 with a bounded permission set', () => {
   assert.deepEqual(manifest.optional_host_permissions, ['http://*/*', 'https://*/*']);
   assert.equal(manifest.background.service_worker, 'background.js');
   assert.equal(manifest.action.default_popup, 'popup.html');
-  assert.ok(!('content_scripts' in manifest), 'policy scanning is registered per site, not at install');
+  assert.ok(!('content_scripts' in manifest), 'policy scanning runs only on request');
 });
 
 test('extension pages load the bundled engine and no remote scripts', () => {
@@ -66,8 +67,24 @@ test('extension pages load the bundled engine and no remote scripts', () => {
   assert.match(background, /importScripts\('vendor\/futurex-engine\.js'\)/);
 });
 
+test('Trust Lens exposes help, status and keyboard-accessible recovery links', () => {
+  const popup = fs.readFileSync(path.join(EXTENSION, 'popup.html'), 'utf8');
+  const script = fs.readFileSync(path.join(EXTENSION, 'popup.js'), 'utf8');
+
+  assert.match(popup, /id="helpLink"/);
+  assert.match(popup, /id="statusLink"/);
+  assert.match(popup, /id="privacyLink"/);
+  assert.match(popup, /aria-label="Account not connected"/);
+  assert.match(popup, /id="mainPanel" hidden tabindex="-1"/);
+  assert.match(popup, /:focus-visible/);
+  assert.match(popup, /Local link and selected-text checks work without an account/);
+  assert.match(script, /openConfiguredPage\('\/help'\)/);
+  assert.match(script, /openConfiguredPage\('\/status'\)/);
+  assert.match(script, /mainPanel\.focus\(\)/);
+});
+
 test('extension entry scripts parse as standalone files', () => {
-  for (const file of ['background.js', 'popup.js', 'selection.js', 'policy.js']) {
+  for (const file of ['api-origin.js', 'background.js', 'popup.js', 'selection.js']) {
     execFileSync(process.execPath, ['--check', path.join(EXTENSION, file)], {
       stdio: 'pipe'
     });
@@ -77,7 +94,7 @@ test('extension entry scripts parse as standalone files', () => {
 test('bundled engine runs offline and keeps the shared verdict contract', async () => {
   const { engine } = await loadBundle();
   assert.ok(engine, 'bundle must expose FutureXEngine');
-  assert.equal(engine.version, '2.0.0');
+  assert.equal(engine.version, ENGINE_VERSION);
 
   const scam = engine.detectMessage(
     'URGENT: your account will be suspended. Confirm your password and one-time code at http://paypal-secure-login.xyz/verify within 24 hours.'
@@ -97,4 +114,35 @@ test('bundled engine runs offline and keeps the shared verdict contract', async 
 
   const plain = engine.detectLink('https://example.com/news');
   assert.notEqual(plain.verdict, 'high');
+});
+
+test('extension accepts HTTPS or a local HTTP API origin', () => {
+  const context = vm.createContext({ URL });
+  vm.runInContext(fs.readFileSync(path.join(EXTENSION, 'api-origin.js'), 'utf8'), context);
+  assert.equal(context.FutureXApiOrigin('https://futurex.example/'), 'https://futurex.example');
+  assert.equal(context.FutureXApiOrigin('http://127.0.0.1:3000'), 'http://127.0.0.1:3000');
+  for (const invalid of ['http://futurex.example', 'https://user@futurex.example', 'https://futurex.example/subpath']) {
+    assert.throws(() => context.FutureXApiOrigin(invalid));
+  }
+});
+
+test('Trust Lens sends selected policy URLs to the correct analyzer and ignores unsupported kinds', async () => {
+  let invoke;
+  const urls = [];
+  const context = vm.createContext({ URL, AbortSignal, console, importScripts() {},
+    FutureXApiOrigin: base => base,
+    chrome: {
+      runtime: { onInstalled: { addListener() {} }, onMessage: { addListener(handler) { invoke = handler; } } },
+      contextMenus: { onClicked: { addListener() {} } },
+      storage: { local: { async get() { return { apiBase: 'https://example.com', token: 'fixture' }; } } }
+    },
+    async fetch(url) { urls.push(url); return { ok: true, async json() { return { analysis: {} }; } }; }
+  });
+  vm.runInContext(fs.readFileSync(path.join(EXTENSION, 'background.js'), 'utf8'), context);
+  const send = kind => new Promise(resolve => invoke({ type: 'ANALYZE_POLICY_URL', kind,
+    url: 'https://example.org/policy' }, {}, resolve));
+  assert.equal((await send('Privacy')).ok, true);
+  assert.equal((await send('Terms')).ok, true);
+  assert.equal((await send('Cookie')).ok, false);
+  assert.deepEqual(urls, ['https://example.com/api/analyze/privacy', 'https://example.com/api/analyze/terms']);
 });

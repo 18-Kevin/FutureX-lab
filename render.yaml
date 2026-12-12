@@ -2,24 +2,31 @@
 #
 # The free-tier blueprint uses an external PostgreSQL database for durable
 # storage because Render free web services do not provide a persistent disk.
-# Set DATABASE_URL in the dashboard (a free PostgreSQL tier from a provider
-# such as Neon or Supabase is sufficient for evaluation). If the operator
-# approves a paid Render plan with a disk, use DB_DRIVER=json and DATABASE_PATH
-# on the mounted volume instead.
+# Keep DATABASE_URL, the JWT key and the approved mail sender in Render secrets.
 services:
   - type: web
-    name: futurex-lab
+    name: futurex-lab-api
+    branch: main
+    autoDeployTrigger: checksPass
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm ci --omit=dev
-    startCommand: npm start
+    rootDir: "."
+    buildCommand: npm --prefix backend ci --omit=dev
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
+      - key: PUBLIC_BETA
+        value: "true"
+      - key: BETA_REQUIRE_MAIL_PREFLIGHT
+        value: "false"
+      - key: ADMIN_ALLOW_ROLE_CHANGES
+        value: "false"
+      - key: FRONTEND_URL
+        value: https://futurex-lab-api.onrender.com
       - key: NODE_ENV
         value: production
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: DB_DRIVER
         value: postgres
       # Set in the dashboard. Never put a connection string in this file.
@@ -32,22 +39,18 @@ services:
       - key: CONTACT_EMAIL
         value: futurexlab1@gmail.com
       - key: AI_PROVIDER
-        value: auto
+        value: "off"
       - key: GROQ_MODEL
-        value: openai/gpt-oss-120b
+        value: openai/gpt-oss-20b
       - key: GROQ_API_KEY
         sync: false
       - key: GOOGLE_SAFE_BROWSING_KEY
         sync: false
-      - key: EMAIL_SERVICE
-        value: gmail
-      - key: EMAIL_USER
-        value: futurexlab1@gmail.com
-      - key: EMAIL_PASSWORD
-        sync: false
+      - key: EMAIL_TRANSPORT
+        value: brevo
       - key: EMAIL_FROM
-        value: FutureX Lab <futurexlab1@gmail.com>
-      - key: FRONTEND_URL
+        sync: false
+      - key: BREVO_API_KEY
         sync: false
       - key: ANALYSIS_RETENTION_DAYS
         value: "365"

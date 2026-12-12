@@ -16,7 +16,6 @@ import {
   Tray,
   app,
   clipboard,
-  dialog,
   globalShortcut,
   ipcMain,
   nativeImage,
@@ -24,18 +23,15 @@ import {
   session,
   shell
 } from 'electron';
-import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
   ENGINE_VERSION,
-  analyzeFileBuffer,
   modelInfo,
   scanLink,
-  scanMessage,
-  scanText
+  scanMessage
 } from './analysis.mjs';
 import { DesktopStore } from './store.mjs';
 import { listHistory, normalizeApiBase, saveAnalysis, testToken } from './sync.mjs';
@@ -44,7 +40,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(here, '..');
 const ASSETS = path.join(APP_ROOT, 'assets');
 const RENDERER = path.join(APP_ROOT, 'renderer', 'index.html');
-const UPDATE_FEED = String(process.env.FUTUREX_UPDATE_FEED || '').trim();
+const UPDATE_FEED = updateFeedUrl(process.env.FUTUREX_UPDATE_FEED);
+
+function updateFeedUrl(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
+      return url.href;
+    }
+  } catch {
+    // A missing or invalid feed leaves offline use and manual updates available.
+  }
+  return '';
+}
 
 let mainWindow = null;
 let tray = null;
@@ -52,7 +60,6 @@ let store = null;
 let isQuitting = false;
 let shortcutRegistered = false;
 let trayHintShown = false;
-const pickedFiles = new Map();
 
 app.setAppUserModelId('com.futurexlab.desktop');
 
@@ -307,9 +314,11 @@ function registerIpc() {
 
   ipcMain.handle('analysis:message', async (event, payload = {}) => {
     assertSender(event);
-    const scan = scanMessage(payload.text, { locale: store.settings.locale });
+    const channel = payload.channel === 'email' || payload.channel === 'sms' ? payload.channel : 'auto';
+    const options = { locale: store.settings.locale, channel };
+    const scan = scanMessage(payload.text, options);
     if (!scan.ok) return scan;
-    const sync = payload.save ? await maybeSave('message', { input: String(payload.text), locale: store.settings.locale }) : null;
+    const sync = payload.save ? await maybeSave('message', { input: String(payload.text), ...options }) : null;
     return { ok: true, result: scan.result, sync };
   });
 
@@ -321,88 +330,9 @@ function registerIpc() {
     return { ok: true, result: scan.result, sync };
   });
 
-  ipcMain.handle('analysis:text', async (event, payload = {}) => {
-    assertSender(event);
-    const scan = scanText(payload.text);
-    if (!scan.ok) return scan;
-    const sync = payload.save ? await maybeSave('text', { text: String(payload.text) }) : null;
-    return { ok: true, result: scan.result, sync };
-  });
-
   ipcMain.handle('clipboard:analyze', (event) => {
     assertSender(event);
     return resultForClipboard();
-  });
-
-  ipcMain.handle('files:pick', async (event) => {
-    assertSender(event);
-    const selection = await dialog.showOpenDialog(mainWindow, {
-      title: 'Choose a file to inspect',
-      properties: ['openFile'],
-      filters: [
-        {
-          name: 'Supported files',
-          extensions: [
-            'png', 'jpg', 'jpeg', 'webp', 'gif', 'avif',
-            'mp4', 'mov', 'webm', 'mkv', 'm4v',
-            'pdf', 'docx', 'pptx', 'txt', 'md', 'markdown', 'csv', 'json', 'html', 'htm', 'rtf'
-          ]
-        },
-        { name: 'All files', extensions: ['*'] }
-      ]
-    });
-
-    if (selection.canceled || !selection.filePaths.length) return { ok: false, canceled: true };
-
-    const filePath = selection.filePaths[0];
-    let stats;
-    try {
-      stats = fs.statSync(filePath);
-    } catch {
-      return { ok: false, error: 'That file could not be read.' };
-    }
-    if (!stats.isFile()) return { ok: false, error: 'Choose a single file.' };
-    if (stats.size > 18 * 1024 * 1024) {
-      return { ok: false, error: 'That file is over 18 MB. Choose a smaller file.' };
-    }
-
-    const fileName = path.basename(filePath);
-    const mimeType = mimeFor(fileName);
-    const fileToken = randomUUID();
-    pickedFiles.set(fileToken, { path: filePath, fileName, mimeType, size: stats.size, added: Date.now() });
-
-    for (const [key, entry] of pickedFiles) {
-      if (Date.now() - entry.added > 30 * 60 * 1000) pickedFiles.delete(key);
-    }
-
-    return { ok: true, file: { token: fileToken, fileName, mimeType, size: stats.size } };
-  });
-
-  ipcMain.handle('analysis:file', async (event, payload = {}) => {
-    assertSender(event);
-    const entry = pickedFiles.get(String(payload.fileToken || ''));
-    if (!entry) return { ok: false, error: 'Choose the file again before analysing it.' };
-
-    let buffer;
-    try {
-      buffer = fs.readFileSync(entry.path);
-    } catch {
-      return { ok: false, error: 'That file could not be read.' };
-    }
-
-    const analysis = analyzeFileBuffer(buffer, { fileName: entry.fileName, mimeType: entry.mimeType });
-    if (!analysis.ok) return analysis;
-
-    let sync = null;
-    if (payload.save) {
-      sync = await maybeSave(analysis.kind, {
-        fileName: entry.fileName,
-        mimeType: entry.mimeType,
-        data: buffer.toString('base64')
-      });
-    }
-
-    return { ok: true, kind: analysis.kind, result: analysis.result, sync };
   });
 
   ipcMain.handle('history:list', async (event, payload = {}) => {
@@ -459,35 +389,6 @@ function registerIpc() {
       return { ok: false };
     }
   });
-}
-
-function mimeFor(fileName) {
-  const ext = fileName.toLowerCase().split('.').pop();
-  const map = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    webp: 'image/webp',
-    gif: 'image/gif',
-    avif: 'image/avif',
-    mp4: 'video/mp4',
-    m4v: 'video/mp4',
-    mov: 'video/quicktime',
-    webm: 'video/webm',
-    mkv: 'video/x-matroska',
-    pdf: 'application/pdf',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-    txt: 'text/plain',
-    md: 'text/markdown',
-    markdown: 'text/markdown',
-    csv: 'text/csv',
-    json: 'application/json',
-    html: 'text/html',
-    htm: 'text/html',
-    rtf: 'application/rtf'
-  };
-  return map[ext] || 'application/octet-stream';
 }
 
 function createWindow() {

@@ -58,16 +58,65 @@ Example restore into a scratch database:
 
 ```sh
 createdb futurex_restore
-pg_restore --clean --if-exists --no-owner -d futurex_restore backup.dump
+pg_restore --exit-on-error --no-owner -d futurex_restore backup.dump
 ```
 
-The repository has no live PostgreSQL test host; validate the exact provider
-commands and extensions on the target before relying on them.
+An encrypted PostgreSQL 16 backup was restored into a separate local database
+and matched the original row count and record checksum. A Chromium session
+authenticated against a restored copy in production mode over test HTTPS,
+loaded account history and completed recovery.
+
+Configure the provider’s snapshot schedule or run the encrypted backup script
+daily from a host with a read-only `PGSERVICE` and the backup recipient’s public
+OpenPGP key. Set `FUTUREX_BACKUP_DIR` to an existing off-host mounted directory
+and `FUTUREX_BACKUP_RECIPIENT` to the full verified key fingerprint. Store the
+private key separately. Use the receiving system’s retention and alerting.
+
+```sh
+bash backend/scripts/backup-postgres.sh
+cd /path/to/verified-off-host-backups
+sha256sum --check --strict futurex-postgres-YYYYMMDDTHHMMSS-ID.dump.gpg.sha256
+set -o pipefail
+gpg --decrypt futurex-postgres-YYYYMMDDTHHMMSS-ID.dump.gpg \
+  | pg_restore --single-transaction --exit-on-error --no-owner -d futurex_restore
+```
+
+Treat an archive as ready once its companion `.sha256` file has been written
+and verifies. Check the digest before decrypting into a fresh staging
+database. A failed dump or encryption attempt leaves previously completed
+archives available.
+
+### Schedule encrypted backups on an operator-managed Linux host
+
+The [systemd service](ops/systemd/futurex-postgres-backup.service) and
+[timer](ops/systemd/futurex-postgres-backup.timer) run daily at 03:30 UTC with
+up to 20 minutes of jitter and catch up after missed runs. Install the units
+on a host with PostgreSQL client tools, GnuPG, a dedicated
+`futurex-backup` account, the checkout at `/opt/futurex`, the recipient public
+key in `/var/lib/futurex-backup-keys`, and an off-host mount at
+`/var/lib/futurex-backups`. The service fails if that path is not a mount point.
+
+Define `PGSERVICE`, `PGSERVICEFILE` and `FUTUREX_BACKUP_RECIPIENT` in the
+protected `/etc/futurex/backup.env` file. Keep the connection secret in
+operator-managed libpq configuration and the decryption key on a separate
+recovery host. Confirm permissions and run the service once. Verify its
+checksum and perform an isolated restore before enabling the timer.
+
+The service checks the completed backup after writing it. A separate monitor
+can run `bash backend/scripts/check-postgres-backup.sh` without the private
+key. It checks freshness and the encrypted archive digest, and exits nonzero
+on missing, stale or altered data. The default maximum age is 30 hours.
+Set `FUTUREX_BACKUP_MAX_AGE_HOURS` to match the chosen schedule.
+
+Check `systemctl list-timers futurex-postgres-backup.timer` and
+`journalctl -u futurex-postgres-backup.service`. Alert when the job fails or
+the off-host destination has no complete archive within the agreed recovery
+window. Set retention in the receiving system. Production still requires an
+approved destination, verified key and an operator-enabled schedule.
 
 ## 4. Lost or rotated `JWT_SECRET`
 
-Rotating the secret invalidates every session cookie and extension token
-signature that depends on it.
+Rotating the secret invalidates session cookies signed with the old key.
 
 1. Set the new secret in the host environment.
 2. Restart the service.
@@ -177,3 +226,45 @@ A user may delete an analysis or account and later ask for restoration.
 
 Report vulnerabilities privately through the repository owner's GitHub
 profile. Do not open a public issue containing exploitation details.
+
+## 13. Recover the legacy Render JSON store
+
+The service is currently on Free compute with an ephemeral filesystem.
+Its production revision has an account export only. Account exports are
+insufficient to restore password hashes, pending tokens or all users.
+Render Free supplies neither shell access nor persistent-disk snapshots.
+The service owner can request a supported read-consistent retrieval from
+Render through an authenticated private channel while the original runtime
+exists. A restart, deploy, plan change or replacement instance is an unsafe
+way to try to access this file. [Render Free limits](https://render.com/docs/free#other-limitations) · [Render shell support](https://render.com/docs/ssh#compatible-service-types)
+
+Once a complete export is available through the approved secure channel,
+work in a private directory under a restricted operator account. Verify the
+SHA-256 provided with the source and create an encrypted copy using the
+verified recipient public key. Verify the ciphertext digest before
+decrypting into an isolated recovery environment. Recheck the original
+digest on the recovered JSON. Dry-run migration, import to a fresh database,
+compare row data and counts for every collection, and verify that a second
+import inserts no rows. Test authentication and history with a separate
+synthetic account. Preserve the original snapshot and record exact restore
+results before considering production writes or traffic changes.
+
+## 14. Roll back a web release
+
+Record the current Vercel alias deployment ID, Render deploy ID and Git commit
+before cutover. Keep the encrypted source export, checksum, restore counts and
+database migration record off host. Use Render and GitHub deployment logs and
+the live verification workflow to locate any failing release.
+
+- If the release has not passed the pre-cutover checks, keep the existing
+  Vercel alias in place.
+- If the alias is broken, roll it back to the recorded working Vercel
+  deployment. Check the root and a synthetic verification link.
+- If the Render application is broken, roll back to a recorded build compatible
+  with the current database. Verify the deployed SHA, canonical HTTPS and
+  account and analyzer journeys with an authorized test account.
+- If the database itself is suspect, make a fresh encrypted copy and restore
+  the retained backup into an isolated target. Reconcile writes the application
+  accepted after the backup before approving a database switch. Do not point
+  the service at an empty JSON file or use an old snapshot to undo a code-only
+  release.

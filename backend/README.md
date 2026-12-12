@@ -22,7 +22,7 @@ npm audit --omit=dev
 ```
 
 The app works without an AI provider: deterministic analyzers and the local
-detection engine remain available. Optional AI explanations may return a clear
+detection engine remain available. Optional general guidance in X Lab AI may return a clear
 unavailable message; chat and writing refinement were removed.
 
 ## Layout
@@ -32,8 +32,8 @@ unavailable message; chat and writing refinement were removed.
 | `server.mjs` | Express app, security middleware and page routes |
 | `config/` | Database, auth, AI, email and validation helpers |
 | `middleware/` | Authentication, rate limits and input validation |
-| `routes/` | Auth, message/link analysis, authenticity, history and profile APIs |
-| `services/` | Policy/website analyzers, authenticity and document extraction |
+| `routes/` | Auth, scoped analysis, history and profile APIs |
+| `services/` | Policy, terms and website analyzers |
 | `public/` | Static HTML, CSS and vanilla JavaScript |
 
 Uploaded media and documents are processed in memory. Only short previews and computed analysis records are stored.

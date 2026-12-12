@@ -22,7 +22,7 @@ approval.
 | Desktop dependencies | 16 production packages | MIT, ISC, Python-2.0, BlueOak-1.0.0 | Inventory generated |
 | Electron / Chromium | Electron community / Chromium | MIT / BSD-style | Notices bundled by electron-builder |
 | Extension runtime | Original FutureX Lab work | Proprietary | No third-party runtime deps |
-| Fonts | Google Fonts (four families) | SIL OFL 1.1 | Attributed; served, not redistributed |
+| Fonts | Manrope (Latin variable subset) | SIL OFL 1.1 | Bundled with license notice |
 | Brand icons/logo | Original geometry in `scripts/generate-icons.ps1` | Project IP | Generated assets recorded |
 | Stock photographs | Unsplash-style files in an earlier draft | Not shipped; removed | Deleted as unused |
 | "FutureX Lab", "Trust Lens" | FutureX Lab | Unregistered common-law marks | Trademark policy added; search pending |
@@ -77,9 +77,8 @@ Result: **PASS** for the production allowlist. Details are in
   were removed during this audit. This eliminates an unneeded attribution and
   provenance question. If an earlier public commit is reused, verify the
   Unsplash licence for those files or replace them.
-- The web UI loads Bricolage Grotesque, Public Sans, IBM Plex Mono and
-  Instrument Serif from Google Fonts under SIL OFL 1.1. Font files are not
-  redistributed. Desktop and extension use system font fallbacks.
+- The web UI serves Manrope from its own origin under SIL OFL 1.1, with the
+  font notice in `backend/public/brand/fonts`. Desktop and Trust Lens use system fonts.
 - Demo messages mention third-party brand names nominatively to illustrate
   scam patterns. No affiliation or endorsement is claimed.
 

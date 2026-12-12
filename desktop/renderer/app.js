@@ -1,6 +1,6 @@
 /*
  * FutureX Lab desktop renderer.
- * Everything here is presentation only: detection, files, clipboard, network
+ * Everything here is presentation only: detection, clipboard, network
  * and notifications are handled by the main process through window.futurex.
  *
  * Copyright (c) 2026 FutureX Lab. All rights reserved.
@@ -14,13 +14,12 @@ const bridge = window.futurex;
 const app = {
   state: null,
   scanMode: 'message',
-  file: null,
-  busy: false
+  busy: false,
+  accountEmail: ''
 };
 
 const VIEW_TITLES = {
   scan: 'Scan a message or link',
-  files: 'Inspect a file',
   history: 'Saved analysis history',
   settings: 'Settings and account'
 };
@@ -38,25 +37,7 @@ const SCAN_COPY = {
     heading: 'Check a link before you click',
     hint: 'The link is parsed locally: look-alike domains, punycode, risky endings, credentials and pressure keywords.',
     demo: 'http://paypa1-secure-login.top/account/verify?session=482913'
-  },
-  style: {
-    heading: 'Review writing-style signals',
-    hint: 'Descriptive stylometry only. It never claims authorship or an AI-generated probability.',
-    demo:
-      'In today’s fast-paced world, it is important to note that leveraging a robust framework can unlock ' +
-      'unprecedented opportunities. Moreover, this comprehensive approach fosters seamless collaboration ' +
-      'and empowers teams to navigate complex challenges. Furthermore, meticulous implementation of ' +
-      'scalable solutions ensures a holistic outcome across every function of the organisation.'
   }
-};
-
-const CAPABILITY_LABELS = {
-  metadata: 'metadata parsing',
-  c2paManifest: 'C2PA structure parsing',
-  syntheticMediaClassifier: 'synthetic-media classifier',
-  watermarkDetector: 'watermark detector',
-  videoFrameAnalysis: 'video frame analysis',
-  authorshipAttribution: 'authorship attribution'
 };
 
 function el(tag, className = '', text = '') {
@@ -75,23 +56,31 @@ function toast(message) {
   toastTimer = setTimeout(() => node.classList.remove('visible'), 3200);
 }
 
-function setStatus(node, message, kind = '') {
+function setStatus(node, message, kind = '', action = null) {
   if (!node) return;
-  node.textContent = message || '';
+  node.replaceChildren();
+  if (message) node.appendChild(document.createTextNode(message));
   node.classList.toggle('error', kind === 'error');
   node.classList.toggle('ok', kind === 'ok');
+
+  if (action?.label && typeof action.onClick === 'function') {
+    const button = el('button', 'status-action', action.label);
+    button.type = 'button';
+    button.addEventListener('click', action.onClick);
+    node.appendChild(button);
+  }
 }
 
 function confidenceText(confidence) {
   if (!confidence) return '';
   if (typeof confidence === 'string') return confidence;
-  return confidence.label || confidence.level || '';
+  return confidence.level || confidence.label || '';
 }
 
 function riskClass(result) {
   if (result.verdict === 'high' || result.state === 'concerns') return 'high';
-  if (result.verdict === 'uncertain' || result.state === 'uncertain') return 'uncertain';
-  return 'low';
+  if (result.verdict === 'low' || result.state === 'clear') return 'low';
+  return 'uncertain';
 }
 
 function severityClass(severity) {
@@ -115,13 +104,9 @@ function renderAnalysis(result, target) {
   const head = el('div', 'result-head');
 
   const scoreWrap = el('div', 'result-score');
-  const score = el('b', '', Number.isFinite(Number(result.score)) ? String(result.score) : '—');
-  const scoreLabel = result.scoreLabel
-    ? result.scoreLabel.toLowerCase()
-    : result.type === 'authenticity'
-      ? 'style score'
-      : 'risk score';
-  const scoreUnit = el('small', '', `/100 ${scoreLabel}`);
+  const score = el('b', '', Number.isFinite(result.score) ? String(result.score) : '—');
+  const scoreUnit = el('small', '', '/100 risk index');
+  scoreWrap.title = 'This index summarizes the engine’s signals. It is not a probability.';
   scoreWrap.append(score, scoreUnit);
 
   const verdictWrap = el('div', 'result-verdict');
@@ -130,10 +115,10 @@ function renderAnalysis(result, target) {
   const confidenceLine = el(
     'span',
     '',
-    confidence ? `${confidence}${/confidence/i.test(confidence) ? '' : ' confidence'}` : 'Advisory result'
+    risk === 'uncertain' || !confidence || /low|limited/i.test(confidence) ? 'Limited evidence' : 'Advisory result'
   );
   verdictWrap.append(verdict, confidenceLine);
-  head.append(scoreWrap, verdictWrap);
+  head.append(verdictWrap, scoreWrap);
 
   const summary = el('p', 'result-summary', result.summary || '');
 
@@ -173,22 +158,9 @@ function renderAnalysis(result, target) {
   }
   actionColumn.appendChild(actionList);
 
-  grid.append(evidenceColumn, actionColumn);
+  grid.append(actionColumn, evidenceColumn);
 
   const caveat = el('p', 'result-caveat', result.caveat || 'Automated findings are advisory, not proof.');
-
-  const disabled = result.capabilities
-    ? Object.entries(result.capabilities)
-        .filter(([, value]) => value && value.available === false)
-        .map(([key]) => CAPABILITY_LABELS[key] || key)
-    : [];
-  const caveatWrap = el('div');
-  caveatWrap.appendChild(caveat);
-  if (disabled.length) {
-    caveatWrap.appendChild(
-      el('p', 'hint', `Not available in this build: ${disabled.join(', ')}. Absence of a result is not evidence of authenticity.`)
-    );
-  }
 
   const meta = el('p', 'result-meta');
   const metaBits = [];
@@ -199,7 +171,7 @@ function renderAnalysis(result, target) {
   metaBits.push('local analysis');
   meta.textContent = metaBits.join(' · ');
 
-  target.append(head, summary, grid, caveatWrap, meta);
+  target.append(head, summary, grid, caveat, meta);
 }
 
 function appendSyncNote(target, sync) {
@@ -208,17 +180,55 @@ function appendSyncNote(target, sync) {
   note.textContent = sync.saved
     ? 'Saved to your account history.'
     : `Local result only. ${sync.error || 'The result was not saved.'}`;
+  if (!sync.saved) {
+    const settingsButton = el('button', '', 'Open settings');
+    settingsButton.type = 'button';
+    settingsButton.addEventListener('click', () => switchView('settings', { focus: true }));
+    note.appendChild(settingsButton);
+  }
   target.appendChild(note);
 }
 
-function switchView(view) {
+function switchView(view, { focus = false } = {}) {
   if (!VIEW_TITLES[view]) return;
-  $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.view === view));
+  $$('.nav-item').forEach((item) => {
+    const active = item.dataset.view === view;
+    item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  });
   $$('.view').forEach((panel) => panel.classList.toggle('active', panel.dataset.viewPanel === view));
   $('#viewTitle').textContent = VIEW_TITLES[view];
 
   if (view === 'history') loadHistory();
   if (view === 'settings') syncSettingsForm();
+  if (focus) $('#viewTitle').focus();
+}
+
+function loadExample() {
+  const demo = SCAN_COPY[app.scanMode].demo;
+  if (app.scanMode === 'message') {
+    $('#messageInput').value = demo;
+    $('#messageCount').textContent = demo.length.toLocaleString();
+  } else {
+    $('#linkInput').value = demo;
+  }
+  setStatus($('#scanStatus'), 'Example loaded. Run a local check when ready.');
+}
+
+function syncOnboarding() {
+  const panel = $('#onboardingPanel');
+  if (panel) panel.hidden = Boolean(app.state?.settings?.onboardingDone);
+}
+
+async function dismissOnboarding() {
+  const panel = $('#onboardingPanel');
+  if (panel) panel.hidden = true;
+  try {
+    app.state = await bridge.saveSettings({ onboardingDone: true });
+  } catch {
+    // The guide stays hidden for this session even if the preference cannot be written.
+  }
 }
 
 function switchScanMode(mode) {
@@ -228,24 +238,24 @@ function switchScanMode(mode) {
     const active = tab.dataset.scanMode === mode;
     tab.classList.toggle('active', active);
     tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    tab.tabIndex = active ? 0 : -1;
   });
   $$('[data-scan-panel]').forEach((panel) => panel.classList.toggle('active', panel.dataset.scanPanel === mode));
   $('#scanHeading').textContent = SCAN_COPY[mode].heading;
   $('#scanHint').textContent = SCAN_COPY[mode].hint;
   $('#scanResult').hidden = true;
   setStatus($('#scanStatus'), '');
-  $('#demoButton').textContent = mode === 'style' ? 'Load sample text' : mode === 'link' ? 'Load example link' : 'Load example message';
+  $('#demoButton').textContent = mode === 'link' ? 'Load example link' : 'Load example message';
 }
 
 function currentScanInput() {
-  if (app.scanMode === 'message') return { kind: 'message', value: $('#messageInput').value };
-  if (app.scanMode === 'link') return { kind: 'link', value: $('#linkInput').value };
-  return { kind: 'text', value: $('#styleInput').value };
+  if (app.scanMode === 'message') return { kind: 'message', value: $('#messageInput').value, channel: $('#messageChannel').value };
+  return { kind: 'link', value: $('#linkInput').value };
 }
 
 async function runScan({ save = false } = {}) {
   if (app.busy) return;
-  const { kind, value } = currentScanInput();
+  const { kind, value, channel } = currentScanInput();
   const status = $('#scanStatus');
   const target = $('#scanResult');
   const localButton = $('#scanLocalButton');
@@ -258,21 +268,29 @@ async function runScan({ save = false } = {}) {
 
   try {
     let response;
-    if (kind === 'message') response = await bridge.analyzeMessage({ text: value, save });
-    else if (kind === 'link') response = await bridge.analyzeLink({ url: value, save });
-    else response = await bridge.analyzeText({ text: value, save });
+    if (kind === 'message') response = await bridge.analyzeMessage({ text: value, channel, save });
+    else response = await bridge.analyzeLink({ url: value, save });
 
     if (!response?.ok) {
-      setStatus(status, response?.error || 'The check could not be completed.', 'error');
+      setStatus(status, response?.error || 'The check could not be completed.', 'error', {
+        label: 'Try again',
+        onClick: () => runScan({ save })
+      });
       return;
     }
 
     renderAnalysis(response.result, target);
     appendSyncNote(target, response.sync);
     setStatus(status, save ? 'Analysis complete.' : 'Local analysis complete. Nothing was uploaded.', 'ok');
-    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    target.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'nearest'
+    });
   } catch {
-    setStatus(status, 'The check failed unexpectedly. Try again.', 'error');
+    setStatus(status, 'The check failed unexpectedly. Your input is still here.', 'error', {
+      label: 'Try again',
+      onClick: () => runScan({ save })
+    });
   } finally {
     app.busy = false;
     localButton.disabled = false;
@@ -292,52 +310,6 @@ async function checkClipboard() {
   setStatus($('#scanStatus'), 'Clipboard checked locally. Nothing was uploaded.', 'ok');
 }
 
-async function pickFile() {
-  const response = await bridge.pickFile();
-  if (!response?.ok) {
-    if (!response?.canceled && response?.error) toast(response.error);
-    return;
-  }
-  app.file = response.file;
-  $('#fileName').textContent = response.file.fileName;
-  const size = response.file.size > 1024 * 1024
-    ? `${(response.file.size / 1024 / 1024).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(response.file.size / 1024))} KB`;
-  $('#fileMeta').textContent = `${response.file.mimeType} · ${size} · read in memory only`;
-  $('#analyzeFileButton').disabled = false;
-  $('#saveFileButton').disabled = !app.state?.hasToken;
-  $('#fileResult').hidden = true;
-  setStatus($('#fileStatus'), '');
-}
-
-async function analyzeFile({ save = false } = {}) {
-  if (!app.file || app.busy) return;
-  const status = $('#fileStatus');
-  const target = $('#fileResult');
-  app.busy = true;
-  $('#analyzeFileButton').disabled = true;
-  $('#saveFileButton').disabled = true;
-  setStatus(status, save ? 'Analysing locally, then saving to your account…' : 'Reading and analysing the file locally…');
-
-  try {
-    const response = await bridge.analyzeFile({ fileToken: app.file.token, save });
-    if (!response?.ok) {
-      setStatus(status, response?.error || 'The file could not be analysed.', 'error');
-      return;
-    }
-    renderAnalysis(response.result, target);
-    appendSyncNote(target, response.sync);
-    setStatus(status, save ? 'File analysis complete.' : 'Local analysis complete. The file was not uploaded.', 'ok');
-    target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  } catch {
-    setStatus(status, 'The file could not be analysed.', 'error');
-  } finally {
-    app.busy = false;
-    $('#analyzeFileButton').disabled = false;
-    $('#saveFileButton').disabled = !app.state?.hasToken;
-  }
-}
-
 async function loadHistory() {
   const list = $('#historyList');
   const status = $('#historyStatus');
@@ -354,7 +326,10 @@ async function loadHistory() {
       limit: 30
     });
     if (!response?.ok) {
-      setStatus(status, response?.error || 'History could not be loaded.', 'error');
+      setStatus(status, response?.error || 'History could not be loaded.', 'error', {
+        label: 'Retry',
+        onClick: loadHistory
+      });
       return;
     }
 
@@ -366,7 +341,8 @@ async function loadHistory() {
     }
 
     for (const item of response.items) {
-      const risk = /high risk/i.test(item.verdict || '')
+      const archived = ['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine'].includes(item.type);
+      const risk = archived ? 'uncertain' : /high risk/i.test(item.verdict || '')
         ? 'high'
         : /uncertain|inconclusive|anomal/i.test(item.verdict || '')
           ? 'uncertain'
@@ -376,12 +352,12 @@ async function loadHistory() {
 
       const main = el('div', 'history-main');
       main.appendChild(el('b', '', item.title || item.verdict || 'Analysis'));
-      const detail = [item.verdict, item.summary].filter(Boolean).join(' · ');
+      const detail = archived ? 'Archived result. Open your account history to review it.' : [item.verdict, item.summary].filter(Boolean).join(' · ');
       main.appendChild(el('span', '', detail.slice(0, 220)));
       row.appendChild(main);
 
       const score = el('div', 'history-score');
-      score.textContent = Number.isFinite(Number(item.score)) ? String(item.score) : '—';
+      score.textContent = item.score == null || !['message', 'link'].includes(item.type) ? '—' : String(item.score);
       score.appendChild(el('small', '', item.createdAt ? ` · ${new Date(item.createdAt).toLocaleDateString()}` : ''));
       row.appendChild(score);
 
@@ -389,7 +365,10 @@ async function loadHistory() {
     }
     setStatus(status, `${response.items.length} result(s) loaded.`, 'ok');
   } catch {
-    setStatus(status, 'History could not be loaded.', 'error');
+    setStatus(status, 'History could not be loaded. Local checks still work.', 'error', {
+      label: 'Retry',
+      onClick: loadHistory
+    });
   }
 }
 
@@ -410,11 +389,20 @@ function syncSettingsForm() {
 function renderAccountState() {
   if (!app.state) return;
   const connected = Boolean(app.state.hasToken);
+  const storage = app.state.encryptionAvailable ? 'OS credential store' : 'This session only';
   const pill = $('#accountPill');
   pill.classList.toggle('connected', connected);
+  pill.title = connected
+    ? 'Account connected. Saved history is available when the server is reachable.'
+    : 'Offline checks only. Connect an account to save history.';
   $('#accountLabel').textContent = connected ? 'Account connected' : 'Offline only';
+  $('#syncState').textContent = connected ? 'Save and history on' : 'Local checks only';
+  $('#tokenState').textContent = storage;
+  $('#accountSummary').textContent = connected
+    ? `${app.accountEmail ? `Connected as ${app.accountEmail}. ` : 'Account connected. '}Saved history needs a reachable FutureX server.`
+    : 'No account connected. Local scans, clipboard checks and link checks work without internet.';
+  $('#testConnection').hidden = !connected;
   $('#scanSaveButton').disabled = !connected || app.busy;
-  $('#saveFileButton').disabled = !connected || !app.file || app.busy;
   $('#disconnectButton').hidden = !connected;
   $('#appVersion').textContent = app.state.version || '—';
   $('#engineVersion').textContent = app.state.engineVersion || '—';
@@ -442,11 +430,12 @@ async function connectAccount(event) {
       return;
     }
     app.state = response.state;
+    app.accountEmail = response.user?.email || '';
     syncSettingsForm();
     setStatus(status, `Connected as ${response.user?.email || 'your account'}.`, 'ok');
     toast('Account connected. Save buttons are now available.');
   } catch {
-    setStatus(status, 'The account could not be connected.', 'error');
+    setStatus(status, 'The account could not be connected. Local checks still work.', 'error');
   } finally {
     button.disabled = false;
   }
@@ -454,10 +443,55 @@ async function connectAccount(event) {
 
 async function disconnectAccount() {
   const status = $('#accountStatus');
+  const encrypted = Boolean(app.state?.encryptionAvailable);
   const response = await bridge.disconnectAccount();
   app.state = response;
+  app.accountEmail = '';
   syncSettingsForm();
-  setStatus(status, 'Disconnected. The encrypted token was removed from this computer.', 'ok');
+  setStatus(
+    status,
+    encrypted
+      ? 'Disconnected. The saved token was removed from this computer.'
+      : 'Disconnected. The session token was cleared.',
+    'ok'
+  );
+}
+
+async function testConnection() {
+  const status = $('#accountStatus');
+  const button = $('#testConnection');
+  button.disabled = true;
+  setStatus(status, 'Testing the saved token…');
+  try {
+    const response = await bridge.listHistory({ type: 'all', limit: 1 });
+    if (!response?.ok) {
+      setStatus(status, response?.error || 'The saved token could not be verified.', 'error', {
+        label: 'Reconnect',
+        onClick: () => $('#tokenInput').focus()
+      });
+      return;
+    }
+    setStatus(status, 'Connection verified. Saved history is reachable.', 'ok');
+  } catch {
+    setStatus(status, 'Connection test failed. Local checks still work.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function openSitePage(path, statusNode = null) {
+  try {
+    const base = (app.state?.settings?.apiBase || 'http://localhost:3000').replace(/\/+$/, '');
+    bridge.openExternal(`${base}${path}`).then((response) => {
+      if (response?.ok === false) {
+        setStatus(statusNode, 'The page could not be opened. Check the API address in Settings.', 'error');
+      }
+    }).catch(() => {
+      setStatus(statusNode, 'The page could not be opened. Check the API address in Settings.', 'error');
+    });
+  } catch {
+    setStatus(statusNode, 'The page could not be opened. Check the API address in Settings.', 'error');
+  }
 }
 
 async function savePreference(patch, statusNode) {
@@ -476,9 +510,18 @@ async function checkUpdates() {
   setStatus(status, 'Checking the configured update feed…');
   try {
     const response = await bridge.checkUpdates();
-    setStatus(status, response?.message || 'No update information was returned.', response?.status === 'failed' ? 'error' : '');
+    const failed = response?.status === 'failed';
+    setStatus(
+      status,
+      response?.message || 'No update information was returned.',
+      failed ? 'error' : '',
+      failed ? { label: 'Try again', onClick: checkUpdates } : null
+    );
   } catch {
-    setStatus(status, 'The update check failed.', 'error');
+    setStatus(status, 'The update check failed.', 'error', {
+      label: 'Try again',
+      onClick: checkUpdates
+    });
   } finally {
     button.disabled = false;
   }
@@ -486,19 +529,41 @@ async function checkUpdates() {
 
 function bind() {
   $$('[data-view]').forEach((button) => {
-    button.addEventListener('click', () => switchView(button.dataset.view));
+    button.addEventListener('click', () => switchView(button.dataset.view, { focus: true }));
   });
 
   $$('[data-scan-mode]').forEach((tab) => {
     tab.addEventListener('click', () => switchScanMode(tab.dataset.scanMode));
+    tab.addEventListener('keydown', (event) => {
+      const tabKey = {
+        ArrowLeft: app.scanMode === 'link' ? 'message' : 'link',
+        ArrowRight: app.scanMode === 'link' ? 'message' : 'link',
+        Home: 'message',
+        End: 'link'
+      }[event.key];
+      if (!tabKey) return;
+      event.preventDefault();
+      switchScanMode(tabKey);
+      $$('[data-scan-mode]').find((item) => item.dataset.scanMode === tabKey).focus();
+    });
   });
 
-  $('#demoButton').addEventListener('click', () => {
-    const demo = SCAN_COPY[app.scanMode].demo;
-    if (app.scanMode === 'message') $('#messageInput').value = demo;
-    else if (app.scanMode === 'link') $('#linkInput').value = demo;
-    else $('#styleInput').value = demo;
-    setStatus($('#scanStatus'), 'Example loaded. Run a local check when ready.');
+  $('#demoButton').addEventListener('click', loadExample);
+
+  $('#onboardingDismiss').addEventListener('click', dismissOnboarding);
+  $('#onboardingExample').addEventListener('click', () => {
+    switchScanMode('message');
+    loadExample();
+    $('#messageInput').focus();
+  });
+  $('#onboardingHelp').addEventListener('click', () => {
+    const details = $('#offlineHelp');
+    details.open = true;
+    details.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'nearest'
+    });
+    details.querySelector('summary').focus();
   });
 
   $('#messageInput').addEventListener('input', () => {
@@ -516,25 +581,40 @@ function bind() {
   $('#scanSaveButton').addEventListener('click', () => runScan({ save: true }));
   $('#clipboardButton').addEventListener('click', checkClipboard);
 
-  $('#pickFileButton').addEventListener('click', pickFile);
-  $('#analyzeFileButton').addEventListener('click', () => analyzeFile());
-  $('#saveFileButton').addEventListener('click', () => analyzeFile({ save: true }));
+  $('#offlineHelpSettings').addEventListener('click', () => {
+    switchView('settings', { focus: true });
+    $('#apiBase').focus();
+  });
+  $('#offlineHelpCentre').addEventListener('click', () => openSitePage('/help', $('#helpStatus')));
+  $('#offlineHelpStatus').addEventListener('click', () => openSitePage('/status', $('#helpStatus')));
 
   $('#refreshHistory').addEventListener('click', loadHistory);
   $('#historyType').addEventListener('change', loadHistory);
 
   $('#accountForm').addEventListener('submit', connectAccount);
   $('#disconnectButton').addEventListener('click', disconnectAccount);
+  $('#testConnection').addEventListener('click', testConnection);
   $('#notifyToggle').addEventListener('change', () => {
     savePreference({ notify: $('#notifyToggle').checked }, $('#preferencesStatus'));
   });
   $('#localeSelect').addEventListener('change', () => {
     savePreference({ locale: $('#localeSelect').value }, $('#preferencesStatus'));
   });
+  $('#showOnboarding').addEventListener('click', () => {
+    switchView('scan', { focus: true });
+    $('#onboardingPanel').hidden = false;
+    $('#onboardingDismiss').focus();
+  });
 
   $('#checkUpdates').addEventListener('click', checkUpdates);
-  $('#privacyLink').addEventListener('click', () => bridge.openExternal(`${app.state.settings.apiBase.replace(/\/+$/, '')}/privacy`));
-  $('#githubLink').addEventListener('click', () => bridge.openExternal('https://github.com/18-Kevin/FutureX-lab'));
+  $('#privacyLink').addEventListener('click', () => openSitePage('/privacy', $('#siteLinksStatus')));
+  $('#settingsHelp').addEventListener('click', () => openSitePage('/help', $('#siteLinksStatus')));
+  $('#settingsStatus').addEventListener('click', () => openSitePage('/status', $('#siteLinksStatus')));
+  $('#githubLink').addEventListener('click', () => {
+    bridge.openExternal('https://github.com/18-Kevin/FutureX-lab').catch(() => {
+      setStatus($('#siteLinksStatus'), 'The project page could not be opened.', 'error');
+    });
+  });
 
   bridge.onClipboardResult((payload) => {
     if (!payload?.result) return;
@@ -544,24 +624,44 @@ function bind() {
     setStatus($('#scanStatus'), 'Clipboard checked locally from the shortcut.', 'ok');
   });
 
-  bridge.onNavigate((view) => switchView(view));
+  bridge.onNavigate((view) => switchView(view, { focus: true }));
+}
+
+function renderFatal(message, detail = '') {
+  const main = el('main', 'fatal');
+  main.appendChild(el('h1', '', message));
+  if (detail) main.appendChild(el('p', '', detail));
+  const actions = el('div', 'actions');
+  const retry = el('button', 'btn primary', 'Retry');
+  retry.type = 'button';
+  retry.addEventListener('click', () => location.reload());
+  actions.appendChild(retry);
+  main.appendChild(actions);
+  document.body.replaceChildren(main);
 }
 
 async function init() {
   if (!bridge) {
-    document.body.textContent = 'This page must be opened inside the FutureX Lab desktop app.';
+    renderFatal(
+      'Open FutureX Lab from the desktop app',
+      'This window is missing the secure app bridge. Quit this window and relaunch the installed application.'
+    );
     return;
   }
 
   try {
     app.state = await bridge.getState();
   } catch {
-    document.body.textContent = 'FutureX Lab could not start its local engine.';
+    renderFatal(
+      'The local engine could not start',
+      'Your saved settings were not changed. Retry once; if this continues, reinstall the app or review the desktop troubleshooting notes.'
+    );
     return;
   }
 
   bind();
   renderAccountState();
+  syncOnboarding();
   switchScanMode('message');
   const updateNote = app.state.updateFeedConfigured
     ? 'A signed update feed is configured for this build.'

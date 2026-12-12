@@ -9,11 +9,8 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/account.css?v=5" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
 
 </head>
 <body id="top">
@@ -25,9 +22,9 @@
         <span><b>Future<em>X</em></b><small>Lab</small></span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a class="nav-link" href="/#trust">Trust analyzers</a>
-        <a class="nav-link" href="/#scanner">Message scanner</a>
-        <a class="nav-link" href="/#authenticity">Authenticity</a>
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -37,16 +34,16 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
         </button>
         <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
-        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
         <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
       </div>
     </div>
   </header>
   <div class="mobile-menu" id="mobileMenu">
     <div class="container">
-      <a href="/#trust">Trust analyzers <span>01</span></a>
-      <a href="/#scanner">Message scanner <span>02</span></a>
-      <a href="/#authenticity">Authenticity <span>03</span></a>
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -82,7 +79,7 @@
           <p class="legal-note"><strong>Review status.</strong> This page describes the shipped software in plain language. It is not legal advice. The operator of a public deployment must have it reviewed by a qualified lawyer for the hosting region, consumer-law obligations and provider contracts before relying on it.</p>
 
     <h2 id="service">1. The service</h2>
-    <p>FutureX Lab provides deterministic analyzers for messages, links, privacy policies, terms, platform practices and website credibility; provenance checks for text, documents, images and video; an account area; a browser extension; and a Windows desktop app. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
+    <p>FutureX Lab provides deterministic analyzers for messages, links, privacy policies, terms and public website evidence; an account area; a browser extension; and a Windows desktop app. Some features require an account. The service is a research and productivity tool, not a law firm, detector service, certification body or emergency service.</p>
 
     <h2 id="accounts">2. Accounts</h2>
     <ul>
@@ -108,7 +105,8 @@
     <p>Uploaded image, video and document bytes are processed in memory and are not kept as files. Short previews, results and metadata are stored as described in the <a href="/privacy">Privacy Policy</a>. Do not submit material you are not allowed to share with the configured AI provider.</p>
 
     <h2 id="results">5. Results and AI limits</h2>
-    <p>Analyzers use deterministic rules and signals, but they see only the material supplied and cannot verify facts, intent or context. Confidence labels describe evidence coverage, not a guarantee. AI explanations can be incomplete or wrong; they are generated from the findings and a short excerpt and must be checked against the source.</p>
+    <p>Analyzers use deterministic rules and signals, but they see only the material supplied and cannot verify facts, intent or context. Confidence labels describe evidence coverage, not a guarantee. General guidance is a starting point. X Lab AI explains saved reports using their original findings.</p>
+    <p>X Lab AI offers general defensive guidance and explains reports owned by your account. It uses saved analysis evidence and cannot alter the report or its verdict.</p>
     <p>Nothing in the service is legal advice, a legal opinion, a compliance certification, a forensic determination or proof that content was generated by AI. Read the <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a> before relying on a result. Always review the evidence and obtain professional advice where the stakes are high.</p>
 
     <h2 id="thirdparty">6. Third-party material</h2>
@@ -139,13 +137,13 @@
     <div class="container footer-main">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
-        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
       </div>
       <div class="footer-col">
         <h3>Tools</h3>
-        <a href="/#trust">Trust analyzers</a>
-        <a href="/#scanner">Message scanner</a>
-        <a href="/#authenticity">Authenticity</a>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">
@@ -175,7 +173,7 @@
       </div>
     </div>
   </footer>
-  <script src="/site.js?v=2"></script>
+  <script src="/site.js?v=6"></script>
 
 </body>
 </html>

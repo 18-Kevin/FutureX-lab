@@ -27,13 +27,15 @@
   }
 
   /* Add the double-submit CSRF header to every same-origin API mutation. */
-  let csrfToken = readCookie('fx_csrf');
-  const csrfReady = nativeFetch('/api/csrf', { credentials: 'same-origin' })
-    .then((response) => (response.ok ? response.json() : null))
-    .then((data) => {
-      if (data?.csrfToken) csrfToken = data.csrfToken;
-    })
-    .catch(() => {});
+  let pendingCsrf;
+  function fetchCsrf() {
+    pendingCsrf ||= nativeFetch('/api/csrf', { credentials: 'same-origin', cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => readCookie('fx_csrf') || data?.csrfToken || '')
+      .catch(() => '')
+      .finally(() => { pendingCsrf = null; });
+    return pendingCsrf;
+  }
 
   window.fetch = async function futurexFetch(input, init = {}) {
     const method = String(
@@ -42,10 +44,7 @@
     const mutation = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
     if (mutation && sameOriginApi(input)) {
-      if (!csrfToken) {
-        await csrfReady.catch(() => {});
-        csrfToken = csrfToken || readCookie('fx_csrf');
-      }
+      const csrfToken = readCookie('fx_csrf') || await fetchCsrf();
       const headers = new Headers(init.headers || (typeof input === 'object' ? input.headers : undefined));
       if (csrfToken && !headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrfToken);
       init = { credentials: 'same-origin', ...init, headers };
@@ -85,7 +84,9 @@
 
   let consent = readLocalConsent();
   let consentModal = null;
+  let modalTrigger = null;
   let consentBanner = null;
+  let bannerSize = null;
   let serverConsentKnown = false;
 
   function analyticsAllowed() {
@@ -103,7 +104,7 @@
       version: CONSENT_VERSION,
       updatedAt: new Date().toISOString()
     };
-    localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
+    try { localStorage.setItem(CONSENT_KEY, JSON.stringify(consent)); } catch { /* in-memory preference */ }
     applyConsentCookie();
     closeBanner();
     closeModal();
@@ -141,22 +142,30 @@
   window.fxTrack = track;
   window.fxConsent = () => ({ ...(consent || defaultConsent()) });
 
+  // Error telemetry is intentionally coarse: the event name and current page
+  // only, never messages, stack traces, form values or report content.
+  window.addEventListener('error', () => track('client_error', { kind: 'runtime' }));
+  window.addEventListener('unhandledrejection', () => track('client_error', { kind: 'promise' }));
+
   function bannerHtml() {
     return `
-      <div class="consent-banner" role="dialog" aria-labelledby="consentTitle" aria-describedby="consentCopy">
-        <h2 id="consentTitle">Your data, your call.</h2>
-        <p id="consentCopy">Essential storage keeps you signed in and protects forms. Optional analytics help us understand which tools are useful. Nothing optional runs before you choose. <a href="/cookies">Read the cookie notice</a>.</p>
+      <section class="consent-banner" aria-labelledby="consentTitle" aria-describedby="consentCopy">
+        <h2 id="consentTitle">Cookie preferences</h2>
+        <p id="consentCopy">Essential storage keeps you signed in and protects forms. Optional analytics start only if you allow them. <a href="/cookies">Read the cookie notice</a>.</p>
         <div class="consent-actions">
-          <button class="btn btn-primary" type="button" data-consent="all">Accept all</button>
-          <button class="btn" type="button" data-consent="essential">Reject optional</button>
+          <button class="btn consent-choice" type="button" data-consent="all">Accept all</button>
+          <button class="btn consent-choice" type="button" data-consent="essential">Reject optional</button>
           <button class="btn" type="button" data-consent="custom">Customize</button>
         </div>
-      </div>`;
+      </section>`;
   }
 
   function closeBanner() {
     consentBanner?.remove();
     consentBanner = null;
+    bannerSize?.disconnect();
+    bannerSize = null;
+    document.body.style.removeProperty('--cookie-offset');
   }
 
   function showBanner() {
@@ -165,62 +174,75 @@
     host.innerHTML = bannerHtml();
     consentBanner = host.firstElementChild;
     document.body.appendChild(consentBanner);
-    consentBanner.querySelector('[data-consent="all"]')?.focus();
+    const syncSize = () => {
+      if (consentBanner) document.body.style.setProperty('--cookie-offset', `${consentBanner.offsetHeight + 26}px`);
+    };
+    syncSize();
+    if ('ResizeObserver' in window) {
+      bannerSize = new ResizeObserver(syncSize);
+      bannerSize.observe(consentBanner);
+    }
   }
 
   function modalHtml() {
     const current = consent || defaultConsent();
     return `
-      <div class="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consentSettingsTitle">
+      <dialog class="consent-modal" aria-labelledby="consentSettingsTitle">
         <div class="consent-card">
           <p class="eyebrow no-rule">Cookie settings</p>
-          <h2 id="consentSettingsTitle">Choose what runs.</h2>
+          <h2 id="consentSettingsTitle" tabindex="-1">Manage your preferences</h2>
           <p>You can change these choices at any time from the footer. Rejecting optional storage does not block the analyzers or your account.</p>
           <div class="consent-group">
             <div><h3>Essential</h3><p>Session cookie, CSRF protection and your consent choice. Always on because the service cannot work without them.</p></div>
-            <label class="switch"><input type="checkbox" checked disabled aria-label="Essential storage is always on" /><span></span></label>
+            <span class="consent-required">Always on</span>
           </div>
           <div class="consent-group">
             <div><h3>Analytics</h3><p>First-party page and feature counts used in aggregate to improve the product. No advertising, cross-site tracking, precise location or raw analysis content.</p></div>
-            <label class="switch"><input id="consentAnalytics" type="checkbox" ${current.analytics ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentAnalytics" type="checkbox" aria-label="Optional analytics" ${current.analytics ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
             <div><h3>Preferences</h3><p>Remembers interface choices such as reduced effects and your preferred analyzer. Stored locally; not used for advertising.</p></div>
-            <label class="switch"><input id="consentPreferences" type="checkbox" ${current.preferences ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentPreferences" type="checkbox" aria-label="Interface preferences" ${current.preferences ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
             <div><h3>Product updates</h3><p>Optional marketing email about new tools or research. You can unsubscribe at any time; security and account emails are separate.</p></div>
-            <label class="switch"><input id="consentMarketing" type="checkbox" ${current.marketing ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentMarketing" type="checkbox" aria-label="Product updates" ${current.marketing ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
             <div><h3>Custom cursor</h3><p>A small optional pointer effect on desktop. It is off by default and never appears on touch devices or with reduced motion enabled.</p></div>
-            <label class="switch"><input id="consentCursor" type="checkbox" ${cursorEnabled() ? 'checked' : ''} /><span></span></label>
+            <label class="switch"><input id="consentCursor" type="checkbox" aria-label="Custom cursor" ${cursorEnabled() ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="form-actions">
             <button class="btn btn-primary" type="button" data-consent-save>Save choices</button>
-            <button class="btn" type="button" data-consent-all>Accept all</button>
+            <button class="btn" type="button" data-consent-reject>Reject optional</button>
             <button class="btn" type="button" data-consent-close>Cancel</button>
           </div>
         </div>
-      </div>`;
+      </dialog>`;
   }
 
   function openModal() {
-    closeBanner();
     if (consentModal) return;
+    modalTrigger = document.activeElement;
     const host = document.createElement('div');
     host.innerHTML = modalHtml();
     consentModal = host.firstElementChild;
     document.body.appendChild(consentModal);
     consentModal.classList.add('open');
+    consentModal.showModal();
     document.body.classList.add('no-scroll');
-    consentModal.querySelector('[data-consent-save]')?.focus();
+    consentModal.querySelector('#consentSettingsTitle')?.focus();
   }
 
   function closeModal() {
-    consentModal?.remove();
+    if (!consentModal) return;
+    consentModal.close();
+    consentModal.remove();
     consentModal = null;
     document.body.classList.remove('no-scroll');
+    if (modalTrigger?.isConnected) modalTrigger.focus();
+    modalTrigger = null;
+    if (!consent) showBanner();
   }
 
   function cursorEnabled() {
@@ -268,8 +290,9 @@
       closeModal();
       return;
     }
-    if (event.target.closest('[data-consent-all]')) {
-      saveConsent({ analytics: true, preferences: true, marketing: true });
+    if (event.target.closest('[data-consent-reject]')) {
+      applyCursor(false);
+      saveConsent({ analytics: false, preferences: false, marketing: false });
       return;
     }
     if (event.target.closest('[data-consent-save]')) {
@@ -283,7 +306,22 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && consentModal) closeModal();
+    if (!consentModal) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeModal();
+    } else if (event.key === 'Tab') {
+      const items = consentModal.querySelectorAll('button:not([disabled]), input:not([disabled])');
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !consentModal.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !consentModal.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
   });
 
   async function syncConsent() {
@@ -298,7 +336,7 @@
           ...data.consent,
           version: CONSENT_VERSION
         };
-        localStorage.setItem(CONSENT_KEY, JSON.stringify(consent));
+        try { localStorage.setItem(CONSENT_KEY, JSON.stringify(consent)); } catch { /* in-memory preference */ }
         applyConsentCookie();
         closeBanner();
       } else if (data.authenticated && consent) {
@@ -321,13 +359,48 @@
 
   if (cursorEnabled()) applyCursor(true);
 
+  async function showRelease() {
+    try {
+      const response = await fetch('/api/version');
+      if (!response.ok) return;
+      const release = await response.json();
+      if (!release.appVersion || !release.engineVersion) return;
+
+      const label = document.createElement('small');
+      label.className = 'release-label';
+      label.append(`FutureX Lab ${release.appVersion} · FTE ${release.engineVersion} · `);
+      if (/^[0-9a-f]{40}$/.test(release.commit || '')) {
+        const source = document.createElement('a');
+        source.href = `https://github.com/18-Kevin/FutureX-lab/commit/${release.commit}`;
+        source.textContent = `Commit ${release.commit.slice(0, 12)}`;
+        source.title = release.commit;
+        label.append(source);
+      } else {
+        label.append('Commit unavailable');
+      }
+      (document.querySelector('footer') || document.querySelector('main'))?.after(label);
+
+      if (release.staging) {
+        const notice = document.createElement('p');
+        notice.className = 'staging-notice';
+        notice.textContent = 'Staging preview. Use a test account and sample content only.';
+        document.querySelector('main')?.before(notice);
+      }
+    } catch {
+      // Release information does not block navigation or the analyzers.
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    showRelease();
     fetch('/api/auth/me', { credentials: 'same-origin' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (!data?.user) return;
         document.querySelectorAll('[data-auth-link]').forEach((link) => {
-          link.textContent = 'Dashboard';
+          const label = link.querySelector('span');
+          if (label) label.textContent = 'Dashboard';
+          else link.textContent = 'Dashboard';
           link.href = '/dashboard';
         });
         document.querySelectorAll('[data-signin]').forEach((link) => {

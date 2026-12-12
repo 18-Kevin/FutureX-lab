@@ -18,14 +18,27 @@
     firstName: $('#firstName'),
     statTotal: $('#statTotal'),
     statRecent: $('#statRecent'),
-    statAverage: $('#statAverage'),
+    statEmail: $('#statEmail'),
     historyList: $('#historyList'),
     historyFilter: $('#historyFilter'),
+    historySearch: $('#historySearch'),
     historyPrev: $('#historyPrev'),
     historyNext: $('#historyNext'),
     historyPageLabel: $('#historyPageLabel'),
     clearHistory: $('#clearHistory'),
     activityList: $('#activityList'),
+    notificationList: $('#notificationList'),
+    onboardingPanel: $('#onboardingPanel'),
+    onboardingSteps: $('#onboardingSteps'),
+    feedbackForm: $('#feedbackForm'),
+    feedbackCategory: $('#feedbackCategory'),
+    feedbackRating: $('#feedbackRating'),
+    feedbackMessage: $('#feedbackMessage'),
+    feedbackReport: $('#feedbackReport'),
+    feedbackConsent: $('#feedbackConsent'),
+    feedbackSubmit: $('#feedbackSubmit'),
+    feedbackError: $('#feedbackError'),
+    feedbackStatus: $('#feedbackStatus'),
     accountFacts: $('#accountFacts'),
     verificationState: $('#verificationState'),
     resendVerification: $('#resendVerification'),
@@ -76,7 +89,7 @@
   const TYPE_LABELS = {
     message: 'Message scan',
     link: 'Link scan',
-    authenticity: 'Content authenticity',
+    authenticity: 'Archived authenticity',
     privacy: 'Privacy policy',
     terms: 'Terms & conditions',
     platform: 'App / platform',
@@ -88,7 +101,6 @@
     refine: 'Writing refinement (legacy)'
   };
 
-  const TRUST_TYPES = new Set(['privacy', 'terms', 'platform', 'website']);
 
   let currentUser = null;
   let stats = null;
@@ -96,6 +108,7 @@
   const historyLimit = 8;
   let historyTotal = 0;
   let historyType = 'all';
+  let historyQuery = '';
   let toastTimer = null;
 
   async function api(path, options = {}) {
@@ -170,18 +183,19 @@
     });
   }
 
+  const ARCHIVED_TYPES = new Set(['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine']);
+  const RISK_TYPES = new Set(['message', 'link']);
+
   function scoreTone(item) {
-    if (item.score === null || item.score === undefined) return 'muted';
-    const score = Number(item.score) || 0;
-    const inverted = !TRUST_TYPES.has(item.type);
-    if (inverted) {
-      if (score < 40) return 'good';
-      if (score < 70) return 'warn';
-      return 'bad';
-    }
-    if (score >= 75) return 'good';
-    if (score >= 55) return 'warn';
-    return 'bad';
+    if (!RISK_TYPES.has(item.type)) return 'muted';
+    const riskLevel = item.metrics?.riskLevel;
+    if (riskLevel === 'high') return 'bad';
+    if (riskLevel === 'uncertain') return 'warn';
+    if (riskLevel === 'low') return 'good';
+    if (/high risk/i.test(item.verdict || '')) return 'bad';
+    if (/uncertain/i.test(item.verdict || '')) return 'warn';
+    if (/no significant risk detected|low risk/i.test(item.verdict || '')) return 'good';
+    return 'muted';
   }
 
   function showGate() {
@@ -201,7 +215,7 @@
     els.navName.textContent = user.name;
     els.navEmail.textContent = user.email;
     els.navAvatar.textContent = initials(user.name);
-    els.navAvatar.style.background = user.profile?.avatarColor || '#d9ff57';
+    els.navAvatar.style.setProperty('--profile-color', user.profile?.avatarColor || '#9bb6ff');
     els.firstName.textContent = user.name.split(/\s+/)[0];
     if (els.adminLink) els.adminLink.hidden = user.role !== 'admin';
     if (els.sessionBadge) {
@@ -212,6 +226,67 @@
     fillProfile(user);
     renderStats(analysisStats, user);
     renderVerification(user);
+    renderOnboarding(user, analysisStats);
+  }
+
+  function onboardingStep(done, title, text, href, cta) {
+    const li = document.createElement('li');
+    li.className = done ? 'is-done' : '';
+    const mark = document.createElement('span');
+    mark.className = 'onboarding-mark';
+    mark.textContent = done ? '✓' : '·';
+    mark.setAttribute('aria-hidden', 'true');
+    const body = document.createElement('div');
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    const detail = document.createElement('small');
+    detail.textContent = text;
+    body.append(heading, detail);
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = done ? 'Review' : cta;
+    link.className = 'btn btn-small';
+    li.append(mark, body, link);
+    return li;
+  }
+
+  function renderOnboarding(user, analysisStats) {
+    if (!els.onboardingPanel || !els.onboardingSteps) return;
+    const verified = Boolean(user.isVerified);
+    const analysed = Number(analysisStats?.total || 0) > 0;
+    els.onboardingPanel.hidden = verified && analysed;
+    if (els.onboardingPanel.hidden) return;
+
+    els.onboardingSteps.replaceChildren(
+      onboardingStep(
+        verified,
+        'Verify your email address',
+        'Recovery and security notices need a verified address. The link expires in 24 hours.',
+        '#securityPanel',
+        'Verify email'
+      ),
+      onboardingStep(
+        analysed,
+        'Run your first analysis',
+        'Paste a suspicious message or inspect a link. Every saved result stays in your private history.',
+        '/tools/message',
+        'Scan a message'
+      ),
+      onboardingStep(
+        false,
+        'Read the evidence, not just the score',
+        'The help centre explains confidence, caveats and how to report a suspected detection error.',
+        '/help',
+        'Open the help centre'
+      ),
+      onboardingStep(
+        false,
+        'Meet X Lab AI',
+        'Ask a follow-up about privacy, scams or a saved report. FTE verdicts are never overridden.',
+        '/help#xlab',
+        'How X Lab AI works'
+      )
+    );
   }
 
   function factRow(label, value, badge) {
@@ -234,7 +309,7 @@
   function renderStats(analysisStats, user) {
     els.statTotal.textContent = analysisStats?.total ?? 0;
     els.statRecent.textContent = analysisStats?.last30Days ?? 0;
-    els.statAverage.textContent = analysisStats?.averageScore ?? '—';
+    els.statEmail.textContent = user.isVerified ? 'Verified' : 'Pending';
 
     els.accountFacts.replaceChildren(
       factRow('Email', user.email),
@@ -281,23 +356,40 @@
   }
 
   function renderActivity(items) {
-    els.activityList.replaceChildren();
+    const host = els.notificationList || els.activityList;
+    if (!host) return;
+    host.replaceChildren();
 
     if (!items.length) {
       const li = document.createElement('li');
-      li.textContent = 'No activity yet. Run your first analysis to start a history.';
-      els.activityList.appendChild(li);
+      li.textContent = 'No account activity yet. Run your first analysis to start a history.';
+      host.appendChild(li);
       return;
     }
 
+    const kinds = {
+      security: 'Security',
+      account: 'Account',
+      profile: 'Profile',
+      consent: 'Privacy',
+      feedback: 'Feedback',
+      analysis: 'Analysis'
+    };
+
     for (const item of items) {
       const li = document.createElement('li');
-      li.textContent = item.label;
+      const badge = document.createElement('span');
+      badge.className = 'notification-kind';
+      badge.textContent = kinds[item.type] || 'Activity';
+      const body = document.createElement('div');
+      const label = document.createElement('strong');
+      label.textContent = item.label;
       const time = document.createElement('time');
       time.dateTime = item.at;
       time.textContent = formatDateTime(item.at);
-      li.appendChild(time);
-      els.activityList.appendChild(li);
+      body.append(label, time);
+      li.append(badge, body);
+      host.appendChild(li);
     }
   }
 
@@ -307,11 +399,26 @@
     if (!items.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
-      empty.append('No saved analyses');
-      if (historyType !== 'all') empty.append(` of type "${TYPE_LABELS[historyType] || historyType}"`);
-      empty.append(' yet. ');
+      if (historyQuery) {
+        empty.append(`No saved analyses match “${historyQuery}”. `);
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'text-button';
+        clear.textContent = 'Clear search';
+        clear.addEventListener('click', () => {
+          historyQuery = '';
+          if (els.historySearch) els.historySearch.value = '';
+          historyOffset = 0;
+          loadHistory();
+        });
+        empty.append(clear, ' ');
+      } else {
+        empty.append('No saved analyses');
+        if (historyType !== 'all') empty.append(` of type "${TYPE_LABELS[historyType] || historyType}"`);
+        empty.append(' yet. ');
+      }
       const link = document.createElement('a');
-      link.href = '/#scanner';
+      link.href = '/tools/message';
       link.textContent = 'Run a scan';
       empty.append(link, ' and it will appear here automatically.');
       els.historyList.appendChild(empty);
@@ -323,14 +430,15 @@
       row.className = 'history-item';
 
       const score = document.createElement('div');
-      score.className = `score-dot ${scoreTone(item)}`;
-      score.textContent = item.score ?? '—';
+      const tone = scoreTone(item);
+      score.className = `score-dot ${tone}`;
+      score.textContent = { bad: 'High', warn: 'Review', good: 'Low' }[tone] || '—';
 
       const body = document.createElement('div');
       const title = document.createElement('h3');
       title.textContent = item.title;
       const summary = document.createElement('p');
-      summary.textContent = item.summary || item.verdict || '';
+      summary.textContent = ARCHIVED_TYPES.has(item.type) ? 'Archived result' : item.summary || item.verdict || '';
       const meta = document.createElement('div');
       meta.className = 'history-meta';
 
@@ -343,7 +451,7 @@
         typeBadge,
         date,
         document.createTextNode(
-          item.confidence && item.confidence !== 'n/a' ? `${item.confidence} confidence` : ''
+          item.confidence === 'low' ? 'Limited evidence' : ''
         )
       );
 
@@ -380,6 +488,7 @@
     els.historyList.innerHTML = '<div class="loading">Loading history…</div>';
     const query = new URLSearchParams({
       type: historyType,
+      q: historyQuery,
       limit: String(historyLimit),
       offset: String(historyOffset)
     });
@@ -408,6 +517,7 @@
     }
     stats = result.data.stats;
     if (currentUser) renderStats(stats, currentUser);
+    if (currentUser) renderOnboarding(currentUser, stats);
     renderActivity(result.data.activity || []);
   }
 
@@ -454,20 +564,25 @@
       TYPE_LABELS[analysis.type] || analysis.type,
       formatDateTime(analysis.createdAt)
     ];
-    if (analysis.score !== null && analysis.score !== undefined) {
-      meta.push(`score ${analysis.score}/100`);
-    }
-    if (analysis.confidence && analysis.confidence !== 'n/a') {
-      meta.push(`${analysis.confidence} confidence`);
-    }
-    meta.push(
-      analysis.ai?.provider ? `AI: ${analysis.ai.provider} / ${analysis.ai.model}` : 'Rules-only analysis'
-    );
+    const archived = ARCHIVED_TYPES.has(analysis.type);
+    if (archived) meta.push('Archived tool');
+    if (analysis.confidence === 'low') meta.push('Limited evidence');
+    if (analysis.metrics?.coverage === 'rules-only') meta.push('Rule-based check only');
+    if (analysis.metrics?.engineVersion) meta.push(`Engine ${analysis.metrics.engineVersion}`);
+    if (analysis.ai?.provider) meta.push(`AI: ${analysis.ai.provider} / ${analysis.ai.model}`);
 
+    const verdict = $('#detailVerdict');
+    verdict.hidden = archived || !analysis.verdict;
+    verdict.textContent = analysis.verdict || '';
+    verdict.dataset.tone = scoreTone(analysis);
+
+    document.dispatchEvent(new CustomEvent('futurex:report', { detail: analysis.id }));
     els.detailTitle.textContent = analysis.title;
     els.detailMeta.textContent = meta.join(' · ');
 
-    els.detailSummary.textContent = analysis.summary || '';
+    els.detailSummary.textContent = archived
+      ? `Historical result from a retired analyzer. ${analysis.summary || ''}`
+      : analysis.summary || '';
     els.detailTakeaways.replaceChildren(
       ...(analysis.takeaways?.length
         ? analysis.takeaways.map((text) => {
@@ -481,7 +596,8 @@
     els.detailSignals.replaceChildren();
     for (const signal of analysis.signals || []) {
       const card = document.createElement('div');
-      card.className = ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
+      const coverage = signal.category === 'coverage' || signal.id === 'ml-not-applied';
+      card.className = coverage ? 'info' : ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
       const title = document.createElement('b');
       title.textContent = `${signal.title}: `;
       card.append(title, document.createTextNode(signal.detail || ''));
@@ -497,6 +613,7 @@
     }
 
     els.detailMetrics.replaceChildren();
+    els.detailMetrics.closest('details').open = false;
     const metrics = analysis.metrics && typeof analysis.metrics === 'object' ? analysis.metrics : {};
     for (const [key, value] of Object.entries(metrics).slice(0, 18)) {
       if (value === null || value === undefined) continue;
@@ -536,6 +653,16 @@
     historyType = els.historyFilter.value;
     historyOffset = 0;
     loadHistory();
+  });
+
+  let historySearchTimer = null;
+  els.historySearch?.addEventListener('input', (event) => {
+    clearTimeout(historySearchTimer);
+    historySearchTimer = setTimeout(() => {
+      historyQuery = event.target.value.trim();
+      historyOffset = 0;
+      loadHistory();
+    }, 300);
   });
 
   els.historyPrev?.addEventListener('click', () => {
@@ -598,7 +725,7 @@
     currentUser = result.data.user;
     els.navName.textContent = currentUser.name;
     els.navAvatar.textContent = initials(currentUser.name);
-    els.navAvatar.style.background = currentUser.profile.avatarColor;
+    els.navAvatar.style.setProperty('--profile-color', currentUser.profile.avatarColor);
     els.firstName.textContent = currentUser.name.split(/\s+/)[0];
     message(els.profileMessage, 'Profile saved.', true);
     toast('Profile updated.');
@@ -718,6 +845,119 @@
     location.reload();
   });
 
+  let feedbackReportsLoaded = false;
+
+  async function loadFeedbackReports() {
+    if (!els.feedbackReport || feedbackReportsLoaded) return;
+    const result = await api('/api/history?type=all&limit=100&offset=0');
+    if (!result.ok) return;
+    feedbackReportsLoaded = true;
+    const list = Array.isArray(result.data.items) ? result.data.items : [];
+    for (const item of list) {
+      const option = document.createElement('option');
+      option.value = item.id;
+      const label = TYPE_LABELS[item.type] || item.type || 'Report';
+      option.textContent = `${label} · ${String(item.title || 'Untitled').slice(0, 70)} · ${item.createdAt ? formatDateTime(item.createdAt) : ''}`;
+      els.feedbackReport.appendChild(option);
+    }
+    if (!list.length) {
+      els.feedbackReport.disabled = true;
+      const option = els.feedbackReport.querySelector('option');
+      if (option) option.textContent = 'No saved reports yet';
+      if (els.feedbackConsent) els.feedbackConsent.disabled = true;
+    }
+  }
+
+  els.feedbackReport?.addEventListener('change', () => {
+    const hasReport = Boolean(els.feedbackReport.value);
+    if (!hasReport && els.feedbackConsent) els.feedbackConsent.checked = false;
+  });
+
+  els.feedbackForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (els.feedbackError) {
+      els.feedbackError.textContent = '';
+      els.feedbackError.hidden = true;
+    }
+    if (els.feedbackStatus) els.feedbackStatus.textContent = '';
+
+    const messageText = els.feedbackMessage?.value.trim() || '';
+    const rating = els.feedbackRating?.value || '';
+    if (messageText.length < 10 && !rating) {
+      if (els.feedbackError) {
+        els.feedbackError.textContent = 'Add a rating or at least 10 characters so the note is actionable.';
+        els.feedbackError.hidden = false;
+      }
+      return;
+    }
+
+    const analysisId = els.feedbackReport?.value || '';
+    const consentToAttach = Boolean(els.feedbackConsent?.checked && analysisId);
+    if (els.feedbackConsent?.checked && !analysisId) {
+      if (els.feedbackError) {
+        els.feedbackError.textContent = 'Choose a saved report, or clear the attachment permission.';
+        els.feedbackError.hidden = false;
+      }
+      return;
+    }
+
+    if (els.feedbackSubmit) {
+      els.feedbackSubmit.disabled = true;
+      els.feedbackSubmit.textContent = 'Sending…';
+    }
+
+    try {
+      const result = await api('/api/feedback', {
+        method: 'POST',
+        body: JSON.stringify({
+          category: els.feedbackCategory?.value || 'other',
+          rating: rating ? Number(rating) : undefined,
+          message: messageText,
+          analysisId: consentToAttach ? analysisId : undefined,
+          consentToAttach,
+          page: location.pathname
+        })
+      });
+      if (!result.ok) {
+        if (result.status === 401) return showGate();
+        throw new Error(result.data.error || 'Feedback could not be sent.');
+      }
+
+      els.feedbackForm.reset();
+      if (els.feedbackConsent) els.feedbackConsent.checked = false;
+      if (els.feedbackStatus) {
+        els.feedbackStatus.textContent = result.data.attachedReport
+          ? 'Feedback received with the report summary you allowed. A person will review it.'
+          : 'Feedback received. A person will review it.';
+      }
+      feedbackReportsLoaded = false;
+      if (els.feedbackReport) {
+        els.feedbackReport.replaceChildren();
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'Do not attach a report';
+        els.feedbackReport.appendChild(option);
+        els.feedbackReport.disabled = false;
+      }
+      if (els.feedbackConsent) els.feedbackConsent.disabled = false;
+      loadFeedbackReports();
+      loadStats();
+    } catch (error) {
+      if (els.feedbackError) {
+        els.feedbackError.textContent =
+          error instanceof TypeError
+            ? 'Could not reach the feedback service. Check your connection and try again.'
+            : error.message;
+        els.feedbackError.hidden = false;
+      }
+    } finally {
+      if (els.feedbackSubmit) {
+        els.feedbackSubmit.disabled = false;
+        els.feedbackSubmit.textContent = 'Send feedback';
+      }
+    }
+  });
+
   async function init() {
     const result = await api('/api/profile');
     if (!result.ok) {
@@ -726,7 +966,7 @@
     }
 
     enter(result.data.user, result.data.analysisStats);
-    await Promise.all([loadStats(), loadHistory()]);
+    await Promise.all([loadStats(), loadHistory(), loadFeedbackReports()]);
   }
 
   init().catch(() => {

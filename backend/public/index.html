@@ -1,600 +1,98 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f2efe6" />
-  <meta name="description" content="FutureX Lab checks suspicious messages, phishing links, policies and digital media for evidence of risk. Free to explore; sign in to scan." />
-  <title>FutureX Lab — Read the system. Make a clearer call.</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
-  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/home.css?v=2" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f1">
+  <meta name="description" content="FutureX Lab helps you inspect the evidence behind messages, websites and the terms you agree to.">
+  <title>Digital trust tools · FutureX Lab Public Beta</title>
+  <link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/brand.css?v=3">
+
+  <link rel="stylesheet" href="/product.css?v=4">
 </head>
-<body>
+<body class="product landing">
   <a class="skip-link" href="#main">Skip to content</a>
-  <div class="cursor-system" aria-hidden="true">
-    <div class="cursor-lens" id="cursorLens"><span class="lens-center" id="cursorCenter"></span></div>
+  <header class="product-header" id="navbar">
+  <div class="product-wrap product-nav">
+    <a class="product-wordmark" href="/" aria-label="FutureX Lab home"><img src="/brand/logo-mark.svg" alt="" width="38" height="38"><span>FXL <small>FutureX Lab</small></span></a>
+    <nav class="product-links" aria-label="Main navigation">
+      <details class="product-tools"><summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#grid"/></svg><span>Tools</span><span class="nav-caret" aria-hidden="true"></span></summary>
+        <div class="product-menu"><a href="/tools/message"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#message"/></svg><span>Message scanner</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/link"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#link"/></svg><span>Link analysis</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/website"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#browser"/></svg><span>Website assessment</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/privacy"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#privacy"/></svg><span>Privacy policy</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/terms"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#terms"/></svg><span>Terms &amp; conditions</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="mobile-product-link" href="/#ecosystem"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#desktop"/></svg><span>Desktop</span></a><a class="mobile-product-link" href="/extension"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#lens"/></svg><span>Trust Lens</span></a><a class="mobile-product-link" href="/about"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#info"/></svg><span>About</span></a></div>
+      </details>
+      <a href="/#ecosystem"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#desktop"/></svg><span class="nav-label">Desktop</span></a>
+      <a href="/extension"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#lens"/></svg><span class="nav-label">Trust Lens</span></a>
+      <a href="/about"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#info"/></svg><span class="nav-label">About</span></a>
+    </nav>
+    <a class="product-account" href="/sign-in" data-auth-link><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#user"/></svg><span>Sign in</span></a>
   </div>
-  <div class="page-progress" id="pageProgress" aria-hidden="true"><span></span></div>
-
-  <header class="site-header" id="navbar">
-    <div class="container header-inner">
-      <a class="brand" href="/" aria-label="FutureX Lab home">
-        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
-        <span><b>Future<em>X</em></b><small>Lab</small></span>
-      </a>
-
-      <nav class="nav-links" aria-label="Main navigation">
-        <a class="nav-link" href="#scanner">Message scanner</a>
-        <a class="nav-link" href="#trust">Policy analyzers</a>
-        <a class="nav-link" href="#authenticity">Authenticity</a>
-        <a class="nav-link" href="/extension">Extension</a>
-        <a class="nav-link" href="/about">About</a>
-      </nav>
-
-      <div class="nav-actions">
-        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
-        </button>
-        <a class="btn btn-small" href="/dashboard" data-account-link>Account</a>
-        <button class="btn btn-primary btn-small" id="authButton" type="button">Sign in</button>
-        <div class="auth-user" id="authUser" hidden>
-          <span class="avatar" id="authAvatar" aria-hidden="true">?</span>
-          <strong id="authUserName"></strong>
-          <a class="btn btn-small" href="/dashboard">Dashboard</a>
-          <button class="btn btn-small" id="authLogout" type="button">Log out</button>
+</header>
+<main id="main">
+  <section class="product-hero product-slide" aria-labelledby="hero-title" id="top">
+    <div class="product-wrap hero-layout">
+      <div class="hero-story">
+        <p class="section-label"><span></span> FutureX Lab Public Beta</p>
+        <h1 id="hero-title">See the risk <em>before you act.</em></h1>
+        <p>Check a suspicious message, link or policy. FutureX Lab shows what raised concern and what you can verify next.</p>
+        <div class="story-actions"><a class="product-button primary" href="#tools">Explore the tools <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="text-button" href="#method">How it works <span aria-hidden="true">↓</span></a></div>
+      </div>
+      <figure class="signal-figure">
+        <img src="/brand/signal-prism.webp" alt="An optical prism separating a beam into three visible signals" width="1200" height="800" fetchpriority="high">
+        <span class="prism-cross" aria-hidden="true"></span>
+        <figcaption>Optical prism illustration</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="product-slide problem-slide" id="signals" aria-labelledby="problem-title">
+    <div class="product-wrap story-layout">
+      <div class="story-lead"><p class="section-label"><span></span> Recognize the signs</p><h2 id="problem-title">Risk rarely looks like risk.</h2><p class="story-copy">A familiar sender or a tight deadline can make an unexpected request feel routine. See what stands out in three common situations.</p></div>
+      <div class="case-file" data-case-file>
+        <div class="case-top"><span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#lens"/></svg> Example evidence</span><span>Illustration</span></div>
+        <div class="case-tabs" role="group" aria-label="Evidence examples">
+          <button type="button" data-case="message" aria-controls="case-message" aria-pressed="true"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#message"/></svg> Message</button>
+          <button type="button" data-case="link" aria-controls="case-link" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#link"/></svg> Link</button>
+          <button type="button" data-case="terms" aria-controls="case-terms" aria-pressed="false"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#terms"/></svg> Fine print</button>
         </div>
-        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+        <div class="case-card" id="case-message" data-case-panel><div class="case-source">Delivery notice</div><p>Your parcel is on hold. <mark>Pay within 30 minutes</mark> to reschedule.</p><div class="case-finding"><span aria-hidden="true">!</span><div><strong>Pressure to act</strong><small>A short deadline pushes you to pay before you can verify the request.</small></div></div></div>
+        <div class="case-card" id="case-link" data-case-panel hidden><div class="case-source">Link pasted in a message</div><p>parcel.example <span aria-hidden="true">vs</span> <mark>parce1.example</mark></p><div class="case-finding"><span aria-hidden="true">!</span><div><strong>Look-alike spelling</strong><small>A different address can look familiar at a glance. Check the actual domain.</small></div></div></div>
+        <div class="case-card" id="case-terms" data-case-panel hidden><div class="case-source">Subscription terms</div><p>Your plan <mark>renews automatically</mark> unless you cancel before the billing date.</p><div class="case-finding"><span aria-hidden="true">!</span><div><strong>Renewal obligation</strong><small>Read the cancellation deadline and how the service lets you cancel.</small></div></div></div>
       </div>
     </div>
-  </header>
-
-  <div class="mobile-menu" id="mobileMenu">
-    <div class="container">
-      <a href="#scanner">Message scanner <span>01</span></a>
-      <a href="#trust">Policy analyzers <span>02</span></a>
-      <a href="#authenticity">Authenticity <span>03</span></a>
-      <a href="/extension">Browser extension <span>04</span></a>
-      <a href="/dashboard">My account <span>05</span></a>
-      <a href="/about">About FutureX <span>06</span></a>
+  </section>
+  <section class="product-slide method-slide" id="method" aria-labelledby="method-title">
+    <div class="product-wrap"><p class="section-label"><span></span> FutureX Trust Engine 3.1</p>
+      <div class="section-intro"><h2 id="method-title">Follow the evidence.</h2><p>Each result separates the clues it found from the steps you can take. An uncertain result means more verification is needed.</p></div>
+      <div class="method-grid">
+        <article><span class="method-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#message"/></svg></span><h3>Read the context</h3><p>Look for impersonation, urgency and unexpected requests.</p></article>
+        <article><span class="method-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#link"/></svg></span><h3>Compare signals</h3><p>Check whether the sender, link and wording tell the same story.</p></article>
+        <article><span class="method-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#terms"/></svg></span><h3>Explain the result</h3><p>Review the evidence, its limits and the safest next step.</p></article>
+      </div>
     </div>
+  </section>
+  <section class="product-slide ecosystem-slide" id="ecosystem" aria-labelledby="devices-title">
+    <div class="product-wrap"><p class="section-label"><span></span> Web, desktop and browser</p>
+      <div class="section-intro"><h2 id="devices-title">Wherever doubt shows up.</h2><p>Open a dedicated workspace, check a message offline, or inspect a link from your browser.</p></div>
+      <div class="device-grid">
+        <article><div class="device-art browser-art" aria-hidden="true"><div class="device-window"><i></i><div><b></b><b></b><b></b></div><span></span></div></div><h3>FutureX web</h3><p>Dedicated workspaces with evidence and saved reports.</p><a href="#tools">Explore web tools <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></article>
+        <article><div class="device-art desktop-art" aria-hidden="true"><div class="device-window"><i></i><div><b></b><b></b><b></b></div><span></span></div></div><h3>Desktop</h3><p>Check messages and links without a network connection.</p><a href="https://github.com/18-Kevin/FutureX-lab/releases">View desktop releases <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></article>
+        <article><div class="device-art extension-art" aria-hidden="true"><div class="device-window"><i></i><div><b></b><b></b><b></b></div><span></span></div></div><h3>Trust Lens</h3><p>Check links and selected text from Chrome or Edge.</p><a href="/extension">Explore Trust Lens <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></article>
+      </div>
+    </div>
+  </section>
+  <section class="product-slide privacy-slide" id="trust" aria-labelledby="privacy-title">
+    <div class="product-wrap story-layout"><div class="story-lead"><p class="section-label"><span></span> Privacy controls</p><h2 id="privacy-title">You control what you share.</h2><p class="story-copy">You choose whether to allow optional analytics or use an external reputation provider. You can export or delete saved reports from your account.</p><div class="story-actions"><a class="product-button primary" href="/data-controls">Data controls <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><button class="text-button" type="button" data-cookie-settings>Cookie preferences</button></div></div>
+      <div class="privacy-overview"><div><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#privacy"/></svg><strong>Essential storage</strong><span>Always on</span></div><div><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#browser"/></svg><strong>Optional analytics</strong><span>Choose in settings</span></div><div><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#link"/></svg><strong>External reputation</strong><span>Ask before sending</span></div></div>
+    </div>
+  </section>
+  <section class="product-slide catalog-slide" id="tools" aria-labelledby="tools-title">
+    <div class="product-wrap"><p class="section-label"><span></span> Workspaces</p><h2 id="tools-title">What do you want to check?</h2><div class="catalog-grid"><a class="catalog-item" href="/tools/message"><span class="tile-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#message"/></svg></span><span><strong>Message scanner</strong><small>Check a suspicious text or email.</small></span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="catalog-item" href="/tools/link"><span class="tile-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#link"/></svg></span><span><strong>Link analysis</strong><small>Inspect a URL before you open it.</small></span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="catalog-item" href="/tools/website"><span class="tile-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#browser"/></svg></span><span><strong>Website assessment</strong><small>Review the public evidence visible for a site.</small></span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="catalog-item" href="/tools/privacy"><span class="tile-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#privacy"/></svg></span><span><strong>Privacy policy</strong><small>Find what a policy says about your data.</small></span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="catalog-item" href="/tools/terms"><span class="tile-icon"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#terms"/></svg></span><span><strong>Terms &amp; conditions</strong><small>Read clauses about renewals, rights and obligations.</small></span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></div></div>
+  </section>
+</main><footer class="product-footer">
+  <div class="product-wrap footer-links">
+    <a href="/" class="product-wordmark">FutureX <strong>Lab</strong></a>
+    <nav aria-label="Footer navigation"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licenses">Licences</a><a href="/contact">Contact</a><button type="button" data-cookie-settings>Cookie settings</button></nav>
+    <small>© 2026 FutureX Lab. All rights reserved.</small>
   </div>
-
-  <main id="main">
-    <section class="hero" id="top" aria-labelledby="heroTitle">
-      <div class="container hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow">Scam and phishing intelligence, made legible</p>
-          <h1 class="hero-title" id="heroTitle">
-            <span class="line">Check the message.</span>
-            <span class="line">Make a <em>safer call.</em></span>
-          </h1>
-          <p class="hero-sub">Paste a suspicious SMS, email, chat message or link. FutureX Lab checks manipulation language, sender authentication, URLs and offline scam statistics — then shows the evidence, confidence and protective actions.</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#scanner">Scan a message <span aria-hidden="true">→</span></a>
-            <a class="text-link" href="#trust">Check a policy or website</a>
-          </div>
-          <div class="hero-proof" aria-label="Service principles">
-            <span>Free to start</span>
-            <span>No card required</span>
-            <span>Evidence and uncertainty shown</span>
-          </div>
-        </div>
-
-        <aside class="report-board" aria-label="Illustrative scam risk report">
-          <div class="board-head">
-            <span class="micro-label">Illustrative report / delivery message</span>
-            <span class="board-live"><i></i> Evidence pass</span>
-          </div>
-          <div class="board-score-row">
-            <div class="board-score" aria-hidden="true">
-              <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="36"/><circle class="value" cx="50" cy="50" r="36"/></svg>
-              <strong>86<small>/100</small></strong>
-            </div>
-            <div class="board-title">
-              <h3>High risk.<br>Multiple scam signals agree.</h3>
-              <p>4 evidence items · medium confidence · 1 link checked</p>
-            </div>
-          </div>
-          <div class="board-signals">
-            <div class="board-signal"><i class="bad">×</i><b>Urgency and suspension threat</b><span>flag</span></div>
-            <div class="board-signal"><i class="bad">×</i><b>Link uses a look-alike domain</b><span>flag</span></div>
-            <div class="board-signal"><i class="warn">!</i><b>Payment requested in the message</b><span>review</span></div>
-            <div class="board-signal"><i class="good">✓</i><b>Do not click; verify independently</b><span>action</span></div>
-          </div>
-          <div class="board-foot"><span>Automated assessment · not a guarantee</span><a href="#scanner">Run your own →</a></div>
-        </aside>
-      </div>
-    </section>
-
-    <div class="ticker" aria-hidden="true">
-      <div class="ticker-track">
-        <div class="ticker-group">
-          <span>Fake delivery notice</span><b>◆</b><span>Bank impersonation</span><b>◆</b><span>Job scam</span><b>◆</b><span>Investment fraud</span><b>◆</b><span>Phishing link</span><b>◆</b><span>Romance scam</span><b>◆</b><span>Privacy policy</span><b>◆</b><span>Terms &amp; conditions</span><b>◆</b><span>Content authenticity</span><b>◆</b>
-        </div>
-        <div class="ticker-group">
-          <span>Fake delivery notice</span><b>◆</b><span>Bank impersonation</span><b>◆</b><span>Job scam</span><b>◆</b><span>Investment fraud</span><b>◆</b><span>Phishing link</span><b>◆</b><span>Romance scam</span><b>◆</b><span>Privacy policy</span><b>◆</b><span>Terms &amp; conditions</span><b>◆</b><span>Content authenticity</span><b>◆</b>
-        </div>
-      </div>
-    </div>
-
-    <section class="section" id="scanner" aria-labelledby="scannerHeading">
-      <div class="container">
-        <div class="section-topline">
-          <p class="kicker">01 / Scam &amp; phishing scanner</p>
-          <span class="section-index">Sign in required to run</span>
-        </div>
-        <div class="section-head">
-          <div>
-            <p class="micro-label">Message, email, SMS or link</p>
-            <h2 id="scannerHeading">Is this message trying to <em>rush you?</em></h2>
-          </div>
-          <p>Paste the whole message, including sender details if you have them. The engine checks manipulation language, links and sender authentication, then returns one of three outcomes with evidence. No language model decides the verdict.</p>
-        </div>
-
-        <div class="workbench">
-          <div class="workbench-nav" role="tablist" aria-label="Scanner input type">
-            <p class="micro-label">Scan type</p>
-            <button class="tool-tab active" type="button" role="tab" aria-selected="true" data-scan-tab="message-panel">Message <span>01</span></button>
-            <button class="tool-tab" type="button" role="tab" aria-selected="false" data-scan-tab="link-panel">Link <span>02</span></button>
-            <div class="workbench-note"><b>How it works</b>Deterministic rules, URL analysis and an offline statistical model are combined into one outcome. Missing evidence lowers confidence instead of producing a silent “safe” result.</div>
-          </div>
-
-          <div class="workbench-body">
-            <div class="tool-panel active" id="message-panel">
-              <div class="tool-head">
-                <div><p class="micro-label">Message scanner</p><h3>Paste the message exactly as you received it.</h3></div>
-                <span class="tool-number">M-01</span>
-              </div>
-              <div class="input-row stacked">
-                <div class="input-wrap">
-                  <label for="messageInput">Message, email or SMS</label>
-                  <textarea id="messageInput" class="premium-input" maxlength="20000" placeholder="Paste the message here. For email, include the From, Reply-To and Authentication-Results headers if available."></textarea>
-                </div>
-                <div class="scanner-options">
-                  <label class="scanner-select">Language
-                    <select id="messageLanguage">
-                      <option value="auto">Detect automatically</option>
-                      <option value="en">English</option>
-                      <option value="hi">हिन्दी (beta)</option>
-                      <option value="de">Deutsch (beta)</option>
-                      <option value="ar">العربية (beta)</option>
-                    </select>
-                  </label>
-                  <label class="check scanner-consent"><input id="messageLinkConsent" type="checkbox" /> Share extracted link URLs with a reputation provider</label>
-                </div>
-                <button class="btn btn-primary" id="scanMessageButton" type="button">Assess message <span aria-hidden="true">↗</span></button>
-              </div>
-              <div class="demo-hints"><button class="hint" id="loadScamDemo" type="button">Load a scam example</button><span>Never paste live passwords or one-time codes</span></div>
-            </div>
-
-            <div class="tool-panel" id="link-panel">
-              <div class="tool-head">
-                <div><p class="micro-label">Link scanner</p><h3>Inspect a link before you open it.</h3></div>
-                <span class="tool-number">L-02</span>
-              </div>
-              <div class="input-row stacked">
-                <div class="input-wrap">
-                  <label for="linkInput">Website address or link</label>
-                  <input id="linkInput" class="premium-input" type="text" maxlength="2048" placeholder="https://example.com/account/verify" />
-                </div>
-                <label class="check scanner-consent"><input id="linkReputationConsent" type="checkbox" /> Share this URL with a reputation provider</label>
-                <button class="btn btn-primary" id="scanLinkButton" type="button">Assess link <span aria-hidden="true">↗</span></button>
-              </div>
-              <div class="demo-hints"><button class="hint" id="loadPhishingDemo" type="button">Load a phishing example</button><span>Local URL rules run even when reputation checks are off</span></div>
-            </div>
-
-            <p class="analysis-error" id="scanError" role="alert" hidden></p>
-            <div class="analysis-loader" id="scanLoading">
-              <div class="loader-orbit" aria-hidden="true"><span></span></div>
-              <div><b>Weighing the evidence</b><small id="scanLoadingText">Checking language, links and sender signals…</small></div>
-            </div>
-
-            <div class="scan-result" id="scanResults" aria-live="polite" hidden>
-              <div class="scan-verdict" id="scanVerdictBox">
-                <span class="scan-badge" id="scanBadge">Waiting</span>
-                <div class="scan-verdict-copy">
-                  <p class="micro-label" id="scanLabel">Outcome</p>
-                  <h4 id="scanTitle">No scan yet</h4>
-                  <p id="scanSummary">Paste a message or link to see evidence, confidence and protective actions.</p>
-                  <p class="result-meta" id="scanMeta"></p>
-                </div>
-                <strong class="scan-score" id="scanScore">—</strong>
-              </div>
-              <div class="result-summary">
-                <div><p class="micro-label">Protective actions</p><ul id="scanActions"></ul></div>
-              </div>
-              <div class="signals-grid" id="scanEvidence"></div>
-              <p class="detect-caveat" id="scanCaveat"></p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="trust" aria-labelledby="trustHeading">
-      <div class="container">
-        <div class="section-topline">
-          <p class="kicker">02 / Trust analyzers</p>
-          <span class="section-index">Sign in required to run</span>
-        </div>
-        <div class="section-head">
-          <div>
-            <p class="micro-label">The fine print, made readable</p>
-            <h2 id="trustHeading">Know what you are agreeing to <em>before you agree.</em></h2>
-          </div>
-          <p>Four deterministic passes surface the clauses, controls and risk patterns that matter in policies, terms, apps and websites. AI explanations require explicit consent and never replace the evidence.</p>
-        </div>
-
-        <div class="workbench">
-          <div class="workbench-nav" role="tablist" aria-label="Trust analyzer">
-            <p class="micro-label">Choose a lens</p>
-            <button class="tool-tab active" type="button" role="tab" aria-selected="true" data-target="privacy-panel">Privacy policy <span>01</span></button>
-            <button class="tool-tab" type="button" role="tab" aria-selected="false" data-target="terms-panel">Terms &amp; conditions <span>02</span></button>
-            <button class="tool-tab" type="button" role="tab" aria-selected="false" data-target="platform-panel">App / platform <span>03</span></button>
-            <button class="tool-tab" type="button" role="tab" aria-selected="false" data-target="website-panel">Website trust <span>04</span></button>
-            <div class="workbench-note"><b>How it works</b>Deterministic checks produce the score. Optional AI adds a plain-language explanation. Both are shown separately.</div>
-          </div>
-
-          <div class="workbench-body">
-            <div class="tool-panel active" id="privacy-panel">
-              <div class="tool-head">
-                <div><p class="micro-label">Privacy policy checker</p><h3>What does this service really do with your data?</h3></div>
-                <span class="tool-number">P-01</span>
-              </div>
-              <div class="input-row">
-                <div class="input-wrap">
-                  <label for="policyInput">Public URL or policy text</label>
-                  <input id="policyInput" class="premium-input" type="text" placeholder="https://example.com/privacy — or paste the policy" />
-                </div>
-                <button class="btn btn-primary analyze-btn" type="button" data-type="privacy">Analyze <span aria-hidden="true">↗</span></button>
-              </div>
-              <div class="demo-hints"><button class="hint" type="button" data-fill="privacy">Load a demo policy</button><span>Paste text or a public URL</span></div>
-            </div>
-
-            <div class="tool-panel" id="terms-panel">
-              <div class="tool-head">
-                <div><p class="micro-label">Terms &amp; conditions</p><h3>Surface obligations, renewals, liability and hidden clauses.</h3></div>
-                <span class="tool-number">T-02</span>
-              </div>
-              <div class="input-row stacked">
-                <div class="input-wrap">
-                  <label for="termsInput">Terms &amp; conditions text</label>
-                  <textarea id="termsInput" class="premium-input" placeholder="Paste the terms here. At least 60 words gives the analysis enough evidence."></textarea>
-                </div>
-                <button class="btn btn-primary analyze-btn" type="button" data-type="terms">Scan terms <span aria-hidden="true">↗</span></button>
-              </div>
-              <div class="demo-hints"><button class="hint" type="button" data-fill="terms">Load a demo contract</button><span>Flags arbitration, renewals and liability</span></div>
-            </div>
-
-            <div class="tool-panel" id="platform-panel">
-              <div class="tool-head">
-                <div><p class="micro-label">App / platform policy</p><h3>See how a digital product handles tracking, data and permissions.</h3></div>
-                <span class="tool-number">A-03</span>
-              </div>
-              <div class="input-row">
-                <div class="input-wrap">
-                  <label for="platformInput">App URL or policy text</label>
-                  <input id="platformInput" class="premium-input" type="text" placeholder="https://apps.apple.com/… — or paste the policy" />
-                </div>
-                <button class="btn btn-primary analyze-btn" type="button" data-type="platform">Evaluate <span aria-hidden="true">↗</span></button>
-              </div>
-              <div class="demo-hints"><button class="hint" type="button" data-fill="platform">Load a demo app summary</button><span>Checks permissions, tracking and deletion controls</span></div>
-            </div>
-
-            <div class="tool-panel" id="website-panel">
-              <div class="tool-head">
-                <div><p class="micro-label">Website credibility</p><h3>Can you trust what this website claims?</h3></div>
-                <span class="tool-number">W-04</span>
-              </div>
-              <div class="input-row">
-                <div class="input-wrap">
-                  <label for="websiteInput">Website address</label>
-                  <input id="websiteInput" class="premium-input" type="text" placeholder="https://example.com" />
-                </div>
-                <button class="btn btn-primary analyze-btn" type="button" data-type="website">Check site <span aria-hidden="true">↗</span></button>
-              </div>
-              <div class="demo-hints"><button class="hint" type="button" data-fill="website">Try example.com</button><span>HTTPS, headers, domain age, policy links and trackers</span></div>
-            </div>
-
-            <p class="analysis-error" id="trustError" role="alert" hidden></p>
-            <div class="analysis-loader" id="trustLoading">
-              <div class="loader-orbit" aria-hidden="true"><span></span></div>
-              <div><b>Cross-referencing signals</b><small id="trustLoadingText">Parsing language, risk patterns and user-control clauses…</small></div>
-            </div>
-
-            <div class="analysis-results" id="trustResults" aria-live="polite">
-              <div class="score-panel">
-                <div class="score-ring">
-                  <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="ring-bg"/><circle cx="60" cy="60" r="50" class="ring-progress" id="resultCircle"/></svg>
-                  <strong id="resultScore">0</strong>
-                </div>
-                <div>
-                  <p class="micro-label">Trust score</p>
-                  <h4 id="resultTitle">Analysis complete</h4>
-                  <p id="resultDesc">Review the evidence and confidence below.</p>
-                  <p class="result-meta" id="resultMeta"></p>
-                </div>
-              </div>
-              <div class="signals-grid" id="resultSignals"></div>
-              <div class="result-summary" id="resultSummary" hidden>
-                <div><p class="micro-label" id="resultSummaryLabel">Key takeaways</p><ul id="resultTakeaways"></ul></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="authenticity" aria-labelledby="authenticityHeading">
-      <div class="container">
-        <div class="section-topline">
-          <p class="kicker">03 / Content authenticity</p>
-          <span class="section-index">Evidence, not certainty</span>
-        </div>
-        <div class="section-head">
-          <div>
-            <p class="micro-label">Provenance and writing-style signals</p>
-            <h2 id="authenticityHeading">Inspect the origin <em>of what you see.</em></h2>
-          </div>
-          <p>Metadata, EXIF, C2PA container markers, compression tables and writing-style statistics can reveal useful signals. They can also be stripped or forged. Capabilities without validated accuracy are disabled and labelled.</p>
-        </div>
-
-        <div class="provenance-wrap">
-          <div class="provenance-top">
-            <span>Authenticity workbench / 2 inputs</span>
-            <span class="chip"><i></i> Files processed in memory</span>
-          </div>
-          <div class="provenance-body">
-            <div class="detection-main">
-              <div class="authenticity-grid">
-                <div class="detect-panel active">
-                  <div class="panel-title"><span>01</span><h3>Writing style</h3></div>
-                  <textarea id="detectText" maxlength="60000" placeholder="Paste at least 25 words. Longer samples give steadier, but still descriptive, evidence."></textarea>
-                  <button class="btn detection-btn" id="checkTextButton" type="button">Check writing style <span aria-hidden="true">→</span></button>
-                </div>
-
-                <div class="detect-panel active">
-                  <div class="panel-title"><span>02</span><h3>File provenance</h3></div>
-                  <label class="upload-zone" for="authenticityUpload">
-                    <input id="authenticityUpload" type="file" accept="image/*,video/*,.pdf,.docx,.pptx,.txt,.md,.markdown,.html,.htm,.rtf,.csv,.json" />
-                    <span class="upload-icon" aria-hidden="true">⌁</span>
-                    <b>Drop a file or browse</b>
-                    <small>Images, video, PDF, DOCX, PPTX or text · limits shown after selection</small>
-                  </label>
-                  <button class="btn detection-btn" id="checkFileButton" type="button">Inspect file <span aria-hidden="true">→</span></button>
-                  <p class="detect-caveat">No synthetic-media or deepfake classifier is bundled. Pixel and metadata signals are descriptive only.</p>
-                </div>
-              </div>
-
-              <div class="detection-result" id="detectResult" aria-live="polite">
-                <div class="detect-meter">
-                  <div class="meter-track"><span id="detectMeter"></span></div>
-                  <div class="meter-meta"><strong id="detectScore">—</strong><span id="detectConfidence">Waiting for analysis</span></div>
-                  <p class="detect-caveat" id="detectCaveat"></p>
-                </div>
-                <div class="detect-copy">
-                  <p class="micro-label" id="detectLabel">Analysis result</p>
-                  <h4 id="detectTitle">No content inspected yet</h4>
-                  <p id="detectDesc">Paste text or upload a file to inspect provenance signals. Results show evidence and uncertainty, never certainty.</p>
-                  <ul class="detect-evidence" id="detectEvidence"></ul>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="extension" aria-labelledby="extensionHeading">
-      <div class="container extension-grid">
-        <div class="extension-copy">
-          <p class="kicker">04 / Browser extension</p>
-          <h2 id="extensionHeading">The lab, <em>one click away.</em></h2>
-          <p>A Manifest V3 extension for Chrome and Edge. It scans the current page locally for likely privacy, terms and cookie documents, then asks before anything is sent.</p>
-          <ul class="extension-list">
-            <li>Local detection first — no browsing history collection</li>
-            <li>Per-site enablement and notification controls</li>
-            <li>Selected-text and website credibility checks after confirmation</li>
-            <li>Uses a revocable extension token; never reads your session cookie</li>
-          </ul>
-          <a class="btn btn-primary" href="/extension">Install and review permissions <span aria-hidden="true">→</span></a>
-        </div>
-        <div class="browser-mock" aria-hidden="true">
-          <div class="browser-bar"><span class="browser-dots"><i></i><i></i><i></i></span><span class="browser-url">example.com/account/privacy</span></div>
-          <div class="browser-page">
-            <div class="extension-toast">
-              <div class="extension-toast-top"><img src="/brand/logo-mark.svg" alt="" />FutureX Lab</div>
-              <b>Privacy policy found on this page.</b>
-              <p>Analyze the clauses, retention and user controls locally detected here?</p>
-              <div class="extension-toast-actions"><span>Analyze</span><span>Not now</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="signals" aria-labelledby="signalsHeading">
-      <div class="container">
-        <div class="section-topline">
-          <p class="kicker">05 / Horizon signals</p>
-          <span class="section-index">Editorial, not live news</span>
-        </div>
-        <div class="section-head">
-          <div>
-            <p class="micro-label">What is moving beneath the surface</p>
-            <h2 id="signalsHeading">The questions <em>worth tracking.</em></h2>
-          </div>
-          <p>Short editorial briefs for discussion. Each one links back to a working tool so you can test the claim instead of just reading it.</p>
-        </div>
-
-        <div class="signal-index">
-          <button class="signal-row" type="button" data-signal="agents"><span>01 / Governance</span><b>Agentic systems need observable permissions</b><small>Delegated workflows move the trust question from “who approved this?” to “what was it allowed to do, and can we see it?”</small><strong>Read the signal ↗</strong></button>
-          <button class="signal-row" type="button" data-signal="privacy"><span>02 / Privacy</span><b>Consent is becoming a product surface</b><small>Users increasingly judge services by whether controls are visible, understandable and reversible — not by the length of a policy.</small><strong>Check a policy ↗</strong></button>
-          <button class="signal-row" type="button" data-signal="synthetic"><span>03 / Provenance</span><b>Metadata is useful, but it is not a witness</b><small>Watermarks and provenance manifests help. They can also be stripped, so absence of metadata proves nothing on its own.</small><strong>Inspect media ↗</strong></button>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="news" aria-labelledby="newsHeading">
-      <div class="container">
-        <div class="section-topline">
-          <p class="kicker">06 / Field notes</p>
-          <span class="section-index">Curated scenarios</span>
-        </div>
-        <div class="news-head">
-          <div>
-            <p class="micro-label">Scenarios for sharper decisions</p>
-            <h2 class="display display-sm" id="newsHeading">The world is changing.<br><em>Track the signal.</em></h2>
-          </div>
-          <div class="news-tools">
-            <div class="news-search"><span aria-hidden="true">⌕</span><input id="newsSearch" type="search" placeholder="Search scenarios" aria-label="Search scenarios" /></div>
-            <select id="newsSort" aria-label="Sort scenarios"><option value="newest">Newest</option><option value="impact">Impact</option></select>
-          </div>
-        </div>
-        <p class="news-disclaimer">Curated editorial scenarios for discussion, not live reporting. Each card links to a working FutureX tool.</p>
-        <div class="news-filters">
-          <button class="filter-pill active" type="button" data-filter="all">All notes</button>
-          <button class="filter-pill" type="button" data-filter="ai">AI</button>
-          <button class="filter-pill" type="button" data-filter="privacy">Privacy</button>
-          <button class="filter-pill" type="button" data-filter="security">Security</button>
-          <button class="filter-pill" type="button" data-filter="business">Business</button>
-          <button class="filter-pill" type="button" data-filter="regulation">Regulation</button>
-        </div>
-
-        <div class="news-grid" id="newsGrid">
-          <article class="news-card featured" data-category="regulation" data-impact="98" data-date="20260802">
-            <div class="news-content">
-              <div class="news-meta"><span>Regulation</span><time datetime="2026-08-02">02 Aug 2026</time></div>
-              <h3>AI transparency rules enter a new phase across major markets.</h3>
-              <p>Disclosure, traceability and user-facing explanations are moving from guidance into product requirements. The practical question: can you show your evidence?</p>
-              <a href="#trust" class="news-link">Test a policy <b aria-hidden="true">↗</b></a>
-            </div>
-          </article>
-          <article class="news-card" data-category="privacy" data-impact="88" data-date="20260801">
-            <div class="news-content">
-              <div class="news-meta"><span>Privacy</span><time datetime="2026-08-01">01 Aug 2026</time></div>
-              <h3>Privacy UX is becoming a competitive feature.</h3>
-              <p>Clearer consent, local processing and granular controls are reshaping expectations.</p>
-              <a href="#trust" class="news-link">Check a policy <b aria-hidden="true">↗</b></a>
-            </div>
-          </article>
-          <article class="news-card" data-category="security" data-impact="91" data-date="20260730">
-            <div class="news-content">
-              <div class="news-meta"><span>Security</span><time datetime="2026-07-30">30 Jul 2026</time></div>
-              <h3>Threat modelling gets an AI-assisted layer.</h3>
-              <p>Security teams are pairing structured analysis with model-assisted scenario exploration.</p>
-              <a href="#authenticity" class="news-link">Inspect media <b aria-hidden="true">↗</b></a>
-            </div>
-          </article>
-          <article class="news-card" data-category="business" data-impact="79" data-date="20260727">
-            <div class="news-content">
-              <div class="news-meta"><span>Business</span><time datetime="2026-07-27">27 Jul 2026</time></div>
-              <h3>Data governance moves closer to the boardroom.</h3>
-              <p>Data practices are increasingly treated as product, legal and strategic risk.</p>
-              <a href="#scanner" class="news-link">Check a message <b aria-hidden="true">↗</b></a>
-            </div>
-          </article>
-          <article class="news-card" data-category="ai" data-impact="86" data-date="20260724">
-            <div class="news-content">
-              <div class="news-meta"><span>AI</span><time datetime="2026-07-24">24 Jul 2026</time></div>
-              <h3>Agentic software is changing the shape of interfaces.</h3>
-              <p>Interfaces are shifting toward delegated, observable workflows. Trust has to travel with them.</p>
-              <a href="#authenticity" class="news-link">Inspect text <b aria-hidden="true">↗</b></a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="about" aria-labelledby="aboutHeading">
-      <div class="container about-grid">
-        <div>
-          <p class="kicker">07 / About the lab</p>
-          <h2 id="aboutHeading">Designing for trust <em>in complex systems.</em></h2>
-          <p>FutureX Lab is an independent research and product studio. We build small, legible instruments for people who have to make decisions inside opaque systems — then we show the working.</p>
-          <p>Our bias is toward evidence, reversible choices and plain language. Automation can widen access to analysis; it should not pretend to be a judge.</p>
-          <div class="hero-actions" style="margin-top:22px"><a class="btn" href="/about">Read our principles</a><a class="text-link" href="/contact">Contact the lab</a></div>
-        </div>
-        <div class="about-metrics" aria-label="FutureX Lab at a glance">
-          <div><strong>04</strong><span>Trust analyzers</span></div>
-          <div><strong>03</strong><span>Risk outcomes</span></div>
-          <div><strong>04</strong><span>Languages tested</span></div>
-          <div><strong>0</strong><span>Files retained</span></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-main">
-      <div class="footer-brand">
-        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
-        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
-      </div>
-      <div class="footer-col">
-        <h3>Tools</h3>
-        <a href="#scanner">Message scanner</a>
-        <a href="#trust">Trust analyzers</a>
-        <a href="#authenticity">Authenticity</a>
-        <a href="/extension">Browser extension</a>
-      </div>
-      <div class="footer-col">
-        <h3>Account</h3>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/data-controls">Data controls</a>
-        <a href="/contact">Support</a>
-        <a href="/api/health">Service status</a>
-      </div>
-      <div class="footer-col">
-        <h3>Trust</h3>
-        <a href="/privacy">Privacy policy</a>
-        <a href="/terms">Terms &amp; conditions</a>
-        <a href="/cookies">Cookies &amp; storage</a>
-        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
-        <a href="/about">About FutureX</a>
-        <a href="/licenses">Licences &amp; credits</a>
-      </div>
-    </div>
-    <div class="container footer-bottom">
-      <span>© 2026 FutureX Lab. Independent research and product studio.</span>
-      <div>
-        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
-        <a href="/privacy">Privacy</a>
-        <a href="/terms">Terms</a>
-        <a href="#top">Back to top ↑</a>
-      </div>
-    </div>
-  </footer>
-
-  <div class="auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true" inert>
-    <div class="auth-card">
-      <button class="auth-close" id="authClose" type="button" aria-label="Close sign in dialog">×</button>
-      <div class="auth-kicker"><i aria-hidden="true"></i> Member access</div>
-      <h2 id="authTitle">Welcome back</h2>
-      <p id="authDescription">Sign in to run scanners, analyzers and keep your history.</p>
-      <form class="auth-form" id="authForm">
-        <label id="nameField" hidden>Name<input id="authName" type="text" autocomplete="name" minlength="2" maxlength="80" /></label>
-        <label>Email<input id="authEmail" type="email" autocomplete="email" required /></label>
-        <label>Password<div class="auth-password-wrap"><input id="authPassword" type="password" autocomplete="current-password" required minlength="8" /><button class="auth-password-toggle" id="authPasswordToggle" type="button" aria-label="Show password">Show</button></div></label>
-        <label class="auth-legal" id="authTermsField" hidden><input id="authTerms" type="checkbox" /> <span>I agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>, and I understand analyses are advisory.</span></label>
-        <a class="auth-forgot" href="/reset-password">Forgot password?</a>
-        <p class="auth-error" id="authError" role="alert"></p>
-        <button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
-      </form>
-      <p class="auth-switch"><span id="authSwitchText">New to FutureX?</span> <button id="authSwitch" type="button">Create an account</button></p>
-    </div>
-  </div>
-
-  <div class="fx-toast" id="fxToast" role="status" aria-live="polite" hidden></div>
-
-  <noscript><p style="padding:20px;background:#fff3cd">FutureX Lab needs JavaScript for the analyzers and account controls. Legal pages remain readable without it.</p></noscript>
-  <script src="/site.js?v=2"></script>
-  <script src="/app.js?v=11"></script>
+</footer><script src="/site.js?v=6"></script><script src="/product.js?v=4"></script>
 </body>
 </html>

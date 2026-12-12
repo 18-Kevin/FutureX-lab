@@ -62,8 +62,8 @@ export function detectionToAnalysis(result) {
   };
 }
 
-export function scanMessage(input, { language, locale } = {}) {
-  return detectMessage(input, { language, locale });
+export function scanMessage(input, { language, locale, channel } = {}) {
+  return detectMessage(input, { language, locale, channel });
 }
 
 export function scanLink(input, { locale } = {}) {
@@ -108,6 +108,8 @@ export function applyLinkReputation(result, intel, localeInput = 'en') {
     result.verdict = 'high';
     result.label = t(locale, 'verdict.high');
     result.summary = t(locale, 'summary.high');
+    result.meta.abstention = null;
+    if (result.kind === 'message') result.meta.decisionReason = 'reputation-match';
     result.evidence = [
       {
         id: 'threat-intel-match',

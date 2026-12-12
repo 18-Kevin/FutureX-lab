@@ -54,10 +54,10 @@ if (!fs.existsSync(source)) {
   process.exit(1);
 }
 
-const raw = fs.readFileSync(source, 'utf8');
+const raw = fs.readFileSync(source);
 let database;
 try {
-  database = JSON.parse(raw);
+  database = JSON.parse(raw.toString('utf8'));
 } catch (error) {
   console.error(`Refusing to back up an unparseable database: ${error.message}`);
   process.exit(1);
@@ -67,12 +67,20 @@ validateDatabase(database, source);
 const out = path.resolve(
   args.out || path.join('backups', `futurex-json-${timestamp()}.json`)
 );
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.copyFileSync(source, out);
-
-const copied = fs.readFileSync(out, 'utf8');
-validateDatabase(JSON.parse(copied), out);
-const digest = crypto.createHash('sha256').update(copied).digest('hex');
+const directory = path.dirname(out);
+fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+const work = fs.mkdtempSync(path.join(directory, '.futurex-backup-'));
+const temporary = path.join(work, 'snapshot');
+const digest = crypto.createHash('sha256').update(raw).digest('hex');
+try {
+  fs.writeFileSync(temporary, raw, { flag: 'wx', mode: 0o600, flush: true });
+  const copied = fs.readFileSync(temporary);
+  if (!raw.equals(copied)) throw new Error('The written snapshot differs from the source.');
+  // Publish only the completed copy and leave any existing backup in place.
+  fs.linkSync(temporary, out);
+} finally {
+  fs.rmSync(work, { recursive: true, force: true });
+}
 
 console.log(`Backup written: ${out}`);
 console.log(`SHA-256: ${digest}`);

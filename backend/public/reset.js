@@ -63,9 +63,13 @@
         })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The password could not be reset.');
+      if (!response.ok || typeof data.message !== 'string' || !data.message.trim()) {
+        throw new Error(data.error || 'The password could not be reset.');
+      }
 
       resetForm.hidden = true;
+      resetForm.reset();
+      history.replaceState(null, '', location.pathname);
       title.textContent = 'Password updated';
       text.textContent = 'Your password has been changed and other sessions were signed out. You can now sign in with the new password.';
       eyebrow.textContent = 'Recovery complete';
@@ -92,7 +96,9 @@
         body: JSON.stringify({ email: requestEmail.value })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The request could not be completed.');
+      if (!response.ok || typeof data.message !== 'string' || !data.message.trim()) {
+        throw new Error(data.error || 'The request could not be completed.');
+      }
 
       requestSuccess.textContent = data.message || 'If an account exists, a reset link has been prepared.';
       const devUrl = data.reset?.devResetUrl;

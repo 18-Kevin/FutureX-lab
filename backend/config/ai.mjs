@@ -2,25 +2,19 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const PROVIDER = (process.env.AI_PROVIDER || 'auto').toLowerCase();
+const PROVIDER = (process.env.AI_PROVIDER || 'off').toLowerCase();
 const GROQ_KEY = (process.env.GROQ_API_KEY || '').trim();
-const GROQ_MODEL = (process.env.GROQ_MODEL || 'openai/gpt-oss-120b').trim();
+const GROQ_MODEL = (process.env.GROQ_MODEL || 'openai/gpt-oss-20b').trim();
 const OLLAMA_URL = (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
 const OLLAMA_MODEL = (process.env.OLLAMA_MODEL || 'llama3.2:3b').trim();
-const AI_TIMEOUT_MS = Math.min(
-  Math.max(Number(process.env.AI_TIMEOUT_MS) || 22000, 4000),
-  60000
-);
-
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
+const AI_TIMEOUT_MS = Math.min(Math.max(Number(process.env.AI_TIMEOUT_MS) || 1800, 200), 2500);
+let active = 0;
 
 function providerOrder() {
-  if (PROVIDER === 'off') return [];
   if (PROVIDER === 'groq') return GROQ_KEY ? ['groq'] : [];
   if (PROVIDER === 'ollama') return ['ollama'];
-  return GROQ_KEY ? ['groq', 'ollama'] : ['ollama'];
+  if (PROVIDER === 'auto') return GROQ_KEY ? ['groq', 'ollama'] : ['ollama'];
+  return [];
 }
 
 export function aiStatus() {
@@ -28,185 +22,64 @@ export function aiStatus() {
   return {
     configured: order.length > 0,
     preferred: order[0] || null,
-    groq: Boolean(GROQ_KEY),
+    groq: Boolean(GROQ_KEY) && order.includes('groq'),
     ollama: order.includes('ollama'),
     models: {
-      groq: GROQ_KEY ? GROQ_MODEL : null,
+      groq: order.includes('groq') ? GROQ_MODEL : null,
       ollama: order.includes('ollama') ? OLLAMA_MODEL : null
     }
   };
 }
 
-async function callGroq(messages, { maxTokens = 700, temperature = 0.2, timeoutMs = AI_TIMEOUT_MS } = {}) {
-  if (!GROQ_KEY) return null;
-
-  const reasoningModel = /gpt-oss/i.test(GROQ_MODEL);
-
-  for (let attempt = 1; attempt <= 2; attempt += 1) {
-    try {
-      const body = {
-        model: GROQ_MODEL,
-        messages,
-        temperature,
-        max_tokens: reasoningModel ? maxTokens + 300 : maxTokens,
-        stream: false
-      };
-      if (reasoningModel) body.reasoning_effort = 'low';
-
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${GROQ_KEY}`
-        },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs)
-      });
-
-      if (response.ok) {
-        const data = await response.json().catch(() => null);
-        const text = data?.choices?.[0]?.message?.content?.trim();
-        if (text) return { text, provider: 'groq', model: GROQ_MODEL };
-        console.warn(
-          `Groq returned no text (finish_reason=${data?.choices?.[0]?.finish_reason || 'unknown'}, tokens=${data?.usage?.completion_tokens || 'unknown'}).`
-        );
-        return null;
-      }
-
-      const retryable = response.status === 429 || response.status >= 500;
-      const errorBody = await response.text().catch(() => '');
-      console.warn(
-        `Groq request failed (${response.status})${retryable && attempt === 1 ? ', retrying once' : ''}: ${errorBody.slice(0, 160)}`
-      );
-      if (!retryable || attempt === 2) return null;
-      await delay(1200);
-    } catch (error) {
-      console.warn(`Groq request error: ${error.message}`);
-      return null;
-    }
-  }
-  return null;
-}
-
-async function callOllama(messages, { maxTokens = 700, temperature = 0.2, timeoutMs = AI_TIMEOUT_MS } = {}) {
+async function requestPriority(provider, messages, timeoutMs) {
+  const groq = provider === 'groq';
+  const reasoning = groq && /gpt-oss/i.test(GROQ_MODEL);
+  const url = groq ? 'https://api.groq.com/openai/v1/chat/completions' : OLLAMA_URL + '/api/chat';
+  const body = groq
+    ? { model: GROQ_MODEL, messages, temperature: 0, max_completion_tokens: reasoning ? 256 : 16,
+        ...(reasoning ? { reasoning_effort: 'low' } : {}) }
+    : { model: OLLAMA_MODEL, messages, stream: false, options: { temperature: 0, num_predict: 16 } };
   try {
-    const response = await fetch(`${OLLAMA_URL}/api/chat`, {
+    const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: OLLAMA_MODEL,
-        messages,
-        stream: false,
-        options: { temperature, num_predict: maxTokens }
-      }),
+      redirect: 'error',
+      headers: { 'Content-Type': 'application/json', ...(groq ? { Authorization: `Bearer ${GROQ_KEY}` } : {}) },
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs)
     });
-
     if (!response.ok) {
-      const body = await response.text().catch(() => '');
-      console.warn(`Ollama request failed (${response.status}): ${body.slice(0, 160)}`);
+      await response.body?.cancel();
       return null;
     }
-
     const data = await response.json();
-    const text = data?.message?.content?.trim();
-    return text ? { text, provider: 'ollama', model: OLLAMA_MODEL } : null;
-  } catch (error) {
-    console.warn(`Ollama unavailable: ${error.message}`);
-    return null;
-  }
-}
-
-export async function aiComplete(messages, options = {}) {
-  for (const provider of providerOrder()) {
-    const result =
-      provider === 'groq'
-        ? await callGroq(messages, options)
-        : await callOllama(messages, options);
-    if (result) return result;
-  }
-  return null;
-}
-
-function extractJson(text) {
-  if (!text) return null;
-  const cleaned = text.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
-  const start = cleaned.indexOf('{');
-  const end = cleaned.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) return null;
-  try {
-    return JSON.parse(cleaned.slice(start, end + 1));
+    const output = groq ? data?.choices?.[0]?.message?.content : data?.message?.content;
+    const digit = typeof output === 'string' ? output.trim() : '';
+    return digit === '2' || digit === '3' ? Number(digit) : null;
   } catch {
     return null;
   }
 }
 
-export async function aiJson(messages, options = {}) {
-  const result = await aiComplete(messages, options);
-  if (!result) return null;
-  const parsed = extractJson(result.text);
-  if (!parsed) return null;
-  return { data: parsed, provider: result.provider, model: result.model };
-}
-
-/**
- * Ask the configured model to explain an already-computed analysis.
- * The rule engine remains the source of truth; AI only rewrites the findings
- * into plain language and must not invent new claims.
- */
-export async function explainAnalysis({ tool, sourceText, result }) {
-  const status = aiStatus();
-  if (!status.configured) return null;
-
-  const signals = (result.signals || [])
-    .slice(0, 12)
-    .map((signal) => `- [${signal.status}] ${signal.title}: ${signal.detail}`)
-    .join('\n');
-
-  const excerpt = (sourceText || '')
-    .replace(/\s+/g, ' ')
-    .slice(0, 2600);
-
+/** Called only with the published question and fixed vetted guidance. */
+export async function rankGuide({ question, steps }) {
+  const order = providerOrder();
+  if (!order.length || active >= 2) return null;
   const messages = [
-    {
-      role: 'system',
-      content:
-        'You are FutureX Lab, a careful digital-trust analyst. Explain automated findings in plain language. ' +
-        'Use ONLY the evidence provided. Never invent clauses, facts, companies, or legal conclusions. ' +
-        'Do not give legal advice. Be explicit when evidence is limited. ' +
-        'Return strict JSON only, with this shape: ' +
-        '{"summary":"2-3 clear sentences","takeaways":["up to 4 short user-facing points"]}.'
-    },
-    {
-      role: 'user',
-      content:
-        `Tool: ${tool}\n` +
-        `Deterministic score: ${result.score}/100 (${result.scoreLabel})\n` +
-        `Findings:\n${signals || '- No strong signals were found.'}\n\n` +
-        `Source excerpt:\n${excerpt || '(not available)'}\n\n` +
-        'Write the JSON now. Keep the summary under 90 words and each takeaway under 22 words.'
-    }
+    { role: 'system', content: 'The first safety action is fixed. Choose the more useful secondary step. Respond with the single digit 2 or 3.' },
+    { role: 'user', content: `${question}\n1. ${steps[0]}\n2. ${steps[1]}\n3. ${steps[2]}` }
   ];
-
-  const response = await aiJson(messages, { maxTokens: 500, temperature: 0.15, timeoutMs: 12000 });
-  if (!response) return null;
-
-  const summary =
-    typeof response.data.summary === 'string' ? response.data.summary.trim().slice(0, 600) : '';
-  const takeaways = Array.isArray(response.data.takeaways)
-    ? [...new Set(response.data.takeaways
-        .filter((item) => typeof item === 'string')
-        .map((item) => item.trim().slice(0, 180))
-        .filter(Boolean))]
-        .slice(0, 4)
-    : [];
-
-  if (!summary) return null;
-
-  return {
-    summary,
-    takeaways,
-    provider: response.provider,
-    model: response.model
-  };
+  const deadline = performance.now() + AI_TIMEOUT_MS;
+  active++;
+  try {
+    for (const provider of order) {
+      const remaining = Math.floor(deadline - performance.now());
+      if (remaining < 20) break;
+      const timeout = provider === 'groq' && order.length > 1 ? Math.floor(remaining * .72) : remaining;
+      const priority = await requestPriority(provider, messages, timeout);
+      if (priority) return priority;
+    }
+    return null;
+  } finally {
+    active--;
+  }
 }

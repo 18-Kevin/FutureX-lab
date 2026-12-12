@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5f1">
+  <meta name="description" content="FutureX Lab helps you inspect the evidence behind messages, websites and the terms you agree to.">
+  <title>Sign in · FutureX Lab</title>
+  <link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/brand.css?v=3">
+
+  <link rel="stylesheet" href="/product.css?v=4">
+</head>
+<body class="product account sign-in">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="product-header" id="navbar">
+  <div class="product-wrap product-nav">
+    <a class="product-wordmark" href="/" aria-label="FutureX Lab home"><img src="/brand/logo-mark.svg" alt="" width="38" height="38"><span>FXL <small>FutureX Lab</small></span></a>
+    <nav class="product-links" aria-label="Main navigation">
+      <details class="product-tools"><summary><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#grid"/></svg><span>Tools</span><span class="nav-caret" aria-hidden="true"></span></summary>
+        <div class="product-menu"><a href="/tools/message"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#message"/></svg><span>Message scanner</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/link"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#link"/></svg><span>Link analysis</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/website"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#browser"/></svg><span>Website assessment</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/privacy"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#privacy"/></svg><span>Privacy policy</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a href="/tools/terms"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#terms"/></svg><span>Terms &amp; conditions</span><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a><a class="mobile-product-link" href="/#ecosystem"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#desktop"/></svg><span>Desktop</span></a><a class="mobile-product-link" href="/extension"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#lens"/></svg><span>Trust Lens</span></a><a class="mobile-product-link" href="/about"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#info"/></svg><span>About</span></a></div>
+      </details>
+      <a href="/#ecosystem"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#desktop"/></svg><span class="nav-label">Desktop</span></a>
+      <a href="/extension"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#lens"/></svg><span class="nav-label">Trust Lens</span></a>
+      <a href="/about"><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#info"/></svg><span class="nav-label">About</span></a>
+    </nav>
+    <a class="product-account" href="/sign-in" data-auth-link><svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#user"/></svg><span>Sign in</span></a>
+  </div>
+</header><main id="main" class="account-page product-wrap">
+<aside class="account-art" aria-labelledby="account-art-title">
+  <div class="account-art-content"><p class="section-label"><span></span> FutureX Lab</p><h2 id="account-art-title">Your evidence is ready when you are.</h2><p>Pick up a saved report or start a fresh check.</p></div>
+</aside>
+<section class="account-panel" aria-labelledby="account-title">
+  <p class="section-label"><span></span> Your account</p>
+  <h1 id="account-title">Welcome back.</h1><p>Open your workspaces and pick up where you left off.</p>
+  <form id="account-form" aria-describedby="account-error" method="post" action="/api/auth/login" data-mode="login">
+
+    <label for="account-email">Email address</label><input id="account-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+    <label for="account-password">Password</label>
+    <div class="password-field"><input id="account-password" name="password" type="password" autocomplete="current-password"  required><button id="password-toggle" type="button" aria-pressed="false">Show</button></div>
+
+    <p id="account-error" class="account-error" tabindex="-1" role="alert" hidden></p>
+    <button class="product-button primary" id="account-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+    <div class="account-route-links"><a href="/reset-password">Forgot password?</a><a data-auth-alternate href="/register">Create an account</a></div>
+  </form>
+  <div id="account-confirmation" hidden role="status"><p id="account-message"></p><p><a id="account-verify" hidden>Open verification link</a></p><a class="product-button primary" id="account-continue">Continue →</a></div>
+</section>
+</main><footer class="product-footer">
+  <div class="product-wrap footer-links">
+    <a href="/" class="product-wordmark">FutureX <strong>Lab</strong></a>
+    <nav aria-label="Footer navigation"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licenses">Licences</a><a href="/contact">Contact</a><button type="button" data-cookie-settings>Cookie settings</button></nav>
+    <small>© 2026 FutureX Lab. All rights reserved.</small>
+  </div>
+</footer><script src="/site.js?v=6"></script><script src="/product.js?v=4"></script><script src="/account.js?v=3"></script>
+</body>
+</html>

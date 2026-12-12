@@ -6,16 +6,16 @@
   <title>FutureX Lab — Trust Lens</title>
   <style>
     :root {
-      --ink: #101512;
-      --paper: #f2efe6;
-      --paper-raised: #faf8f2;
-      --bone: #e7e1d3;
-      --line: #d7d1c2;
-      --muted: #59635c;
-      --faint: #8d9690;
-      --lime: #d9ff57;
-      --ember: #e2522f;
-      --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+      --ink: #122141;
+      --paper: #f7f7f2;
+      --paper-raised: #ffffff;
+      --bone: #e9effc;
+      --line: #dae2ee;
+      --muted: #4d5c75;
+      --faint: #566681;
+      --lime: #bed2ff;
+      --ember: #ad352f;
+      --display: "Segoe UI", system-ui, sans-serif;
       --mono: "IBM Plex Mono", Consolas, monospace;
     }
     * { box-sizing: border-box; }
@@ -24,7 +24,7 @@
       margin: 0;
       background: var(--paper);
       color: var(--ink);
-      font: 13px/1.55 "Public Sans", "Segoe UI", system-ui, sans-serif;
+      font: 13px/1.55 "Segoe UI", system-ui, sans-serif;
     }
     header {
       display: flex;
@@ -36,14 +36,14 @@
     }
     header img { width: 30px; height: 30px; border-radius: 9px; }
     header b { font: 700 18px/1 var(--display); letter-spacing: -0.04em; }
-    header b em { font-style: normal; color: var(--ember); }
+    header b em { font-style: normal; color: var(--lime); }
     header small {
       display: block;
       margin-top: 2px;
-      font: 500 7.5px var(--mono);
+      font: 500 10px var(--mono);
       letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: var(--faint);
+      color: #b8c9e8;
     }
     header .dot {
       width: 7px;
@@ -52,7 +52,7 @@
       border-radius: 50%;
       background: var(--faint);
     }
-    header .dot.on { background: var(--lime); box-shadow: 0 0 0 3px rgba(217,255,87,.16); }
+    header .dot.on { background: var(--lime); box-shadow: 0 0 0 3px rgba(172,131,244,.16); }
     main { padding: 14px 16px 18px; }
     h1, h2, h3 { margin: 0; font-family: var(--display); letter-spacing: -0.03em; }
     h1 { font-size: 20px; }
@@ -61,7 +61,7 @@
     p { margin: 6px 0; color: var(--muted); font-size: 11.5px; }
     .eyebrow {
       margin: 0 0 4px;
-      font: 500 7.5px var(--mono);
+      font: 500 10px var(--mono);
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--faint);
@@ -92,7 +92,7 @@
       padding: 2px 7px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      font: 500 7px var(--mono);
+      font: 500 9px var(--mono);
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--faint);
@@ -105,15 +105,15 @@
       border-radius: 9px;
       background: var(--paper);
       color: var(--ink);
-      padding: 9px 11px;
-      font: 600 11px "Public Sans", system-ui, sans-serif;
+      padding: 10px 11px;
+      font: 650 12px system-ui, sans-serif;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-    button:hover { background: #ebe6d8; }
+    button:hover { background: #e9effc; }
     button:disabled { opacity: 0.55; cursor: wait; }
-    button.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-    button.primary:hover { background: #1e2a22; }
+    button.primary { background: #244bc5; border-color: #244bc5; color: var(--paper); }
+    button.primary:hover { background: #17378d; }
     button.small { padding: 6px 9px; font-size: 10px; }
     button.ghost { background: transparent; }
     label { display: block; margin: 8px 0; font-size: 10px; color: var(--muted); }
@@ -185,10 +185,10 @@
       gap: 6px;
       margin-bottom: 4px;
     }
-    .score b { font: 700 30px/1 var(--display); letter-spacing: -0.06em; }
-    .score small { font: 500 8px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
-    .result p { font-size: 10.5px; }
-    .caveat { font: 500 8px/1.5 var(--mono); color: var(--faint) !important; }
+    .score b { font: 700 18px/1 var(--display); letter-spacing: -0.06em; }
+    .score small { font: 500 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+    .result p { font-size: 12px; }
+    .caveat { font-size: 11px; line-height: 1.5; color: var(--muted); }
     .links { list-style: none; margin: 6px 0 0; padding: 0; }
     .links li {
       display: flex;
@@ -218,25 +218,47 @@
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid var(--line);
-      font: 500 8px var(--mono);
+      font: 500 10px var(--mono);
       letter-spacing: 0.03em;
       color: var(--faint);
     }
     .footer a { color: var(--muted); }
+    .footer nav { display: flex; align-items: center; gap: 10px; }
     [hidden] { display: none !important; }
+    .local-intro { margin: 0 0 12px; }
+    .local-intro h1 { font-size: 23px; line-height: 1.1; }
+    .local-intro p { margin: 5px 0 0; font-size: 12px; }
+    .local-actions { display: grid; gap: 6px; }
+    .local-actions button { display: flex; align-items: center; min-height: 39px; gap: 9px; text-align: left; }
+    .local-actions svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+    .secondary-actions { border-top: 1px solid var(--line); margin-top: 9px; padding-top: 9px; }
+    .connection-actions { display: flex; gap: 8px; }
+    .lens-settings summary { font: 650 12px system-ui, sans-serif; letter-spacing: normal; text-transform: none; }
+    .result { border-left: 4px solid #6079ac; }
+    .result[data-verdict="high"] { border-left-color: #ad352f; }
+    .result[data-verdict="uncertain"] { border-left-color: #8a571b; }
+    .result h3 { font-size: 17px; }
+    .result-evidence { padding-left: 18px; margin: 8px 0; }
+    .result-evidence li + li { margin-top: 5px; }
+    :focus-visible { outline: 2px solid #3864dc; outline-offset: 3px; }
+    #mainPanel:focus { outline: none; }
+    .switch input:focus-visible + i { outline: 2px solid #3864dc; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
   </style>
 </head>
 <body>
   <header>
     <img src="icons/icon-48.png" alt="" />
-    <div><b>Future<em>X</em></b><small>Trust Lens</small></div>
-    <span class="dot" id="tokenDot" title="Token status"></span>
+    <div><b>Trust Lens</b><small>FutureX Lab</small></div>
+    <span class="dot" id="tokenDot" role="img" aria-label="Account not connected" title="Token status"></span>
   </header>
 
   <main>
-    <section class="panel" id="setupPanel">
+    <section class="panel" id="setupPanel" hidden aria-labelledby="setupTitle">
       <p class="eyebrow">Connect</p>
-      <h2>Point the lens at your lab.</h2>
+      <h2 id="setupTitle">Connect your FutureX account</h2>
       <p>Create an extension token on the FutureX Lab website, then paste it here to save server analyses and policy reports. Local link and selected-text checks work without an account. The token is stored locally in this browser and sent only to the API below.</p>
       <label>API address<input id="apiBase" type="url" placeholder="https://your-futurex-deployment" /></label>
       <label>Extension token<input id="tokenInput" type="password" placeholder="fx_ext_…" autocomplete="off" /></label>
@@ -245,23 +267,25 @@
         <button id="openWebsite" type="button">Open FutureX</button>
       </div>
       <p class="status" id="setupStatus" role="status"></p>
+      <button id="backToLens" class="ghost" type="button">Back to local checks</button>
     </section>
 
-    <section id="mainPanel" hidden>
+    <section id="mainPanel" hidden tabindex="-1">
+      <div class="local-intro"><h1>Check this page</h1><p>Review its link or a passage before you act.</p></div>
       <section class="panel">
         <div class="site">
           <span class="eyebrow" style="margin:0">Current site</span>
           <strong id="siteHost">—</strong>
           <span class="badge" id="siteMode">not granted</span>
         </div>
-        <div class="row">
-          <button class="primary" id="checkLinkLocal" type="button">Check link offline</button>
-          <button id="checkSelectionLocal" type="button">Check selected text</button>
+        <div class="local-actions">
+          <button class="primary" id="checkLinkLocal" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 2-2 2a4 4 0 0 0 6 6l2-2m2-4 2-2a4 4 0 0 0-6-6l-2 2"/></svg> Check link offline</button>
+          <button id="checkSelectionLocal" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14m-14 6h8"/></svg> Check selected text</button>
         </div>
-        <p class="caveat">Runs the shared FutureX engine in this browser. Nothing is sent and no token is needed.</p>
-        <div class="row" style="margin-top:7px">
-          <button id="checkSite" type="button">Server credibility check</button>
+        <p class="caveat">Both checks run here, without sending page content.</p>
+        <div class="row secondary-actions">
           <button id="scanPolicies" type="button">Find policies</button>
+          <button id="checkSite" type="button">Server website check</button>
         </div>
         <p class="status" id="mainStatus" role="status"></p>
         <div class="result" id="siteResult" hidden></div>
@@ -272,12 +296,8 @@
         </div>
       </section>
 
-      <section class="panel">
-        <p class="eyebrow">This site</p>
-        <label class="toggle">
-          <span><strong>Policy prompt</strong><span>Offer a quiet banner when privacy or cookie links are found. Needs site access.</span></span>
-          <span class="switch"><input id="sitePrompt" type="checkbox" /><i></i></span>
-        </label>
+      <details class="panel lens-settings">
+        <summary>Site permissions and notifications</summary>
         <label class="toggle">
           <span><strong>Selected-text analysis</strong><span>Allow the right-click confirmation prompt on this site.</span></span>
           <span class="switch"><input id="siteSelection" type="checkbox" checked /><i></i></span>
@@ -286,26 +306,28 @@
           <span><strong>Completion notifications</strong><span>Show a browser notification when an analysis finishes.</span></span>
           <span class="switch"><input id="notifyToggle" type="checkbox" checked /><i></i></span>
         </label>
-      </section>
+      </details>
 
+      <div class="connection-actions"><button id="reauth" type="button">Connect account</button><button id="openExtensionPage" class="ghost" type="button">Manage tokens</button></div>
       <details>
         <summary>Connection and privacy</summary>
         <p>Token status: <strong id="tokenStatus">checking…</strong></p>
-        <div class="row">
-          <button class="small" id="reauth" type="button">Change token</button>
-          <button class="small" id="openExtensionPage" type="button">Manage tokens</button>
-        </div>
         <p class="caveat">The extension requests site access only when you enable the prompt or analyse a site. It does not collect browsing history, read pages in the background, or send text before you confirm. Results are advisory, not proof.</p>
       </details>
     </section>
 
     <div class="footer">
       <span>No history collection</span>
-      <a href="#" id="privacyLink">Privacy</a>
+      <nav aria-label="FutureX pages">
+        <a href="#" id="helpLink">Help</a>
+        <a href="#" id="statusLink">Status</a>
+        <a href="#" id="privacyLink">Privacy</a>
+      </nav>
     </div>
   </main>
 
   <script src="vendor/futurex-engine.js"></script>
+  <script src="api-origin.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

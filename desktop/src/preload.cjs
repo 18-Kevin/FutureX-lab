@@ -18,11 +18,8 @@ contextBridge.exposeInMainWorld('futurex', {
 
   analyzeMessage: (payload) => invoke('analysis:message', payload),
   analyzeLink: (payload) => invoke('analysis:link', payload),
-  analyzeText: (payload) => invoke('analysis:text', payload),
   analyzeClipboard: () => invoke('clipboard:analyze'),
 
-  pickFile: () => invoke('files:pick'),
-  analyzeFile: (payload) => invoke('analysis:file', payload),
 
   listHistory: (payload) => invoke('history:list', payload),
   checkUpdates: () => invoke('updates:check'),

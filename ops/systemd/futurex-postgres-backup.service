@@ -1,0 +1,23 @@
+[Unit]
+Description=Encrypt the FutureX PostgreSQL backup
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/var/lib/futurex-backups
+AssertPathIsMountPoint=/var/lib/futurex-backups
+
+[Service]
+Type=oneshot
+User=futurex-backup
+Group=futurex-backup
+Environment=FUTUREX_BACKUP_DIR=/var/lib/futurex-backups
+Environment=GNUPGHOME=/var/lib/futurex-backup-keys
+EnvironmentFile=/etc/futurex/backup.env
+ExecStart=/usr/bin/bash /opt/futurex/backend/scripts/backup-postgres.sh
+ExecStartPost=/usr/bin/bash /opt/futurex/backend/scripts/check-postgres-backup.sh
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/futurex-backups /var/lib/futurex-backup-keys

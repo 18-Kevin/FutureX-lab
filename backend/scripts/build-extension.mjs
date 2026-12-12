@@ -33,10 +33,9 @@ console.log('Bundled shared detection engine for the extension.');
 const FILES = [
   'manifest.json',
   'background.js',
+  'api-origin.js',
   'popup.html',
   'popup.js',
-  'policy.js',
-  'policy.css',
   'selection.js',
   'NOTICE.txt',
   'icons',

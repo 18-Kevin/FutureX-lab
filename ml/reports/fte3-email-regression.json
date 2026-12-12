@@ -1,0 +1,48 @@
+{
+  "dataset": "PhishPLENS",
+  "source": "https://zenodo.org/records/23579138",
+  "license": "CC BY 4.0",
+  "sha256": "0074fea6e653a280ba826e4a1b635687b96ec3bfd0d9294fe60e20a0d6e9f83e",
+  "rawEnglishHamOrPhishing": 194,
+  "distinctMessages": 191,
+  "fusionCoverage": 0,
+  "changedVerdicts": 0,
+  "before": {
+    "highOnly": {
+      "tp": 19,
+      "tn": 61,
+      "fp": 9,
+      "fn": 102,
+      "precision": 0.6785714285714286,
+      "recall": 0.15702479338842976,
+      "f1": 0.25503355704697983,
+      "specificity": 0.8714285714285714,
+      "falsePositiveRate": 0.12857142857142856,
+      "falseNegativeRate": 0.8429752066115702,
+      "accuracy": 0.418848167539267,
+      "n": 191,
+      "positives": 121,
+      "negatives": 70
+    },
+    "uncertain": 71
+  },
+  "after": {
+    "highOnly": {
+      "tp": 19,
+      "tn": 61,
+      "fp": 9,
+      "fn": 102,
+      "precision": 0.6785714285714286,
+      "recall": 0.15702479338842976,
+      "f1": 0.25503355704697983,
+      "specificity": 0.8714285714285714,
+      "falsePositiveRate": 0.12857142857142856,
+      "falseNegativeRate": 0.8429752066115702,
+      "accuracy": 0.418848167539267,
+      "n": 191,
+      "positives": 121,
+      "negatives": 70
+    },
+    "uncertain": 71
+  }
+}

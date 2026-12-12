@@ -5,7 +5,8 @@ export function validateEmail(email) {
 }
 
 export function validatePassword(password) {
-  return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password);
+  return typeof password === 'string' && Buffer.byteLength(password, 'utf8') <= 72 &&
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password);
 }
 
 export function validateName(name) {

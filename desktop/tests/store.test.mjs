@@ -21,11 +21,13 @@ test('settings persist without secrets', () => {
   const store = new DesktopStore(dir);
   assert.equal(store.settings.apiBase, 'http://localhost:3000');
 
-  store.updateSettings({ notify: false, locale: 'de', apiBase: 'https://futurex.example' });
+  store.updateSettings({ notify: false, locale: 'de', apiBase: 'https://futurex.example', onboardingDone: true });
   const reloaded = new DesktopStore(dir);
   assert.equal(reloaded.settings.notify, false);
   assert.equal(reloaded.settings.locale, 'de');
   assert.equal(reloaded.settings.apiBase, 'https://futurex.example');
+  assert.equal(reloaded.settings.onboardingDone, true);
+  assert.equal(reloaded.updateSettings({ onboardingDone: 'yes' }).onboardingDone, true);
 
   const raw = fs.readFileSync(path.join(dir, 'settings.json'), 'utf8');
   assert.ok(!/token/i.test(raw), 'settings must not contain a token field');

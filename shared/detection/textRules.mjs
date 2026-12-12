@@ -10,6 +10,37 @@ import { t } from './i18n.mjs';
 
 const GLOBAL_CATEGORIES = ['impersonation', 'remote_access', 'credential', 'malware'];
 const MAX_EVIDENCE = 10;
+const PRESSURE = new Set(['urgency', 'authority', 'threat', 'scarcity', 'reward']);
+const ACTION = new Set(['credential', 'payment', 'remote_access', 'investment', 'malware']);
+const CLAUSE_BREAK = /[.!?;](?:\s|$)/g;
+
+function proximity(pressure, requests, protection, text) {
+  if (!requests.length) return { conjunction: 0, localProtection: 0 };
+  const breaks = [...text.matchAll(CLAUSE_BREAK)].map(match => match.index);
+  const clauseAt = position => {
+    let from = 0;
+    let to = breaks.length;
+    while (from < to) {
+      const mid = (from + to) >>> 1;
+      if (breaks[mid] < position) from = mid + 1;
+      else to = mid;
+    }
+    return from;
+  };
+  const positions = indexes => indexes.map(index => [index, clauseAt(index)]);
+  const press = positions(pressure);
+  const protective = positions(protection);
+  let conjunction = 0;
+  let localProtection = 0;
+  function weight(index, clause, [other, otherClause]) {
+    return clause === otherClause ? Math.max(0, 1 - Math.abs(index - other) / 120) : 0;
+  }
+  for (const [index, clause] of positions(requests)) {
+    for (const other of press) conjunction = Math.max(conjunction, weight(index, clause, other));
+    for (const other of protective) localProtection = Math.max(localProtection, weight(index, clause, other));
+  }
+  return { conjunction, localProtection };
+}
 
 function phrasesFor(language, category) {
   const selected = LEXICONS[language]?.[category] || [];
@@ -29,13 +60,21 @@ function findMatches(haystack, phrases) {
   return matches.sort((a, b) => a.index - b.index);
 }
 
-export function analyzeTextRules(raw, { language = 'en', locale = 'en' } = {}) {
-  const text = normalizeText(raw);
+export function analyzeTextRules(raw, { language = 'en', locale = 'en', normalized = false, contextual = false } = {}) {
+  const text = normalized ? raw : normalizeText(raw);
   const haystack = text.toLowerCase();
   const evidence = [];
   let points = 0;
   let categoryCount = 0;
   const matchedCategories = new Set();
+  const pressure = [];
+  const requests = [];
+  const protection = [];
+  function capture(category, matches) {
+    if (!contextual) return;
+    const target = PRESSURE.has(category) ? pressure : ACTION.has(category) ? requests : null;
+    if (target) for (const match of matches.slice(0, 3)) target.push(match.index);
+  }
 
   for (const [category, weight] of Object.entries(CATEGORY_WEIGHTS)) {
     const phrases = phrasesFor(language, category);
@@ -47,6 +86,7 @@ export function analyzeTextRules(raw, { language = 'en', locale = 'en' } = {}) {
     points += categoryPoints;
     categoryCount += 1;
     matchedCategories.add(category);
+    capture(category, matches);
 
     const displayMatches = matches
       .slice(0, 3)
@@ -66,10 +106,15 @@ export function analyzeTextRules(raw, { language = 'en', locale = 'en' } = {}) {
 
   for (const pattern of UNIVERSAL_PATTERNS) {
     if (pattern.category === 'url') continue;
-    const matches = [...haystack.matchAll(pattern.regex)].slice(0, 2);
+    const matches = [];
+    for (const match of haystack.matchAll(pattern.regex)) {
+      matches.push(match);
+      if (matches.length === 2) break;
+    }
     if (!matches.length) continue;
     const label = t(locale, `category.${pattern.category}`);
     points += pattern.weight;
+    capture(pattern.category, matches);
     evidence.push({
       id: `pattern-${pattern.category}-${pattern.weight}`,
       category: 'manipulation',
@@ -83,9 +128,14 @@ export function analyzeTextRules(raw, { language = 'en', locale = 'en' } = {}) {
     });
   }
 
+  const rawPoints = points;
   let protective = 0;
   for (const phrase of PROTECTIVE_PHRASES[language] || PROTECTIVE_PHRASES.en) {
-    if (haystack.includes(phrase.toLowerCase())) protective += 6;
+    const index = haystack.indexOf(phrase.toLowerCase());
+    if (index !== -1) {
+      protective += 6;
+      if (contextual) protection.push(index);
+    }
   }
   protective = Math.min(18, protective);
   if (protective > 0) {
@@ -105,6 +155,8 @@ export function analyzeTextRules(raw, { language = 'en', locale = 'en' } = {}) {
     evidence: evidence.slice(0, MAX_EVIDENCE),
     categoryCount,
     matchedCategories: [...matchedCategories],
-    protective
+    protective,
+    rawPoints,
+    ...proximity(pressure, requests, protection, haystack)
   };
 }

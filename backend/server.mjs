@@ -6,10 +6,13 @@ import dotenv from 'dotenv';
 import path from 'node:path';
 import { connectDB, disconnectDB, healthCheck, storageDriver } from './config/database.mjs';
 import { initEmailService, emailConfigured } from './config/email.mjs';
+import { enforcePublicOrigin, getPublicOrigin } from './config/origin.mjs';
 import { aiStatus } from './config/ai.mjs';
 import { generalLimiter } from './middleware/rateLimiter.mjs';
 import { csrfCookie, csrfProtection, csrfToken } from './middleware/csrf.mjs';
+import { optionalAuth } from './middleware/auth.mjs';
 import authRoutes from './routes/auth.mjs';
+import assistantRoutes from './routes/assistant.mjs';
 import analyzeRoutes from './routes/analyze.mjs';
 import historyRoutes from './routes/history.mjs';
 import profileRoutes from './routes/profile.mjs';
@@ -17,34 +20,18 @@ import trustRoutes from './routes/trust.mjs';
 import extensionRoutes from './routes/extension.mjs';
 import adminRoutes from './routes/admin.mjs';
 import { startRetentionJob } from './services/retention.mjs';
+import { getReleaseInfo } from './config/release.mjs';
+import { assertProductionConfig } from './config/production.mjs';
+import { verifyEmailTransport } from './config/mailTransport.mjs';
+import { runReleasePersistenceProbe } from './services/releasePersistence.mjs';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const PUBLIC_DIR = path.resolve('./public');
-
-function assertProductionConfig() {
-  if (process.env.NODE_ENV !== 'production') return;
-
-  const jwtSecret = String(process.env.JWT_SECRET || '');
-  if (jwtSecret.length < 32) {
-    throw new Error(
-      'JWT_SECRET must be set to a random value of at least 32 characters in production.'
-    );
-  }
-
-  const frontendUrl = String(process.env.FRONTEND_URL || '');
-  if (!/^https:\/\//i.test(frontendUrl)) {
-    throw new Error('FRONTEND_URL must be the public HTTPS origin in production.');
-  }
-
-  if (process.env.DB_DRIVER !== 'postgres' && !process.env.DATABASE_PATH) {
-    console.warn(
-      'Using the JSON storage driver without DATABASE_PATH. Point it at a persistent disk before serving real traffic.'
-    );
-  }
-}
+const PUBLIC_DIR = path.join(import.meta.dirname, 'public');
+const publicOrigin = getPublicOrigin();
+const release = getReleaseInfo(publicOrigin);
 
 if (process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1);
@@ -59,8 +46,8 @@ app.use(
       directives: {
         'script-src': ["'self'"],
         'script-src-attr': ["'none'"],
-        'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-        'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        'style-src': ["'self'", "'unsafe-inline'"],
+        'font-src': ["'self'", 'data:'],
         'img-src': ["'self'", 'data:', 'blob:'],
         'connect-src': ["'self'"],
         'form-action': ["'self'"],
@@ -74,9 +61,11 @@ app.use(
   })
 );
 
+if (process.env.NODE_ENV === 'production') app.use(enforcePublicOrigin(publicOrigin));
+
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || `http://localhost:${PORT}`,
+    origin: publicOrigin,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token']
@@ -84,11 +73,13 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json({ limit: '30mb' }));
+app.use(express.json({ limit: '512kb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use('/api', generalLimiter);
-app.use(csrfCookie);
-app.use(csrfProtection);
+
+app.get('/api/version', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(release);
+});
 
 app.get('/api/health', async (req, res) => {
   const ai = aiStatus();
@@ -96,15 +87,17 @@ app.get('/api/health', async (req, res) => {
   let storage;
   try {
     const result = await healthCheck();
-    storage = { ok: result.ok, driver: result.driver, latencyMs: Date.now() - startedAt };
+    storage = { ...result, latencyMs: Date.now() - startedAt };
   } catch (error) {
     storage = { ok: false, driver: storageDriver(), latencyMs: Date.now() - startedAt };
   }
-  res.status(storage.ok ? 200 : 503).json({
+  res.set('Cache-Control', 'no-store').status(storage.ok ? 200 : 503).json({
     status: storage.ok ? 'ok' : 'degraded',
     time: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
     storage: storage.driver,
+    publicOrigin,
+    release,
     checks: { storage },
     ai: {
       configured: ai.configured,
@@ -115,8 +108,11 @@ app.get('/api/health', async (req, res) => {
   });
 });
 
+app.use(csrfCookie);
+app.use(csrfProtection(process.env.NODE_ENV === 'production' ? publicOrigin : null));
 app.get('/api/csrf', csrfToken);
 app.use('/api/auth', authRoutes);
+app.use('/api/assistant', assistantRoutes);
 app.use('/api/analyze', analyzeRoutes);
 app.use('/api', historyRoutes);
 app.use('/api/profile', profileRoutes);
@@ -125,7 +121,8 @@ app.use('/api/extension', extensionRoutes);
 app.use('/api/admin', adminRoutes);
 
 const pages = {
-  '/dashboard': 'dashboard.html',
+  '/sign-in': 'sign-in.html',
+  '/register': 'register.html',
   '/verify-email': 'verify.html',
   '/reset-password': 'reset.html',
   '/privacy': 'privacy.html',
@@ -136,13 +133,46 @@ const pages = {
   '/about': 'about.html',
   '/licenses': 'licenses.html',
   '/contact': 'contact.html',
+  '/help': 'help.html',
+  '/status': 'status.html',
+  '/changelog': 'changelog.html',
+  '/onboarding': 'onboarding.html',
   '/admin': 'admin.html',
   '/extension': 'extension.html'
 };
 
 for (const [route, file] of Object.entries(pages)) {
-  app.get(route, (req, res) => res.sendFile(path.join(PUBLIC_DIR, file)));
+  app.get(route, (req, res) => {
+    if (['/sign-in', '/register', '/verify-email', '/reset-password'].includes(route)) {
+      res.set('Cache-Control', 'no-store');
+    }
+    res.sendFile(path.join(PUBLIC_DIR, file));
+  });
 }
+
+const toolRoutes = ['/tools/message', '/tools/link', '/tools/website', '/tools/privacy',
+  '/tools/terms'];
+
+app.get('/tools/provenance', (req, res) => res.redirect(303, '/dashboard'));
+
+app.get([...toolRoutes, '/dashboard'], optionalAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!req.user || req.extensionToken) {
+    return res.redirect('/sign-in?next=' + encodeURIComponent(req.path.toLowerCase().replace(/\/$/, '')));
+  }
+  const page = req.path.toLowerCase().replace(/\/$/, '') === '/dashboard' ? 'dashboard.html' : 'workspace.html';
+  return res.sendFile(path.join(PUBLIC_DIR, page));
+});
+
+app.get('/dashboard.html', (req, res) => res.redirect('/dashboard'));
+app.get('/workspace.html', (req, res) => res.redirect('/#tools'));
+app.get('/blogs.html', (req, res) => res.redirect(303, '/changelog'));
+
+app.get('/', (req, res) => {
+  if (req.query.auth === 'login') return res.redirect('/sign-in');
+  if (req.query.auth === 'register') return res.redirect('/register');
+  return res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+});
 
 app.use(
   express.static(PUBLIC_DIR, {
@@ -164,7 +194,7 @@ app.use((err, req, res, next) => {
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({
       error:
-        'That upload is too large. Limits: 8 MB for images, 12 MB for documents, 18 MB for video.'
+        'That request is too large. Paste a shorter excerpt.'
     });
   }
   if (err instanceof SyntaxError && 'body' in err) {
@@ -172,8 +202,13 @@ app.use((err, req, res, next) => {
   }
 
   const status = Number.isInteger(err?.status) ? err.status : 500;
-  if (status >= 500) console.error('Server error:', err);
-  res.status(status).json({ error: err?.message || 'Internal server error.' });
+  if (status >= 500) {
+    res.set('Cache-Control', 'no-store');
+    console.error('Server error:', err.code || err.name);
+  }
+  const message = status === 503 ? 'FutureX Lab is temporarily unavailable. Try again shortly.' :
+    status >= 500 ? 'Internal server error.' : err?.message || 'Request could not be processed.';
+  res.status(status).json({ error: message });
 });
 
 async function start() {
@@ -181,6 +216,21 @@ async function start() {
     assertProductionConfig();
     await connectDB();
     initEmailService();
+    if (process.env.BETA_REQUIRE_MAIL_PREFLIGHT === 'true') {
+      const mail = await verifyEmailTransport();
+      if (!mail.ok || mail.mode !== 'brevo') {
+        throw new Error('Public Beta mail preflight failed: ' + (mail.reason || 'wrong-transport'));
+      }
+      console.log('Public Beta mail preflight: approved HTTPS sender verified');
+    }
+    const probe = process.env.BETA_PERSISTENCE_PROBE_PHASE;
+    if (probe) {
+      if (release.channel !== 'public-beta' || storageDriver() !== 'postgres') {
+        throw new Error('Public Beta persistence check requires the beta PostgreSQL runtime.');
+      }
+      const outcome = await runReleasePersistenceProbe(process.env.BETA_PERSISTENCE_PROBE_ID, probe);
+      console.log('Public Beta persistence check: ' + outcome);
+    }
     startRetentionJob();
     app.listen(PORT, () => {
       const ai = aiStatus();
@@ -188,7 +238,7 @@ async function start() {
       console.log(
         ai.configured
           ? `AI provider: ${ai.preferred} (${ai.models[ai.preferred]})`
-          : 'AI provider: not configured (optional AI explanations will be unavailable)'
+          : 'AI provider: not configured (X Lab AI will use the built-in guide)'
       );
       console.log(
         emailConfigured()
@@ -197,7 +247,8 @@ async function start() {
       );
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
+    console.error('Failed to start server:', error.code || error.name);
+    if (error.name === 'Error' && /^(?:Public Beta |JWT_SECRET |JSON production storage requires )/.test(error.message)) console.error(error.message);
     process.exit(1);
   }
 }

@@ -33,33 +33,36 @@ function cookieOptions() {
 /** Ensure every visitor has a double-submit CSRF token. */
 export function csrfCookie(req, res, next) {
   if (!req.cookies?.[CSRF_COOKIE]) {
-    res.cookie(CSRF_COOKIE, newToken(), cookieOptions());
+    req.csrfCookie = newToken();
+    res.cookie(CSRF_COOKIE, req.csrfCookie, cookieOptions());
   }
   next();
 }
 
 /** Bearer requests are not cookie-authenticated, so CSRF does not apply. */
 function usesBearerAuth(req) {
-  return /^Bearer\s+\S+/i.test(String(req.headers.authorization || ''));
+  return /^Bearer\s+\S+$/i.test(String(req.headers.authorization || ''));
 }
 
-export function csrfProtection(req, res, next) {
-  if (SAFE_METHODS.has(req.method) || usesBearerAuth(req)) return next();
+export function csrfProtection(origin) {
+  return (req, res, next) => {
+    if (SAFE_METHODS.has(req.method) || usesBearerAuth(req)) return next();
 
-  const cookieToken = req.cookies?.[CSRF_COOKIE];
-  const headerToken = req.get(CSRF_HEADER);
+    const requestOrigin = req.get('origin');
+    const cookieToken = req.cookies?.[CSRF_COOKIE];
+    const headerToken = req.get(CSRF_HEADER);
+    if ((origin && requestOrigin && requestOrigin !== origin) || !tokensMatch(cookieToken, headerToken)) {
+      return res.set('Cache-Control', 'no-store').status(403).json({
+        error: 'This request could not be verified. Refresh the page and try again.'
+      });
+    }
 
-  if (!tokensMatch(cookieToken, headerToken)) {
-    return res.status(403).json({
-      error: 'This request could not be verified. Refresh the page and try again.'
-    });
-  }
-
-  return next();
+    return next();
+  };
 }
 
 export function csrfToken(req, res) {
-  let token = req.cookies?.[CSRF_COOKIE];
+  let token = req.cookies?.[CSRF_COOKIE] || req.csrfCookie;
   if (!token) {
     token = newToken();
     res.cookie(CSRF_COOKIE, token, cookieOptions());

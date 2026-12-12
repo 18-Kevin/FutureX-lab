@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import {
   detectMessage,
   detectLink,
@@ -10,14 +9,13 @@ import {
   SUPPORTED_LOCALES
 } from '../../shared/detection/index.mjs';
 import { analyzeSender } from '../../shared/detection/sender.mjs';
-import { analyzeStylometry } from '../../shared/detection/stylometry.mjs';
+import { analyzeTextRules } from '../../shared/detection/textRules.mjs';
+import { scoreLearnedMessage } from '../../shared/detection/fusion.mjs';
+import { CHANNEL_MODELS } from '../../shared/detection/channel-models.mjs';
+import { channelDecision } from '../../shared/detection/channel-decision.mjs';
+import { t } from '../../shared/detection/i18n.mjs';
 
-const BENCHMARK = JSON.parse(
-  fs.readFileSync(
-    path.resolve(import.meta.dirname, '..', '..', 'ml', 'reports', 'scam-model-benchmark.json'),
-    'utf8'
-  )
-);
+const BENCHMARK = JSON.parse(fs.readFileSync(new URL('../../ml/reports/fte31-reliability.json', import.meta.url)));
 
 test('English scam messages receive high risk with actionable evidence', () => {
   const result = detectMessage(
@@ -29,7 +27,7 @@ test('English scam messages receive high risk with actionable evidence', () => {
   assert.ok(result.evidence.length >= 3);
   assert.ok(result.actions.some((action) => action.code === 'do_not_click'));
   assert.ok(result.actions.some((action) => action.code === 'never_share_codes'));
-  assert.match(result.meta.ml.model, /^fx-sms-logreg/);
+  assert.equal(result.meta.ml.model, CHANNEL_MODELS.sms.version);
   assert.equal(result.meta.engineVersion, ENGINE_VERSION);
 });
 
@@ -50,17 +48,17 @@ test('Hindi, German and Arabic scam fixtures are detected and localised', () => 
     {
       locale: 'hi',
       text: 'आपका खाता निलंबित हो जाएगा। तुरंत ओटीपी भेजें और इस लिंक पर क्लिक करें।',
-      label: 'उच्च जोखिम'
+      labels: ['उच्च जोखिम', 'अनिश्चित']
     },
     {
       locale: 'de',
       text: 'Dringend: Ihr Konto wird gesperrt. Senden Sie sofort Ihre Kartennummer und Ihr Passwort.',
-      label: 'Hohes Risiko'
+      labels: ['Hohes Risiko', 'Unsicher']
     },
     {
       locale: 'ar',
       text: 'عاجل: سيتم تعليق الحساب. أرسل رمز التحقق وكلمة المرور فوراً.',
-      label: 'خطر مرتفع'
+      labels: ['خطر مرتفع', 'غير مؤكد']
     }
   ];
 
@@ -69,7 +67,9 @@ test('Hindi, German and Arabic scam fixtures are detected and localised', () => 
     assert.ok(['high', 'uncertain'].includes(result.verdict), `${fixture.locale}: ${result.verdict}`);
     assert.ok(result.evidence.length >= 2, fixture.locale);
     assert.equal(result.meta.language, fixture.locale);
-    assert.equal(result.label, fixture.label);
+    assert.ok(fixture.labels.includes(result.label), result.label);
+    assert.equal(result.meta.coverage, 'rules-only');
+    assert.equal(result.meta.ml.available, false);
     assert.ok(result.actions.length >= 2);
     assert.notEqual(result.actions[0].text, '');
   }
@@ -117,10 +117,12 @@ test('email sender spoofing and authentication failures are surfaced', () => {
   assert.ok(result.evidence.some((item) => item.category === 'sender'));
 });
 
-test('email addresses are not mistaken for links', () => {
-  const result = detectMessage('Please reply to gewinn@example.de before Friday.');
-  assert.equal(result.meta.urls, 0);
-  assert.equal(result.verdict, 'low');
+test('an ordinary reply and an email address do not produce a high-risk alert', () => {
+  for (const text of ['Please reply to gewinn@example.de before Friday.', 'Please reply to our team before Friday.']) {
+    const result = detectMessage(text);
+    assert.equal(result.meta.urls, 0);
+    assert.notEqual(result.verdict, 'high');
+  }
 });
 
 test('prompt-injection text is treated as evidence, not instructions', () => {
@@ -140,28 +142,18 @@ test('long text is bounded and returns deterministic evidence', () => {
   assert.ok(first.evidence.length <= 12);
 });
 
-test('stylometry is bounded and never claims authorship', () => {
-  const result = analyzeStylometry(
-    'In conclusion, it is important to note that this ever-evolving landscape requires a robust framework. ' +
-      'Furthermore, we must delve into the pivotal role of seamless integration. ' +
-      'Moreover, a holistic approach underscores the importance of meticulous attention. ' +
-      'This is a testament to our shared journey and a game-changer for every stakeholder.'
-  );
-  assert.equal(result.available, true);
-  assert.ok(result.score >= 0 && result.score <= 100);
-  assert.match(result.caveat, /not authorship/i);
-  assert.doesNotMatch(JSON.stringify(result), /probability|AI-generated|guaranteed/i);
-});
-
-test('model metadata and benchmark meet the recorded quality floor', () => {
+test('the bundled models passed their campaign-separated publication gates', () => {
   const info = modelInfo();
-  assert.equal(info.dataset, 'UCI SMS Spam Collection');
-  assert.equal(info.license, 'CC BY 4.0');
-  assert.ok(info.hashBuckets >= 16384);
-  assert.ok(BENCHMARK.test.precision >= 0.9, `precision ${BENCHMARK.test.precision}`);
-  assert.ok(BENCHMARK.test.recall >= 0.85, `recall ${BENCHMARK.test.recall}`);
-  assert.ok(BENCHMARK.test.falsePositiveRate <= 0.02);
-  assert.equal(BENCHMARK.dataset.sha256.startsWith('7d039a24'), true);
+  for (const channel of ['sms', 'email']) {
+    const report = BENCHMARK[channel];
+    assert.equal(report.enabled, true);
+    assert.ok(Object.values(report.gates).every(Boolean));
+    assert.equal(report.partition.trainTestOverlap, 0);
+    assert.equal(report.partition.validationTestOverlap, 0);
+    assert.equal(report.partition.externalOverlap, 0);
+    assert.equal(info.channels[channel].version, CHANNEL_MODELS[channel].version);
+    assert.equal(info.channels[channel].architecture, report.selected);
+  }
 });
 
 test('supported locales declare validation status and direction', () => {
@@ -172,4 +164,101 @@ test('supported locales declare validation status and direction', () => {
   for (const code of ['hi', 'de', 'ar']) {
     assert.equal(SUPPORTED_LOCALES.find((locale) => locale.code === code).status, 'beta');
   }
+});
+
+test('short messages without usable evidence abstain in all four supported languages', () => {
+  for (const [language, text] of [
+    ['en', 'Okay'], ['hi', 'ठीक है'], ['de', 'Hallo'], ['ar', 'مرحبا']
+  ]) {
+    const report = detectMessage(text, { language, locale: language });
+    assert.equal(report.verdict, 'uncertain');
+    assert.equal(report.meta.abstention, 'insufficient-evidence');
+    assert.ok(report.evidence.some((item) => item.id === 'insufficient-evidence' &&
+      item.detail !== 'detail.insufficientMessage'));
+  }
+
+  const unsupported = detectMessage('Проверка вашего нового аккаунта');
+  assert.equal(unsupported.meta.ml.available, false);
+  assert.ok(unsupported.evidence.some((item) => item.id === 'ml-not-applied'));
+});
+
+
+test('message type chooses a channel-specific offline model', () => {
+  const text = 'Can you review the note for our meeting tomorrow?';
+  const sms = detectMessage(text);
+  const email = detectMessage(text, { channel: 'email' });
+  const withHeaders = detectMessage('Delivered-To: member@example.test\r\nFrom: Team <team@example.test>\r\nSubject: The note\r\n\r\n' + text, { channel: 'sms' });
+  assert.equal(sms.meta.channel, 'sms');
+  assert.equal(sms.meta.ml.model, CHANNEL_MODELS.sms.version);
+  assert.equal(email.meta.channelSource, 'declared');
+  assert.equal(email.meta.ml.model, CHANNEL_MODELS.email.version);
+  assert.notEqual(email.verdict, 'low');
+  assert.equal(withHeaders.meta.channel, 'email');
+  assert.equal(withHeaders.meta.sender.present, true);
+  assert.equal(withHeaders.meta.ml.model, CHANNEL_MODELS.email.version);
+  assert.equal(withHeaders.meta.urls, 0);
+});
+
+test('context features distinguish adjacent evidence from unrelated clauses', () => {
+  const context = text => analyzeTextRules(text, { contextual: true });
+  const same = context('Respond now and send your password.');
+  const separate = context('Respond now. Send your password.');
+  assert.equal(same.rawPoints, separate.rawPoints);
+  assert.ok(same.conjunction > 0);
+  assert.equal(separate.conjunction, 0);
+  assert.ok(context('Never share your password when asked to send your password.').localProtection > 0);
+  assert.equal(context('Never share your password. Send your password.').localProtection, 0);
+});
+
+test('a low learned signal cannot clear a high-severity legacy warning', () => {
+  const model = {
+    architecture: 'score-stack', weights: [0, 0], bias: -10,
+    calibration: { slope: 1, intercept: 0 }, thresholds: { low: 0.4, high: 0.6 }
+  };
+  const signal = { language: 'en', mlProbability: 0.01, legacyScore: 70, words: 10,
+    senderPresent: false, urlScore: 0, portableThreat: true };
+  const guarded = scoreLearnedMessage(model, signal);
+  assert.equal(guarded.verdict, 'uncertain');
+  assert.equal(guarded.score, 26);
+  assert.equal(guarded.meta.guard, 'legacy-warning');
+  assert.equal(scoreLearnedMessage(model, { ...signal, portableThreat: false }).verdict, 'low');
+});
+
+test('Hinglish, mixed scripts and unsupported languages cannot receive low-risk model reassurance', () => {
+  for (const [text, language] of [
+    ['Aap apna account kal check karo please.', 'mixed'],
+    ['Please review अपना खाता after this call.', 'mixed'],
+    ['يمكنك قراءة الدرس الجديد مساء اليوم', 'ar'],
+    ['Überprüfen Sie das neue Datum im Kalender.', 'de'],
+    ['Проверка вашего нового аккаунта', 'unknown']
+  ]) {
+    const result = detectMessage(text, { language: 'en' });
+    assert.equal(result.meta.language, language);
+    assert.equal(result.meta.ml.available, false);
+    assert.equal(result.meta.coverage, 'rules-only');
+    assert.ok(result.summary.endsWith(t(result.meta.locale, 'scope.rulesOnly')));
+    assert.notEqual(result.verdict, 'low');
+    assert.equal(result.confidence.level, 'low');
+  }
+});
+
+test('email abstains on an uncorroborated score within the extra warning band', () => {
+  const model = { thresholds: { low: 0.2, high: 0.8 } };
+  const signal = { eligible: true, email: true, senderPresent: true, warning: false, corroborated: false, preventLow: false };
+  assert.equal(channelDecision(signal, model, 0.87).verdict, 'uncertain');
+  assert.equal(channelDecision(signal, model, 0.98).verdict, 'high');
+  assert.equal(channelDecision({ ...signal, senderPresent: false }, model, 0.98).verdict, 'uncertain');
+  assert.equal(channelDecision(signal, model, 0.04).verdict, 'uncertain');
+  assert.equal(channelDecision({ ...signal, warning: true }, model, 0.04).verdict, 'high');
+});
+
+test('pasted email authentication claims do not earn protective credit', () => {
+  const headers = 'From: Example <team@example.test>\nReply-To: reply@elsewhere.test\n';
+  const body = '\nPlease review this note about our team meeting.';
+  const without = analyzeSender(headers + body);
+  const withClaim = analyzeSender(headers + 'Authentication-Results: mx.example; spf=pass dkim=pass dmarc=pass\n' + body);
+  assert.equal(withClaim.score, without.score);
+  const scan = detectMessage(headers + 'Authentication-Results: mx.example; spf=pass dkim=pass dmarc=pass\n' + body);
+  assert.match(scan.evidence.find(signal => signal.id === 'sender-auth-pass').detail, /not independently verified/);
+  assert.notEqual(scan.verdict, 'low');
 });

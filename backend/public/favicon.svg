@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="13" fill="#101512"/>
-  <path d="M14 14.5 24 24l10-9.5" fill="none" stroke="#d9ff57" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 33.5 24 24l10 9.5" fill="none" stroke="#f2efe6" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="24" cy="24" r="3.1" fill="#e2522f"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="FutureX Lab mark">
+  <rect x="1" y="1" width="46" height="46" rx="11" fill="#132347"/>
+  <path d="M10 35V13h13M10 23h9m6-9 13 21" fill="none" stroke="#f0f4ff" stroke-width="3.5" stroke-linecap="square"/>
+  <path d="M25 35 38 14" fill="none" stroke="#8eaaff" stroke-width="3.5" stroke-linecap="square"/>
+  <circle cx="31.5" cy="24.5" r="2.6" fill="#ffad77"/>
 </svg>

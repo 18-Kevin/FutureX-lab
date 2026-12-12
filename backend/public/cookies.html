@@ -9,11 +9,8 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/account.css?v=5" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
 
 </head>
 <body id="top">
@@ -25,9 +22,9 @@
         <span><b>Future<em>X</em></b><small>Lab</small></span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a class="nav-link" href="/#trust">Trust analyzers</a>
-        <a class="nav-link" href="/#scanner">Message scanner</a>
-        <a class="nav-link" href="/#authenticity">Authenticity</a>
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+
         <a class="nav-link" href="/extension">Extension</a>
         <a class="nav-link" href="/about">About</a>
         <a class="nav-link" href="/contact">Support</a>
@@ -37,16 +34,16 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
         </button>
         <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
-        <a class="btn btn-primary btn-small" href="/?auth=login" data-signin>Sign in</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
         <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
       </div>
     </div>
   </header>
   <div class="mobile-menu" id="mobileMenu">
     <div class="container">
-      <a href="/#trust">Trust analyzers <span>01</span></a>
-      <a href="/#scanner">Message scanner <span>02</span></a>
-      <a href="/#authenticity">Authenticity <span>03</span></a>
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+
       <a href="/extension">Browser extension <span>04</span></a>
       <a href="/about">About <span>05</span></a>
       <a href="/contact">Support <span>06</span></a>
@@ -87,7 +84,7 @@
           <tr><td><code>fx_analytics</code></td><td>cookie</td><td>Records whether optional analytics consent is currently granted, so the server can reject events without consent.</td><td>180 days</td><td>Essential marker</td></tr>
           <tr><td><code>fx_consent_v1</code></td><td>localStorage</td><td>Your cookie and storage choices, including the consent version.</td><td>Until cleared</td><td>Essential</td></tr>
           <tr><td><code>fx_cursor_v1</code></td><td>localStorage</td><td>Whether you enabled the optional custom pointer effect.</td><td>Until cleared</td><td>Preference</td></tr>
-          <tr><td>Extension settings</td><td>chrome.storage</td><td>Extension token, per-site controls, prompt dismissal and notification preference. Never browsing history.</td><td>Until removed or token revoked</td><td>Extension</td></tr>
+          <tr><td>Extension settings</td><td>chrome.storage</td><td>Extension token, per-site controls, notification preference. Never browsing history.</td><td>Until removed or token revoked</td><td>Extension</td></tr>
         </tbody>
       </table>
     </div>
@@ -104,7 +101,7 @@
     <p>The browser extension stores its access token and per-site settings in the extension's own storage. It requests access to a site only when you choose to check that site, and it does not keep a list of the pages you visit. Selected text is sent for analysis only after you confirm. Revoking a token on the website stops the extension from authenticating.</p>
 
     <h2 id="thirdparty">5. Third-party requests</h2>
-    <p>Pages load fonts from Google Fonts, which means your browser contacts Google's font service and your IP address is visible to Google. The site does not embed third-party advertising, social pixels or cross-site analytics. When AI is used, the server contacts Groq or the configured Ollama endpoint; those requests come from the server, not from a tracking script in your browser.</p>
+    <p>FutureX Lab serves its typeface from this website. The site does not embed third-party advertising, social pixels or cross-site analytics. When AI is used, the server contacts Groq or the configured Ollama endpoint; those requests come from the server, not from a tracking script in your browser.</p>
 
     <h2 id="controls">6. Your controls</h2>
     <ul>
@@ -124,13 +121,13 @@
     <div class="container footer-main">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
-        <p>Trust intelligence and provenance tools for people making decisions inside complex systems. Built to show evidence, not certainty.</p>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
       </div>
       <div class="footer-col">
         <h3>Tools</h3>
-        <a href="/#trust">Trust analyzers</a>
-        <a href="/#scanner">Message scanner</a>
-        <a href="/#authenticity">Authenticity</a>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+
         <a href="/extension">Browser extension</a>
       </div>
       <div class="footer-col">
@@ -160,7 +157,7 @@
       </div>
     </div>
   </footer>
-  <script src="/site.js?v=2"></script>
+  <script src="/site.js?v=6"></script>
 
 </body>
 </html>

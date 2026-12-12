@@ -57,6 +57,7 @@ async function request(base, token, endpoint, { method = 'GET', body = null, tim
   try {
     response = await fetch(`${base}${endpoint}`, {
       method,
+      redirect: 'error',
       headers,
       body: body === null ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeout)
@@ -86,10 +87,6 @@ export async function listHistory(base, token, { type = 'all', limit = 30 } = {}
 const ENDPOINTS = {
   message: '/api/analyze/message',
   link: '/api/analyze/link',
-  text: '/api/analyze/text',
-  image: '/api/analyze/image',
-  video: '/api/analyze/video',
-  document: '/api/analyze/document'
 };
 
 export async function saveAnalysis(base, token, kind, payload) {

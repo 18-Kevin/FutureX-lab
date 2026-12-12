@@ -60,11 +60,11 @@ test('sync surfaces server errors without leaking request details', async (t) =>
 
   await assert.rejects(() => testToken(base, 'fx_ext_expired_token_1234567890'), /Sign in required/);
   await assert.rejects(
-    () => saveAnalysis(base, 'fx_ext_expired_token_1234567890', 'image', { data: 'AA==' }),
+    () => saveAnalysis(base, 'fx_ext_expired_token_1234567890', 'message', { input: 'A normal note.' }),
     /Sign in required/
   );
   await assert.rejects(
-    () => saveAnalysis(base, 'fx_ext_token_1234567890', 'unknown', {}),
+    () => saveAnalysis(base, 'fx_ext_token_1234567890', 'image', {}),
     /Unsupported analysis kind/
   );
 });

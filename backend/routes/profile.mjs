@@ -120,7 +120,7 @@ router.get('/export', async (req, res, next) => {
       analyses: await getAllAnalyses(req.user._id),
       activity: await getAllActivity(req.user._id),
       note:
-        'Uploaded images and videos are not stored. Only their file metadata and analysis results are kept. Extension token secrets are never stored in plaintext and are not included in this export.'
+        'Archived media reports retain their saved evidence and file metadata. Extension token secrets are never stored in plaintext and are not included in this export.'
     };
 
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
