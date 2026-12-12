@@ -21,7 +21,7 @@ jobs:
         run: |
           node backend/scripts/check-auth-origin.mjs https://futurex-lab-api.onrender.com
           curl -fsS --max-time 25 https://futurex-lab-api.onrender.com/ -o "$RUNNER_TEMP/futurex.html"
-          rg -Fq 'FutureX Lab Public Beta' "$RUNNER_TEMP/futurex.html"
+          grep -Fq 'FutureX Lab Public Beta' "$RUNNER_TEMP/futurex.html"
           node --input-type=module <<'NODE'
           const origin = 'https://futurex-lab-api.onrender.com';
           const checks = Array.from({ length: 10 }, async (_, i) => {
