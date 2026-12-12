@@ -35,11 +35,21 @@ test('deployment and recovery documentation is present', () => {
 
 test('only the live Vercel host delegates to production and preview traffic goes to isolated staging', () => {
   const config = JSON.parse(read('vercel.json'));
+  const publicHost = [{ type: 'host', value: String.raw`^futurexlab\.vercel\.app$` }];
   assert.deepEqual(config.redirects, [{
+    source: '/',
+    destination: 'https://futurex-lab-api.onrender.com/',
+    statusCode: 303,
+    has: publicHost
+  }, {
     source: '/:path*',
     destination: 'https://futurex-lab-api.onrender.com/:path*',
     statusCode: 303,
-    has: [{ type: 'host', value: String.raw`^futurexlab\.vercel\.app$` }]
+    has: publicHost
+  }, {
+    source: '/',
+    destination: 'https://futurex-lab-staging.onrender.com/',
+    statusCode: 303
   }, {
     source: '/:path*',
     destination: 'https://futurex-lab-staging.onrender.com/:path*',
