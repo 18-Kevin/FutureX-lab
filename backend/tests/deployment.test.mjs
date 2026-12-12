@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getReleaseInfo } from '../config/release.mjs';
 import { assertProductionConfig } from '../config/production.mjs';
+import { hasVerifiedPostgresTLS } from '../config/postgresTLS.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -76,4 +77,11 @@ test('public beta requires durable PostgreSQL, verified TLS and HTTPS transactio
   Object.assign(env, { EMAIL_TRANSPORT: 'brevo', BREVO_API_KEY: 'fixture', EMAIL_FROM: 'fixture@example.com' });
   assert.doesNotThrow(() => assertProductionConfig(env));
   assert.equal(getReleaseInfo('https://futurex-lab-api.onrender.com', env).channel, 'public-beta');
+});
+
+test('Neon preflight requires a certificate-authorized TLS socket', () => {
+  const client = stream => ({ connection: { stream } });
+  assert.equal(hasVerifiedPostgresTLS(client({})), false);
+  assert.equal(hasVerifiedPostgresTLS(client({ encrypted: true, authorized: false })), false);
+  assert.equal(hasVerifiedPostgresTLS(client({ encrypted: true, authorized: true, getProtocol: () => 'TLSv1.3' })), true);
 });

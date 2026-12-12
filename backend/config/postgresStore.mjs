@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { hasVerifiedPostgresTLS } from './postgresTLS.mjs';
 import dotenv from 'dotenv';
 import { isAdminUser } from './admin.mjs';
 import { normalizeUser, toPublicUser, analysisSummary } from './jsonStore.mjs';
@@ -123,9 +124,14 @@ export async function connectDB() {
   });
 
   if (beta) {
-    const tls = await query('SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()');
-    tlsVerified = tls.rows[0]?.ssl === true;
-    if (!tlsVerified) throw new Error('Public Beta PostgreSQL connection did not report TLS.');
+    const client = await pool.connect();
+    try {
+      tlsVerified = hasVerifiedPostgresTLS(client);
+      if (!tlsVerified) throw new Error('Public Beta PostgreSQL client did not establish verified TLS.');
+      await client.query('SELECT 1');
+    } finally {
+      client.release();
+    }
     console.log('Public Beta PostgreSQL preflight: verified TLS in use');
   }
 

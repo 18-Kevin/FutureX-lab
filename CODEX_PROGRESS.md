@@ -4,7 +4,9 @@
 
 - The owner authorized a clean production database and securely bound Neon in
   Render. The existing Render deployment initialized PostgreSQL with zero users
-  and analyses. The production build still needs the repository-root configuration.
+  and analyses. The reviewed Blueprint cleared the backend-only root. Render retained the prior
+  instance when the candidate read the backend-side TLS flag through the Neon
+  proxy. The revised preflight checks the client TLS socket directly.
 - Prepared an in-place free Blueprint candidate plan, verified TLS and sender
   startup checks, a public release marker and owner email verification before
   administrator access. Follow the live delivery, persistence and routing gates
