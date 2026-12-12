@@ -13,6 +13,9 @@ corpora are still needed. A fixed-weight policy ablation found that weak
 corroboration accounted for most extra false alarms. The experimental
 source-capped and attenuated policies reduced false alarms with measurable
 recall losses. A new historical spam source exposed severe domain shift.
+The partially pooled calibration experiment uses URL and sender feature
+availability to change the mapping from margin to probability, with a
+pooled estimate for evidence strata that lack either class.
 [Formulation and reproduction](ml/faeg/README.md) · [Results and limits](DETECTION_BENCHMARK.md)
 
 

@@ -1,5 +1,14 @@
 # Codex progress
 
+## FAEG evidence calibration (2026-12-12)
+
+- Benchmarked two partially pooled calibration arms after Public Beta launch.
+  Structured risk had no benign calibration records in either channel.
+  Evidence availability recovered one SMS alert relative to the pooled graph
+  at the cost of one more false alarm. Calibration worsened on both English
+  holdouts. FTE 3.1.1 remains the production engine.
+  [Results and reproduction](DETECTION_BENCHMARK.md)
+
 ## Public Beta launch (2026-12-12)
 
 - Merged the Codex and OpenCode release through PR #6 and corrected the Vercel

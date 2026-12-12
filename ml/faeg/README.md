@@ -99,8 +99,23 @@ fixed-cutoff arm isolate the effect of the guard. The wider retrospective
 benchmarks show a false-alarm reduction accompanied by additional misses.
 [Results](../../DETECTION_BENCHMARK.md)
 
+The partially pooled calibration arms fit separate affine logits for two
+evidence splits. One uses structured URL risk or sender conflict. The other
+uses the availability of a parsed URL or sender header. A header or URL
+presence is an observation about available features. Authentication and
+safety still require their own evidence.
+
+For a stratum with `n₀` benign and `n₁` malicious calibration observations,
+compute `n_eff = 4n₀n₁ / (n₀ + n₁)` and `w = n_eff / (n_eff + 50)`. Blend
+the new slope and intercept with the pooled parameters using weight `w`.
+Use the pooled parameters if either class is absent. The fixed shrinkage
+constant limits sparse-stratum estimates. Calibration uses the original
+calibration fold, and the source-capped warning thresholds use the decision
+fold. Runtime scoring adds one Boolean lookup and selects one affine transform.
+
 ```sh
 node ml/faeg/policy-study.mjs /private/path/examples.jsonl
+node ml/faeg/policy-study.mjs /private/path/examples-with-ceas.jsonl ceas08
 ```
 
 To add the independent historical spam stress test, pass the pinned file

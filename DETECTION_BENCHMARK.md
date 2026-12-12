@@ -75,6 +75,34 @@ rather than validating phishing recall on an inbox. The matched modern
 email cohort still has only 29 benign controls. The adaptive policy does
 not replace FTE 3.1.1. [Held-out replay](ml/reports/faeg-policy-ceas08.json) · [Curated corpus](https://zenodo.org/records/8339691)
 
+### Partially pooled evidence calibration
+
+The exploratory CEAS08 replay compared the pooled source-capped graph with
+two additional calibrators. The structured-risk stratum had one positive
+and zero controls in each channel, so its fit fell back to the pooled
+parameters. Using the availability of a sender header or parsed URL produced
+37 positive and three benign SMS observations and 59 positive and 12 benign
+email observations in the corresponding calibration stratum. The decision
+fold selected the thresholds under the same source caps.
+
+| Cohort | Method | Precision | Recall | F1 | FP | FN | Malicious rated low | Brier |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| English SMS, 345 rows | FTE 3.1.1 | 93.23% | 88.57% | 90.84% | 9 | 16 | 0 | .05975 |
+| | Pooled graph | 90.70% | 83.57% | 86.99% | 12 | 23 | 1 | .07314 |
+| | Evidence availability | 90.08% | 84.29% | 87.08% | 13 | 22 | 1 | .07369 |
+| Private email, 47 rows | FTE 3.1.1 | 80.00% | 44.44% | 57.14% | 2 | 10 | 0 | .26471 |
+| | Pooled graph | 52.94% | 50.00% | 51.43% | 8 | 9 | 0 | .35192 |
+| | Evidence availability | 52.94% | 50.00% | 51.43% | 8 | 9 | 0 | .35932 |
+
+The availability arm traded one SMS false alarm for one fewer missed scam
+relative to the pooled graph. It worsened Brier and expected calibration
+error on both cohorts. Its SMS and email p95s were 0.228 ms and 2.991 ms
+on this runner. The graph weight table is shared, with two affine parameter
+pairs for the availability arm. Both candidate fits used campaign-separated
+folds. The published cohorts were already examined, and CEAS08 labels spam
+rather than phishing. The results support keeping FTE 3.1.1 in production.
+[Aggregate results](ml/reports/faeg-policy-stratified.json) · [Reproduction](ml/faeg/README.md)
+
 
 ## FAEG source-holdout experiment
 

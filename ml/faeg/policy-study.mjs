@@ -7,7 +7,7 @@ import { calibrate } from '../train.mjs';
 import { binary, fit, loadCohorts, partition } from './benchmark.mjs';
 import { experimentalVerdict, modelFeatures, scoreFeatures } from './evidence.mjs';
 
-const METHODS = ['fte', 'original', 'matchedGuard', 'sourceGuard', 'weightedGuard'];
+const METHODS = ['fte', 'original', 'matchedGuard', 'sourceGuard', 'weightedGuard', 'riskStratifiedGuard', 'availabilityGuard'];
 
 function readEvidence(example, model, channel) {
   const context = collectMessageSignals(example.text, { channel });
@@ -20,6 +20,9 @@ function readEvidence(example, model, channel) {
   const reliability = (2 + linkStructure + senderConflict) / 4;
   return {
     label: example.label, source: example.source, signal, p: raw?.probability ?? null,
+    margin: raw?.margin ?? null,
+    structuredRisk: Boolean(linkStructure || senderConflict),
+    structuredAvailable: signal.senderPresent || context.urls.urls.length > 0,
     weightedMargin: raw ? raw.margin * reliability : null,
     originalStatus: {
       eligible: signal.eligible,
@@ -27,6 +30,24 @@ function readEvidence(example, model, channel) {
       preventLow: signal.email || signal.preventLow || signal.warning
     }
   };
+}
+
+function fitStratifiedCalibration(rows, pooled, feature) {
+  return Object.fromEntries([false, true].map(stratum => {
+    const samples = rows.filter(row => row[feature] === stratum && row.margin !== null);
+    const positive = samples.filter(row => row.label === 1).length;
+    const negative = samples.length - positive;
+    if (!positive || !negative) return [stratum, { ...pooled, positive, negative, weight: 0 }];
+    const effectiveSize = 4 * positive * negative / samples.length;
+    const weight = effectiveSize / (effectiveSize + 50);
+    const local = calibrate(new Float64Array([1]), 0,
+      samples.map(row => ({ label: row.label, x: [[0, row.margin]] })));
+    return [stratum, {
+      slope: pooled.slope + weight * (local.slope - pooled.slope),
+      intercept: pooled.intercept + weight * (local.intercept - pooled.intercept),
+      positive, negative, weight
+    }];
+  }));
 }
 
 function protectedVerdict(row, p, thresholds) {
@@ -101,7 +122,12 @@ function evaluate(examples, model, channel, policies) {
         if (!policies.weighted) return null;
         const p = policies.weightedProbability(row);
         return { p, verdict: protectedVerdict(row, p, policies.weighted) };
-      }
+      },
+      ...Object.fromEntries(Object.entries(policies.stratified).map(([method, { probability, thresholds }]) => [method, () => {
+        if (!thresholds) return null;
+        const p = probability(row);
+        return { p, verdict: protectedVerdict(row, p, thresholds) };
+      }]))
     };
     const verdicts = {};
     for (const method of METHODS) {
@@ -140,7 +166,7 @@ const [file, extraEmailSource] = process.argv.slice(2);
 if (!file) throw new Error('Usage: node ml/faeg/policy-study.mjs PREPARED_JSONL [EXTRA_EMAIL_HOLDOUT_SOURCE]');
 const { cohorts, inputSha256, unvalidatedLanguages } = await loadCohorts(file);
 const report = {
-  protocol: 1, comparison: 'fixed-score and source-capped decision ablations',
+  protocol: 2, comparison: 'fixed-score, source-capped and partially pooled calibration ablations',
   inputSha256, runtime: process.version, engine: ENGINE_VERSION, unvalidatedLanguages, channels: {}
 };
 for (const [channel, rows] of Object.entries(cohorts)) {
@@ -150,20 +176,33 @@ for (const [channel, rows] of Object.entries(cohorts)) {
   if (channel === 'email' && rows.some(row => row.source === 'ceas08') && !heldSources.includes('ceas08')) heldSources.push('ceas08');
   const { sets, ...split } = partition(rows, heldSources);
   const model = fit(sets, 'graph', channel);
-  const calibrationRows = sets.calibration.map(row => readEvidence(row, model, channel))
+  const calibrationEvidence = sets.calibration.map(row => readEvidence(row, model, channel));
+  const calibrationRows = calibrationEvidence
     .filter(row => row.weightedMargin !== null)
     .map(row => ({ label: row.label, x: [[0, row.weightedMargin]] }));
   const calibration = calibrate(new Float64Array([1]), 0, calibrationRows);
   const weightedProbability = row => row.weightedMargin === null ? null :
     sigmoid(calibration.slope * row.weightedMargin + calibration.intercept);
   const decision = sets.decision.map(row => readEvidence(row, model, channel));
+  const stratified = Object.fromEntries([['riskStratifiedGuard', 'structuredRisk'], ['availabilityGuard', 'structuredAvailable']]
+    .map(([method, feature]) => {
+      const strata = fitStratifiedCalibration(calibrationEvidence, model.calibration, feature);
+      const probability = row => {
+        if (row.margin === null) return null;
+        const { slope, intercept } = strata[row[feature]];
+        return sigmoid(slope * row.margin + intercept);
+      };
+      const thresholds = fitThresholds(decision, channel, probability);
+      return [method, { feature, strata, thresholds, probability }];
+    }));
   const source = fitThresholds(decision, channel, row => row.p);
   const weighted = fitThresholds(decision, channel, weightedProbability);
-  const policies = { source, weighted, weightedProbability };
+  const policies = { source, weighted, weightedProbability, stratified };
 
   report.channels[channel] = {
     split: { ...split, campaignKeyOverlap: 0, ...Object.fromEntries(Object.entries(sets).map(([key, cohort]) => [key, cohort.length])) },
-    model: { sharedGraphLookupBytes: model.weights.byteLength, fteLookupBytes: 131072, original: model.thresholds, source, weighted },
+    model: { sharedGraphLookupBytes: model.weights.byteLength, fteLookupBytes: 131072, original: model.thresholds,
+      source, weighted, stratified },
     grouped: evaluate(sets.test, model, channel, policies),
     external: Object.fromEntries(heldSources.map(source => [
       source, evaluate(sets.external.filter(row => row.source === source), model, channel, policies)
