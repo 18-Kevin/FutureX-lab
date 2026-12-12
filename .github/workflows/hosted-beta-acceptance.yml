@@ -1,0 +1,44 @@
+name: FutureX hosted beta acceptance
+on:
+  push:
+    branches: [qa/futurex-beta-live]
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the held Render beta origin and Git SHA
+        env:
+          FUTUREX_EXPECTED_COMMIT: 5d73614a34456dcfccb80a9fb91e0c6058317d1c
+        run: |
+          node backend/scripts/check-auth-origin.mjs https://futurex-lab-api.onrender.com
+          curl -fsS --max-time 25 https://futurex-lab-api.onrender.com/ -o "$RUNNER_TEMP/futurex.html"
+          rg -Fq 'FutureX Lab Public Beta' "$RUNNER_TEMP/futurex.html"
+          node --input-type=module <<'NODE'
+          const origin = 'https://futurex-lab-api.onrender.com';
+          const checks = Array.from({ length: 10 }, async (_, i) => {
+            const start = performance.now();
+            const response = await fetch(origin + (i % 2 ? '/api/version' : '/api/health'), {
+              signal: AbortSignal.timeout(15000), cache: 'no-store'
+            });
+            if (!response.ok) throw new Error('Unexpected HTTP ' + response.status);
+            await response.json();
+            return performance.now() - start;
+          });
+          const ms = (await Promise.all(checks)).sort((a, b) => a - b);
+          console.log('10 concurrent read-only release probes passed. Median ' +
+            Math.round((ms[4] + ms[5]) / 2) + ' ms. Maximum ' + Math.round(ms[9]) + ' ms.');
+          NODE
+      - run: npm --prefix backend ci
+      - name: Chromium synthetic-account staging acceptance
+        run: |
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          node backend/scripts/check-staging-browser.mjs 3bbde99a3c7068dec7b34b9fc4b945620c673578
