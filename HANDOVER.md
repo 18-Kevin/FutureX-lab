@@ -17,16 +17,16 @@ The legacy snapshot search is closed.
 
 - Full isolated preview: https://futurex-lab-staging.onrender.com/.
   The last verified application commit is
-  `fc767134b8ed93699b54d02621a5fa98928e9f6b`, Render deploy
-  `dep-dcejategekts73c2vmng`. `GET /api/version` confirms the running
+  `40961b613b10bf13d6cc070f38643a6718e8163b`, Render deploy
+  `dep-dcejpj6q1p3s73eq4qeg`. `GET /api/version` confirms the running
   SHA. The service has auto-deploy disabled and uses disposable
   synthetic data.
-- The Render candidate `74538d0` is live, with verified Neon TLS and an
-  approved Brevo sender. A synthetic account and report survived redeploy.
-  Verification, sign-in and password recovery reached a controlled QA inbox.
-  Repeat those flows against the combined Codex and OpenCode release.
-- Leave the public alias on its existing deployment until the candidate
-  passes the database, mail and origin checks.
+- Public Beta: https://futurexlab.vercel.app/. The Vercel entry point redirects
+  to the same-origin Render application. Both providers run the release
+  from `main` at `de098303f48468f6a47b6640981c5e104d2abcd0`.
+- Live Neon TLS, synthetic account/report persistence across redeploys and
+  Brevo inbox delivery passed. Keep the recovery IDs and database binding in
+  [the release runbook](BETA_RELEASE.md).
 
 ## Product experience branch
 

@@ -1,5 +1,18 @@
 # Codex progress
 
+## Public Beta launch (2026-12-12)
+
+- Merged the Codex and OpenCode release through PR #6 and corrected the Vercel
+  root path through PR #10. The original URL serves FutureX Lab Public Beta
+  2.2.0 and FTE 3.1.1 at commit `de098303f484`. The hosted combined build passed
+  Chromium journeys and real Brevo email delivery to a synthetic inbox.
+- Render deploys free from `main` after GitHub checks. Its root build uses
+  Neon PostgreSQL with verified TLS. All platform checks and unsigned desktop
+  builds passed. The release runbook records routing and rollback IDs.
+- GitHub mapped Kevin's new local commits to `18-Kevin` using the account's
+  noreply address. Existing commits and contributor credit were preserved.
+  [Release and branch review](BETA_RELEASE.md)
+
 ## Independent review and staging verification (2026-12-12)
 
 - Staging `fc76713` passed Chromium registration, session, five-workspace,

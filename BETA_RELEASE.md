@@ -5,6 +5,43 @@ JSON data consists of disposable tests. The Neon database is in AWS Oregon.
 The connection string is already saved in Render. Keep it, the existing Brevo
 key, the sender and the JWT key in Render secret configuration.
 
+## Public release, 2026-12-12
+
+- https://futurexlab.vercel.app/ opens FutureX Lab Public Beta 2.2.0 with
+  FTE 3.1.1 and commit `de098303f48468f6a47b6640981c5e104d2abcd0`. The
+  Vercel alias is on `dpl_CRMwdHpbQD5gQv6UFCXCi7nu77Jr`. Render deploy
+  `dep-dcejtv4nqljs739s5chg` serves the same revision over HTTPS.
+- PR #6 integrated Codex and OpenCode through the tested PR #8 branch. PR #7
+  and PR #8 are merged by ancestry. PR #10 added explicit production and
+  preview root redirects after the wildcard route returned the static
+  fallback at `/`. Paths and verification link queries were preserved.
+- The release passed platform CI, the three unsigned build jobs, and the
+  post-deployment origin check. Brevo delivered verification, sign-in and
+  recovery messages at the exact production revision. The two emailed links
+  worked and recovery revoked the previous session.
+- The existing free Render service deploys from `main` after passing checks.
+  Existing secrets and the Neon database were retained. The Blueprint source
+  remains paused because Render rejected switching its source branch. The
+  service itself is configured for `main` and deployed this release automatically.
+
+### Rollback and branch review
+
+For an application rollback, use Render deploy `dep-dcejtq95efls738tnqig`
+(`ffdf7dd`) and retain the current Neon binding and Vercel route. Check health,
+email and the expected rollback SHA. An isolated rehearsal previously showed
+that a prior beta adapter could read a newer account and report. For a Vercel
+routing emergency, the pre-beta alias deployment is `dpl_3eus92mrUFenhdNuj8Jm111vPriE`.
+Recover database data only through a verified backup and an isolated restore.
+
+Keep `main`, `codex/futurex-product` and `opencode/product-experience`.
+`codex/opencode-beta-integration`, `feature/footer-legal`,
+`feature/hero-redesign-prod` and `fix/vercel-csp-headers` are fully reachable
+from `main` and can be archived. Preserve `qa/futurex-beta-live` for PR #9's
+distinct hosted QA workflow and `improve/auth-backend` for its separate
+historical MongoDB implementation. This release removed no branches.
+
+[Release CI](https://github.com/18-Kevin/FutureX-lab/actions/runs/48974547305) · [Live verification](https://github.com/18-Kevin/FutureX-lab/actions/runs/48974663259)
+
 ## Launch order
 
 1. Keep the public Vercel alias on its current deployment while preparing
