@@ -11,7 +11,7 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
 test('Render blueprint stays free-tier and uses durable PostgreSQL storage', () => {
   const yaml = read('render.yaml');
-  assert.match(yaml, /name: futurex-lab-api\n\s+branch: main\n\s+autoDeployTrigger: checksPass/);
+  assert.match(yaml, /name: futurex-lab-api\r?\n\s+branch: main\r?\n\s+autoDeployTrigger: checksPass/);
   assert.match(yaml, /^\s*plan:\s*free\s*$/m);
   assert.match(yaml, /^\s*healthCheckPath:\s*\/api\/health\s*$/m);
   assert.match(yaml, /key:\s*DATABASE_URL/);

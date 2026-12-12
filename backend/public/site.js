@@ -142,6 +142,11 @@
   window.fxTrack = track;
   window.fxConsent = () => ({ ...(consent || defaultConsent()) });
 
+  // Error telemetry is intentionally coarse: the event name and current page
+  // only, never messages, stack traces, form values or report content.
+  window.addEventListener('error', () => track('client_error', { kind: 'runtime' }));
+  window.addEventListener('unhandledrejection', () => track('client_error', { kind: 'promise' }));
+
   function bannerHtml() {
     return `
       <section class="consent-banner" aria-labelledby="consentTitle" aria-describedby="consentCopy">

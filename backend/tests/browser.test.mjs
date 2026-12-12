@@ -341,7 +341,7 @@ test(
   }
 );
 
-test('browser: the phone assistant uses built-in guidance offline and clears the tab conversation', { skip: !executablePath }, async () => {
+test('browser: the phone assistant uses local guidance offline and clears the tab conversation', { skip: !executablePath }, async () => {
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const page = await mobile.newPage();
@@ -363,7 +363,8 @@ test('browser: the phone assistant uses built-in guidance offline and clears the
     await page.locator('#account-continue').click();
     await page.locator('.xlab-assistant summary').click();
     await page.getByRole('button', { name: 'What should I do about a suspicious message?' }).click();
-    await page.getByText('Built-in guidance', { exact: true }).waitFor();
+    await page.locator('.assistant-source').first().waitFor();
+    assert.match(await page.locator('.assistant-status').textContent(), /local knowledge base/i);
     const submissions = [];
     page.on('request', request => {
       if (new URL(request.url()).pathname === '/api/assistant/turn') submissions.push(request.url());

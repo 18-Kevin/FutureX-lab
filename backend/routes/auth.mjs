@@ -36,7 +36,7 @@ import {
   sanitizeName
 } from '../middleware/validation.mjs';
 import { assessLogin, loginContext } from '../services/security.mjs';
-import { notifyLogin, notifyPasswordChanged } from '../services/notifications.mjs';
+import { notifyLogin, notifyPasswordChanged, notifyWelcome } from '../services/notifications.mjs';
 
 const router = express.Router();
 const PASSWORD_REQUIREMENTS =
@@ -223,6 +223,7 @@ router.post('/verify-email', emailLimiter, async (req, res) => {
     }
 
     await logActivity(user._id, 'security', 'Email address verified');
+    notifyWelcome(user).catch(() => {});
 
     res.json({
       message: 'Email verified successfully.',

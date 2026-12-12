@@ -132,6 +132,10 @@ const pages = {
   '/about': 'about.html',
   '/licenses': 'licenses.html',
   '/contact': 'contact.html',
+  '/help': 'help.html',
+  '/status': 'status.html',
+  '/changelog': 'changelog.html',
+  '/onboarding': 'onboarding.html',
   '/admin': 'admin.html',
   '/extension': 'extension.html'
 };

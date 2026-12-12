@@ -408,7 +408,62 @@ test('consent, telemetry gating, feedback and contact work', async () => {
     method: 'POST',
     body: { topic: 'accuracy', message: 'The evidence section was useful.', rating: 5, page: '/dashboard' }
   });
-  assert.equal(feedback.status, 201, JSON.stringify(await json(feedback)));
+  const feedbackBody = await json(feedback);
+  assert.equal(feedback.status, 201, JSON.stringify(feedbackBody));
+  assert.equal(feedbackBody.category, 'detection');
+
+  const analysis = await json(await request(jar, '/api/analyze/message', {
+    method: 'POST',
+    body: { input: 'Your parcel is held. Pay the release fee today or it will be returned.' }
+  }));
+  const ownReportId = analysis.analysis?.id;
+  assert.ok(ownReportId);
+
+  const withoutConsent = await json(await request(jar, '/api/feedback', {
+    method: 'POST',
+    body: {
+      category: 'usability',
+      message: 'The dashboard filter cleared after refresh.',
+      analysisId: ownReportId
+    }
+  }));
+  assert.equal(withoutConsent.attachedReport, false, 'reports cannot be attached without permission');
+
+  const otherJar = new Jar();
+  await bootstrap(otherJar);
+  const otherSignup = await request(otherJar, '/api/auth/register', {
+    method: 'POST',
+    body: { name: 'Other Reporter', email: 'otherfeedback@test.local', password: PASSWORD, acceptTerms: true }
+  });
+  assert.equal(otherSignup.status, 201);
+  const otherAnalysis = await json(await request(otherJar, '/api/analyze/message', {
+    method: 'POST',
+    body: { input: 'Normal project update for the team meeting tomorrow at ten.' }
+  }));
+  const foreign = await request(jar, '/api/feedback', {
+    method: 'POST',
+    body: {
+      category: 'detection',
+      message: 'I think the verdict was wrong.',
+      analysisId: otherAnalysis.analysis.id,
+      consentToAttach: true
+    }
+  });
+  assert.equal(foreign.status, 404, 'only an owned report can be attached');
+
+  const attached = await json(await request(jar, '/api/feedback', {
+    method: 'POST',
+    body: {
+      category: 'detection',
+      message: 'The pressure signals looked heavier than the message deserved.',
+      rating: 2,
+      analysisId: ownReportId,
+      consentToAttach: true,
+      page: '/dashboard'
+    }
+  }));
+  assert.equal(attached.attachedReport, true);
+  assert.equal(attached.category, 'detection');
 
   const contactJar = new Jar();
   await bootstrap(contactJar);
@@ -516,6 +571,43 @@ test('admin routes are restricted and expose aggregates only', async () => {
   const audit = await json(await request(adminJar, '/api/admin/audit'));
   assert.ok(Array.isArray(audit.items));
   assert.ok(audit.items.length >= 1, 'admin reads are audited');
+
+  assert.ok(overviewBody.feedback.byCategory.some((item) => item.label === 'detection'));
+  assert.ok('urgentOpen' in overviewBody.feedback);
+  const triage = await json(await request(adminJar, '/api/admin/feedback?category=detection&limit=20'));
+  const target = triage.items.find((item) => item.message.includes('pressure signals'));
+  assert.ok(target, 'detection feedback is listed for triage');
+  assert.match(target.analysisContext?.analysisId || '', /^(?:ana|anl)_/);
+
+  const updated = await json(await request(adminJar, `/api/admin/feedback/${target.id}`, {
+    method: 'PATCH',
+    body: {
+      status: 'in_progress',
+      priority: 'urgent',
+      resolution: 'Comparing the message with the saved evidence.'
+    }
+  }));
+  assert.equal(updated.item.status, 'in_progress');
+  assert.equal(updated.item.priority, 'urgent');
+
+  const filtered = await json(await request(
+    adminJar,
+    '/api/admin/feedback?status=in_progress&priority=urgent&query=pressure'
+  ));
+  assert.ok(filtered.items.some((item) => item.id === target.id));
+
+  const resolved = await json(await request(adminJar, `/api/admin/feedback/${target.id}`, {
+    method: 'PATCH',
+    body: { status: 'resolved' }
+  }));
+  assert.equal(resolved.item.status, 'resolved');
+  assert.ok(resolved.item.resolvedAt);
+
+  const badUpdate = await request(adminJar, `/api/admin/feedback/${target.id}`, {
+    method: 'PATCH',
+    body: { priority: 'whenever' }
+  });
+  assert.equal(badUpdate.status, 400);
 });
 
 test('suspicious logins are recorded even when email delivery is off', async () => {
@@ -714,7 +806,8 @@ test('assistant serves private guidance and explains only an owned report', asyn
   const ordered = await json(await turn(owner, { suggestion: 'accounts', externalConsent: true, note: id }));
   assert.equal(ordered.answer, builtIn.answer);
   assert.equal(ordered.provider, 'ordered');
-  assert.deepEqual(ordered.steps, [...builtIn.steps].reverse());
+  // The first safety action stays fixed; the model-ranked step moves to second.
+  assert.deepEqual(ordered.steps, [builtIn.steps[0], builtIn.steps[2], builtIn.steps[1]]);
   const sent = JSON.stringify(providerRequests);
   assert.match(sent, /How can I protect my account from phishing/);
   assert.ok(!sent.includes(id) && !sent.includes(reportId) && !sent.includes('reportowner@test.local'));

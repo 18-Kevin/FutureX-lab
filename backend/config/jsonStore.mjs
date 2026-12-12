@@ -4,6 +4,12 @@ import crypto from 'node:crypto';
 import dotenv from 'dotenv';
 import { isAdminUser } from './admin.mjs';
 import { maySendAccountEmail, resolveAccountEmailDelivery } from './accountEmailToken.mjs';
+import {
+  applyFeedbackUpdates,
+  feedbackFields,
+  feedbackMatches,
+  normalizeStatus
+} from './feedback.mjs';
 
 dotenv.config();
 
@@ -421,9 +427,17 @@ export async function createAnalysis(entry) {
   return analysis;
 }
 
-export async function listAnalyses(userId, { type = 'all', limit = 20, offset = 0 } = {}) {
+export async function listAnalyses(userId, { type = 'all', limit = 20, offset = 0, search = '' } = {}) {
+  const needle = String(search || '').trim().toLowerCase().slice(0, 120);
   const all = getDB()
-    .analyses.filter((entry) => entry.userId === userId && (type === 'all' || entry.type === type))
+    .analyses.filter((entry) => {
+      if (entry.userId !== userId) return false;
+      if (type !== 'all' && entry.type !== type) return false;
+      if (!needle) return true;
+      return [entry.title, entry.verdict, entry.summary, entry.scoreLabel, entry.type]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(needle));
+    })
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
@@ -605,15 +619,7 @@ export async function createFeedback(entry) {
   const feedback = {
     id: createId('fbk'),
     userId: entry.userId || null,
-    name: clampString(entry.name, 80),
-    email: clampString(entry.email, 160),
-    topic: clampString(entry.topic, 40),
-    message: clampString(entry.message, 4000),
-    page: clampString(entry.page, 180),
-    rating: Number.isFinite(Number(entry.rating)) ? Number(entry.rating) : null,
-    analysisId: clampString(entry.analysisId, 80),
-    status: 'open',
-    createdAt: nowIso()
+    ...feedbackFields(entry)
   };
   database.feedback.push(feedback);
   if (database.feedback.length > 5000) database.feedback = database.feedback.slice(-5000);
@@ -621,21 +627,30 @@ export async function createFeedback(entry) {
   return feedback;
 }
 
-export async function listFeedback({ status = 'all', limit = 100 } = {}) {
+export async function listFeedback({
+  status = 'all',
+  category = 'all',
+  priority = 'all',
+  query = '',
+  limit = 100
+} = {}) {
   return getDB()
-    .feedback.filter((entry) => status === 'all' || entry.status === status)
+    .feedback.filter((entry) => feedbackMatches(entry, { status, category, priority, query }))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, Math.min(Math.max(Number(limit) || 100, 1), 500));
 }
 
-export async function updateFeedbackStatus(id, status) {
+export async function updateFeedback(id, updates = {}) {
   const database = getDB();
   const entry = database.feedback.find((item) => item.id === id);
   if (!entry) return null;
-  entry.status = status === 'closed' ? 'closed' : 'open';
-  entry.updatedAt = nowIso();
+  applyFeedbackUpdates(entry, updates, nowIso());
   saveDB();
   return entry;
+}
+
+export async function updateFeedbackStatus(id, status) {
+  return updateFeedback(id, { status: normalizeStatus(status) });
 }
 
 /* --------------------------- extension tokens ---------------------------- */
@@ -806,6 +821,14 @@ export async function getAllEvents() {
 
 export async function getAllExtensionTokens() {
   return getDB().extension_tokens.slice();
+}
+
+export async function getAllSecurityEvents() {
+  return getDB().security_events.slice();
+}
+
+export async function getAllNotifications() {
+  return getDB().notification_log.slice();
 }
 
 /* ------------------------------- retention ------------------------------- */
