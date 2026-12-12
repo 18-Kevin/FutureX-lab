@@ -3,7 +3,8 @@
 Continue the existing product on `codex/futurex-product` in
 `18-Kevin/FutureX-lab`. Fetch the remote branch, verify the working tree
 and follow the current status before changing traffic or storage.
-[Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md)
+[Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md) ·
+[Product experience progress](OPENCODE_PRODUCT_PROGRESS.md)
 
 ## Public Beta deployment
 
@@ -22,15 +23,24 @@ The legacy snapshot search is closed.
   synthetic data.
 - The Render candidate `74538d0` is live, with verified Neon TLS and an
   approved Brevo sender. A synthetic account and report survived redeploy.
-  The Vercel public alias and PR #6 are held for controlled inbox delivery.
+  Verification, sign-in and password recovery reached a controlled QA inbox.
+  Repeat those flows against the combined Codex and OpenCode release.
 - Leave the public alias on its existing deployment until the candidate
   passes the database, mail and origin checks.
 
-OpenCode's product changes passed the combined backend checks on
-`codex/opencode-beta-integration` at `bb9da18`. The initial public beta
-still uses the separate release branch. After the inbox gate and initial
-cutover, review the product release with the updated account-deletion
-contract and verified administrator requirement.
+## Product experience branch
+
+`opencode/product-experience` is based on `codex/futurex-product` at
+`5d73614`. It adds the local X Lab AI knowledge base, consent-gated beta
+feedback and admin triage, the Founder Command Center, branded transactional
+email improvements, searchable history and CSV report index, Public Beta help,
+status, changelog and onboarding pages, plus desktop and Trust Lens
+onboarding, offline help, recovery and accessibility polish. It does not alter
+FTE 3.1.1 or detection verdicts. The integration at `bb9da18` also contains
+reviewed account-deletion and ownership protections. Its ancestry is included
+in `codex/futurex-product` so PR #6 carries both sets of changes.
+See [OPENCODE_PRODUCT_PROGRESS.md](OPENCODE_PRODUCT_PROGRESS.md) for the file
+map, test results, privacy boundaries and the additive admin API contracts.
 
 ## Where to start
 

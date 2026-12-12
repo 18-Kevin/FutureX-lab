@@ -4,6 +4,12 @@ import dotenv from 'dotenv';
 import { isAdminUser } from './admin.mjs';
 import { normalizeUser, toPublicUser, analysisSummary } from './jsonStore.mjs';
 import { VERIFICATION_TOKENS, maySendAccountEmail, resolveAccountEmailDelivery } from './accountEmailToken.mjs';
+import {
+  applyFeedbackUpdates,
+  feedbackFields,
+  feedbackMatches,
+  normalizeStatus
+} from './feedback.mjs';
 
 dotenv.config();
 
@@ -302,7 +308,7 @@ export async function deleteUser(id) {
     await client.query(
       `UPDATE fx_records
      SET user_id = NULL,
-         data = jsonb_set(jsonb_set(jsonb_set(data, '{userId}', 'null'), '{email}', '""'), '{name}', '"Deleted account"')
+         data = data || '{"userId":null,"email":"","name":"Deleted account","analysisId":"","analysisContext":null,"consentToAttach":false}'::jsonb
      WHERE collection = 'feedback' AND user_id = $1`,
       [id]
     );
@@ -475,26 +481,38 @@ export async function createAnalysis(entry) {
   });
 }
 
-export async function listAnalyses(userId, { type = 'all', limit = 20, offset = 0 } = {}) {
+export async function listAnalyses(userId, { type = 'all', limit = 20, offset = 0, search = '' } = {}) {
   const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 100);
   const safeOffset = Math.max(Number(offset) || 0, 0);
-  const typeClause = type === 'all' ? '' : `AND data->>'type' = $4`;
+  const needle = String(search || '').trim().toLowerCase().slice(0, 120);
 
-  const params = [userId, safeLimit, safeOffset];
-  if (type !== 'all') params.push(type);
+  const conditions = [`collection = 'analyses'`, `user_id = $1`];
+  const params = [userId];
+  if (type !== 'all') {
+    params.push(type);
+    conditions.push(`data->>'type' = $${params.length}`);
+  }
+  if (needle) {
+    params.push(`%${needle}%`);
+    const placeholder = `$${params.length}`;
+    conditions.push(
+      `(data->>'title' ILIKE ${placeholder} OR data->>'verdict' ILIKE ${placeholder} OR data->>'summary' ILIKE ${placeholder} OR data->>'scoreLabel' ILIKE ${placeholder})`
+    );
+  }
+  const where = conditions.join(' AND ');
 
   const countResult = await query(
-    `SELECT count(*)::int AS total FROM fx_records
-     WHERE collection = 'analyses' AND user_id = $1 ${type === 'all' ? '' : 'AND data->>\'type\' = $2'}`,
-    type === 'all' ? [userId] : [userId, type]
+    `SELECT count(*)::int AS total FROM fx_records WHERE ${where}`,
+    params
   );
 
+  const dataParams = [...params, safeLimit, safeOffset];
   const result = await query(
     `SELECT data FROM fx_records
-     WHERE collection = 'analyses' AND user_id = $1 ${typeClause}
+     WHERE ${where}
      ORDER BY created_at DESC
-     LIMIT $2 OFFSET $3`,
-    params
+     LIMIT $${dataParams.length - 1} OFFSET $${dataParams.length}`,
+    dataParams
   );
 
   return {
@@ -672,40 +690,60 @@ export async function createFeedback(entry) {
   const feedback = {
     id: newId('fbk'),
     userId: entry.userId || null,
-    name: clampString(entry.name, 80),
-    email: clampString(entry.email, 160),
-    topic: clampString(entry.topic, 40),
-    message: clampString(entry.message, 4000),
-    page: clampString(entry.page, 180),
-    rating: Number.isFinite(Number(entry.rating)) ? Number(entry.rating) : null,
-    analysisId: clampString(entry.analysisId, 80),
-    status: 'open',
-    createdAt: nowIso()
+    ...feedbackFields(entry)
   };
-  await insertRecord(COLLECTIONS.feedback, feedback.id, feedback.userId, feedback, feedback.createdAt);
-  return feedback;
+  if (!feedback.userId) {
+    await insertRecord(COLLECTIONS.feedback, feedback.id, null, feedback, feedback.createdAt);
+    return feedback;
+  }
+  return transaction(async (client) => {
+    if (!(await lockAccount(client, feedback.userId))) {
+      throw Object.assign(new Error('Sign in to send feedback.'), { status: 401 });
+    }
+    await insertRecord(COLLECTIONS.feedback, feedback.id, feedback.userId, feedback, feedback.createdAt, null, client.query.bind(client));
+    return feedback;
+  });
 }
 
-export async function listFeedback({ status = 'all', limit = 100 } = {}) {
+export async function listFeedback({
+  status = 'all',
+  category = 'all',
+  priority = 'all',
+  query: search = '',
+  limit = 100
+} = {}) {
   const result = await query(
     `SELECT data FROM fx_records
-     WHERE collection = 'feedback' ${status === 'all' ? '' : "AND data->>'status' = $1"}
+     WHERE collection = 'feedback'
      ORDER BY created_at DESC
-     LIMIT $2`,
-    status === 'all'
-      ? [Math.min(Math.max(Number(limit) || 100, 1), 500)]
-      : [status, Math.min(Math.max(Number(limit) || 100, 1), 500)]
+     LIMIT $1`,
+    [500]
   );
-  return result.rows.map((row) => row.data);
+  return result.rows
+    .map((row) => row.data)
+    .filter((entry) => feedbackMatches(entry, { status, category, priority, query: search }))
+    .slice(0, Math.min(Math.max(Number(limit) || 100, 1), 500));
+}
+
+export async function updateFeedback(id, updates = {}) {
+  return transaction(async (client) => {
+    const row = await client.query(
+      "SELECT data FROM fx_records WHERE collection = 'feedback' AND id = $1 FOR UPDATE",
+      [id]
+    );
+    const feedback = row.rows[0]?.data;
+    if (!feedback) return null;
+    applyFeedbackUpdates(feedback, updates, nowIso());
+    await client.query(
+      "UPDATE fx_records SET data = $2::jsonb WHERE collection = 'feedback' AND id = $1",
+      [id, JSON.stringify(feedback)]
+    );
+    return feedback;
+  });
 }
 
 export async function updateFeedbackStatus(id, status) {
-  const feedback = await getRecord(COLLECTIONS.feedback, id);
-  if (!feedback) return null;
-  feedback.status = status === 'closed' ? 'closed' : 'open';
-  feedback.updatedAt = nowIso();
-  await updateRecord(COLLECTIONS.feedback, id, feedback, feedback.createdAt);
-  return feedback;
+  return updateFeedback(id, { status: normalizeStatus(status) });
 }
 
 /* --------------------------- extension tokens ---------------------------- */
@@ -902,6 +940,16 @@ export async function getAllEvents() {
 
 export async function getAllExtensionTokens() {
   const result = await query(`SELECT data FROM fx_records WHERE collection = 'extension_tokens'`);
+  return result.rows.map((row) => row.data);
+}
+
+export async function getAllSecurityEvents() {
+  const result = await query(`SELECT data FROM fx_records WHERE collection = 'security_events'`);
+  return result.rows.map((row) => row.data);
+}
+
+export async function getAllNotifications() {
+  const result = await query(`SELECT data FROM fx_records WHERE collection = 'notification_log'`);
   return result.rows.map((row) => row.data);
 }
 

@@ -9,6 +9,8 @@ import {
   sendAccountDeletedEmail,
   sendContactNotification,
   sendSupportAcknowledgement,
+  sendWelcomeEmail,
+  sendFeedbackAcknowledgement,
   emailConfigured
 } from '../config/email.mjs';
 
@@ -101,4 +103,29 @@ export async function notifyContact(message) {
     await sendSupportAcknowledgement({ email: message.email, name: message.name });
   }
   return result;
+}
+
+export async function notifyWelcome(user) {
+  if (!user?.email) return { sent: false, reason: 'missing-recipient' };
+  if (!emailConfigured()) return { sent: false, reason: 'not-configured' };
+  return sendWelcomeEmail(user.email, user.name || 'there');
+}
+
+export async function notifyFeedbackReceived({ user, feedback }) {
+  if (process.env.FEEDBACK_ACK_EMAILS === 'false') {
+    return { sent: false, reason: 'disabled' };
+  }
+  if (!user?.email || !feedback?.id) return { sent: false, reason: 'missing-recipient' };
+  if (!emailConfigured()) return { sent: false, reason: 'not-configured' };
+
+  // At most one acknowledgement per account per day, even if the tester sends
+  // several notes. This prevents mail loops while still confirming receipt.
+  const bucket = `feedback-ack:${user._id}:${dayKey()}`;
+  if (await notificationExists(bucket)) return { sent: false, reason: 'already-sent' };
+  await markNotification(user._id, bucket, 'feedback-ack');
+  return sendFeedbackAcknowledgement({
+    email: user.email,
+    name: user.name,
+    category: feedback.category || 'other'
+  });
 }

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="FutureX Lab Public Beta changelog: shipped product changes, reliability work and known limitations." />
+  <title>Changelog &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/help">Help</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/help">Help centre <span>05</span></a>
+      <a href="/about">About <span>06</span></a>
+      <a href="/contact">Support <span>07</span></a>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Public Beta / Changelog</p>
+        <h1>Ship notes for a lab <em>still under construction.</em></h1>
+        <p class="lede">What changed, what it means for your account, and what is still deliberately limited. Dates are release dates for the hosted Public Beta, not promises for a future schedule.</p>
+      </div>
+    </section>
+
+    <section class="section legal-section">
+      <div class="container legal-layout">
+        <nav class="legal-nav" aria-label="Changelog sections">
+          <h2>Releases</h2>
+          <a href="#v220">2.2.0 · December 2026</a>
+          <a href="#limits">Known limits</a>
+          <a href="#feedback">Send feedback</a>
+        </nav>
+
+        <article class="legal-doc">
+          <section id="v220" aria-labelledby="v220Heading">
+            <p class="eyebrow no-rule">December 2026 · Public Beta</p>
+            <h2 id="v220Heading">2.2.0 — clearer evidence, calmer accounts</h2>
+            <p>This release focuses on the experience around the deterministic engine. FTE verdicts, rules and weights are unchanged; the improvements are in guidance, account controls, feedback and transparency.</p>
+
+            <h3>X Lab AI</h3>
+            <ul>
+              <li>A structured local knowledge base now covers FutureX and FTE, cybersecurity basics, privacy, scam prevention, accounts, navigation, report interpretation and digital safety.</li>
+              <li>Semantic retrieval, intent routing and contextual follow-ups replace exact-question canned answers. English, Hindi and Hinglish are supported.</li>
+              <li>X Lab AI explains only reports owned by the signed-in account and never overrides an FTE verdict.</li>
+              <li>Guidance remains useful without a paid AI provider; optional provider use stays consent-gated and limited to published guide content.</li>
+            </ul>
+
+            <h3>Founder Command Center</h3>
+            <ul>
+              <li>A professional admin overview with live activity, registration and growth charts, account and auth aggregates, analyzer usage, retention, coarse geography and device mix.</li>
+              <li>Feedback inbox with category, priority, status, search, filtering and resolution tracking.</li>
+              <li>Dependency-free responsive charts, an interactive country bubble map and a privacy note explaining what is deliberately not collected.</li>
+              <li>Admin audits record triage and summary actions without exposing report text or secrets.</li>
+            </ul>
+
+            <h3>Beta feedback</h3>
+            <ul>
+              <li>Voluntary ratings, usability notes, feature requests, technical problems and suspected detection errors.</li>
+              <li>Report attachment is optional, consent-gated and ownership-checked; the server rebuilds a bounded summary from the stored report.</li>
+              <li>Category, priority and status are normalized across legacy records. Resolution timestamps are recorded when feedback is closed.</li>
+            </ul>
+
+            <h3>Email</h3>
+            <ul>
+              <li>Refreshed verification, welcome, sign-in alert, password recovery, password-change, feedback acknowledgement and account-deletion templates with consistent Public Beta branding.</li>
+              <li>One feedback acknowledgement per account per day, and no acknowledgement repeats for the same contact message.</li>
+              <li>An optional aggregate founder summary is available by script or admin action. It contains counts only: no report text, email addresses, IP addresses or precise locations.</li>
+            </ul>
+
+            <h3>Account experience</h3>
+            <ul>
+              <li>New onboarding checklist and guided tour, notification list, clearer email preferences and help links.</li>
+              <li>Searchable and filterable analysis history, plus a safe CSV report index alongside the full JSON account export.</li>
+              <li>Help centre with searchable FAQs and tutorials, system status page, this changelog, and clearer offline and error guidance.</li>
+              <li>Accessibility and responsive-layout passes across the help, status, dashboard and admin surfaces.</li>
+            </ul>
+
+            <h3>Privacy and reliability</h3>
+            <ul>
+              <li>Optional telemetry stays consent-based and coarse: event name, normalized path, country and device type. Error records do not include query strings or report content.</li>
+              <li>CSV exports neutralize spreadsheet formula injection; account exports omit token secrets.</li>
+              <li>Feedback normalization and storage remain additive, so older JSON and PostgreSQL records stay readable.</li>
+            </ul>
+          </section>
+
+          <section id="limits">
+            <h2>Known limits</h2>
+            <ul>
+              <li>AI explanations are optional and can be absent; the deterministic result and its evidence remain authoritative.</li>
+              <li>Email delivery depends on deployment configuration. The interface states when email is unavailable rather than pretending otherwise.</li>
+              <li>Sessions are stateless JWT cookies, so the admin view uses documented approximations for session counts.</li>
+              <li>Some founder metrics require future backend contracts. Where data is unavailable, the interface says so.</li>
+              <li>The desktop app is an optional wrapper. Trust Lens sends page context only when you choose.</li>
+              <li>Legal copy is a plain-language beta draft and still requires professional review for each deployment jurisdiction.</li>
+            </ul>
+          </section>
+
+          <section id="feedback">
+            <h2>Send feedback</h2>
+            <p>Found a broken page, a confusing result or a suspected detection error? Use the feedback form in your <a href="/dashboard">dashboard</a> or the <a href="/contact">support form</a>. Read the <a href="/help#feedback">feedback guide</a> first if you are unsure about attaching a private report.</p>
+          </section>
+
+          <p class="legal-note">Version numbers describe the hosted product, not an SLA. Changes that affect stored data are called out explicitly; this release adds feedback fields and search indexes without breaking older records.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/onboarding">Guided tour</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/status">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+        <a href="/licenses">Licences &amp; credits</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/status">Status</a>
+        <a href="/privacy">Privacy</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=6"></script>
+</body>
+</html>

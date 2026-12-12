@@ -4,8 +4,10 @@ import {
   saveConsent,
   recordEvent,
   createFeedback,
+  getAnalysis,
   recordActivity
 } from '../config/database.mjs';
+import { normalizeCategory } from '../config/feedback.mjs';
 import { authenticateToken, optionalAuth } from '../middleware/auth.mjs';
 import {
   eventLimiter,
@@ -14,13 +16,14 @@ import {
 } from '../middleware/rateLimiter.mjs';
 import { sanitizeEmail, validateEmail } from '../middleware/validation.mjs';
 import { deviceSummary } from '../services/security.mjs';
-import { notifyContact } from '../services/notifications.mjs';
+import { notifyContact, notifyFeedbackReceived } from '../services/notifications.mjs';
 
 const router = express.Router();
 
 const EVENT_NAME = /^[a-z0-9_]{1,64}$/;
 const TOPICS = new Set(['privacy', 'security', 'analysis', 'billing', 'accessibility', 'other']);
 const FEEDBACK_TOPICS = new Set(['analysis', 'feature', 'accuracy', 'interface', 'other']);
+const FEEDBACK_CATEGORIES = new Set(['usability', 'feature', 'bug', 'detection', 'other']);
 
 function countryCode(req) {
   const value =
@@ -126,12 +129,45 @@ router.post('/events', optionalAuth, eventLimiter, async (req, res, next) => {
 router.post('/feedback', authenticateToken, analysisLimiter, async (req, res, next) => {
   try {
     const topic = FEEDBACK_TOPICS.has(req.body?.topic) ? req.body.topic : 'other';
+    const requestedCategory = String(req.body?.category || '').trim().toLowerCase();
+    const category = FEEDBACK_CATEGORIES.has(requestedCategory)
+      ? requestedCategory
+      : normalizeCategory(topic);
     const message = clean(req.body?.message, 1200);
     const rating = Number(req.body?.rating);
-    const analysisId = clean(req.body?.analysisId, 80);
+    const consentToAttach = req.body?.consentToAttach === true;
+    const requestedAnalysisId = clean(req.body?.analysisId, 100);
 
     if (!message && !Number.isFinite(rating)) {
       return res.status(400).json({ error: 'Add a rating or a short comment.' });
+    }
+
+    let analysisId = '';
+    let analysisContext = null;
+    if (consentToAttach && requestedAnalysisId) {
+      // Only an owned report can be attached, and the summary is rebuilt from
+      // the stored record instead of trusting client-provided analysis text.
+      const report = await getAnalysis(req.user._id, requestedAnalysisId);
+      if (!report) {
+        return res.status(404).json({ error: 'That saved report is unavailable.' });
+      }
+      analysisId = report.id;
+      analysisContext = {
+        analysisId: report.id,
+        type: clean(report.type, 40),
+        title: clean(report.title, 180),
+        verdict: clean(report.verdict, 220),
+        score: Number.isFinite(Number(report.score)) ? Number(report.score) : null,
+        riskLevel: clean(report.scoreLabel, 40) || null,
+        createdAt: clean(report.createdAt, 40),
+        signals: (Array.isArray(report.signals) ? report.signals : [])
+          .slice(0, 5)
+          .map((signal) => ({
+            title: clean(signal?.title, 160),
+            detail: clean(signal?.detail, 300)
+          }))
+          .filter((signal) => signal.title || signal.detail)
+      };
     }
 
     const feedback = await createFeedback({
@@ -139,17 +175,27 @@ router.post('/feedback', authenticateToken, analysisLimiter, async (req, res, ne
       name: req.user.name,
       email: req.user.email,
       topic,
+      category,
       message,
       rating: Number.isFinite(rating) ? Math.max(1, Math.min(5, Math.round(rating))) : null,
       analysisId,
+      analysisContext,
+      consentToAttach: consentToAttach && Boolean(analysisId),
       page: clean(req.body?.page, 180)
     });
 
     await recordActivity(req.user._id, 'feedback', 'Product feedback submitted', {
       feedbackId: feedback.id,
-      topic
+      topic,
+      category: feedback.category
     });
-    res.status(201).json({ message: 'Thank you. Your feedback was recorded.', id: feedback.id });
+    notifyFeedbackReceived({ user: req.user, feedback }).catch(() => {});
+    res.status(201).json({
+      message: 'Thank you. Your feedback was recorded.',
+      id: feedback.id,
+      category: feedback.category,
+      attachedReport: Boolean(feedback.analysisId)
+    });
   } catch (error) {
     next(error);
   }
@@ -184,6 +230,8 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
       name,
       email,
       topic,
+      category: normalizeCategory(topic),
+      source: 'contact',
       message,
       page,
       rating: null,

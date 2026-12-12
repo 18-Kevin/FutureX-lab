@@ -1,0 +1,306 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f2efe6" />
+  <meta name="description" content="FutureX Lab help centre: guides for FTE results, X Lab AI, scam safety, privacy, accounts, notifications, exports and beta feedback." />
+  <title>Help centre &middot; FutureX Lab</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=7" />
+</head>
+<body id="top" class="account-surface">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header" id="navbar">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="FutureX Lab home">
+        <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
+        <span><b>Future<em>X</em></b><small>Lab</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a class="nav-link" href="/#tools">Trust analyzers</a>
+        <a class="nav-link" href="/tools/message">Message scanner</a>
+        <a class="nav-link" href="/extension">Extension</a>
+        <a class="nav-link" href="/help" aria-current="page">Help</a>
+        <a class="nav-link" href="/about">About</a>
+        <a class="nav-link" href="/contact">Support</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-button" type="button" data-cookie-settings aria-label="Cookie settings" title="Cookie settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/></svg>
+        </button>
+        <a class="btn btn-small" href="/dashboard" data-auth-link>Account</a>
+        <a class="btn btn-primary btn-small" href="/sign-in" data-auth-link>Sign in</a>
+        <button class="menu-button" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation"><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
+  <div class="mobile-menu" id="mobileMenu">
+    <div class="container">
+      <a href="/#tools">Trust analyzers <span>01</span></a>
+      <a href="/tools/message">Message scanner <span>02</span></a>
+      <a href="/extension">Browser extension <span>04</span></a>
+      <a href="/help">Help centre <span>05</span></a>
+      <a href="/about">About <span>06</span></a>
+      <a href="/contact">Support <span>07</span></a>
+    </div>
+  </div>
+
+  <main id="main">
+    <section class="legal-hero">
+      <div class="container">
+        <p class="eyebrow">Public Beta / Help centre</p>
+        <h1>Understand the evidence. <em>Use the lab safely.</em></h1>
+        <p class="lede">Short guides for FTE results, X Lab AI, scam and privacy decisions, accounts, notifications, exports and beta feedback. Search the questions or follow a tutorial.</p>
+        <div class="help-search">
+          <label class="visually-hidden" for="helpSearch">Search the help centre</label>
+          <input id="helpSearch" type="search" placeholder="Search: verdict, consent, export, Hinglish, feedbackâ€¦" autocomplete="off" />
+          <span id="helpSearchCount" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section legal-section">
+      <div class="container help-layout">
+        <nav class="legal-nav" aria-label="Help topics">
+          <h2>Topics</h2>
+          <a href="#start">Start here</a>
+          <a href="#results">Reading results</a>
+          <a href="#xlab">X Lab AI</a>
+          <a href="#feedback">Beta feedback</a>
+          <a href="#notifications">Notifications</a>
+          <a href="#account">Account &amp; data</a>
+          <a href="#safety">Digital safety</a>
+          <a href="#tutorials">Tutorials</a>
+          <a href="#status">Status &amp; changelog</a>
+        </nav>
+
+        <article class="legal-doc help-doc" id="helpDoc">
+          <section class="help-section" id="start" data-search="start first scan quick begin public beta message link website account">
+            <h2>Start here</h2>
+            <p>FutureX Lab is a Public Beta. It reads the evidence in a message, link, website, privacy policy or terms document, then shows signals, confidence and caveats. It is not a court, a certification body, or a replacement for a lawyer, bank, journalist or security professional.</p>
+            <div class="help-cards">
+              <a class="help-card" href="/tools/message"><strong>Scan a message</strong><span>Paste a suspicious text or email. Do not include live passwords or private documents.</span></a>
+              <a class="help-card" href="/tools/link"><strong>Inspect a link</strong><span>See domain, transport and reputation evidence before you open it.</span></a>
+              <a class="help-card" href="/onboarding"><strong>Take the guided tour</strong><span>Five short steps through analysis, evidence, X Lab AI and feedback.</span></a>
+            </div>
+            <details class="faq-item" data-search="what is fte engine version detection rules">
+              <summary>What is FTE?</summary>
+              <p>FTE is the deterministic FutureX Trust Engine behind message and link results. Rules, weights and saved evidence decide the verdict. AI may explain that evidence, but it does not override the engine.</p>
+            </details>
+            <details class="faq-item" data-search="free public beta cost price">
+              <summary>Does the Public Beta cost anything?</summary>
+              <p>The beta product is usable without a paid AI provider. Optional provider explanations remain consent-gated. The lab does not run advertising pixels or sell personal data.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="results" data-search="verdict score confidence uncertain high risk low risk evidence signals caveat">
+            <h2>Reading results</h2>
+            <p>Every result has three layers: a verdict, the evidence behind it, and a caveat about what the check cannot know. A high score is not proof of misconduct. A low score is not a guarantee of safety.</p>
+            <details class="faq-item" data-search="verdict uncertain medium confidence meaning">
+              <summary>Why does a result say â€œUncertainâ€?</summary>
+              <p>The evidence may be incomplete, conflicting or too weak for a stronger claim. Treat the result as a prompt to verify independently: contact the organisation through a channel you already trust, inspect the domain, and avoid acting under pressure.</p>
+            </details>
+            <details class="faq-item" data-search="score probability risk percentage">
+              <summary>Is the score a probability?</summary>
+              <p>No. It summarizes engine signals against the evidence available. It is not a calibrated probability that a message is fraudulent, and it does not predict what a person or platform will do.</p>
+            </details>
+            <details class="faq-item" data-search="trust lens extension desktop offline support">
+              <summary>What do Trust Lens and the desktop app add?</summary>
+              <p>Trust Lens can send a link or page context to the same analysis APIs when you choose. The desktop app is an optional wrapper with local guidance. Neither changes an FTE verdict or stores uploaded media.</p>
+            </details>
+            <details class="faq-item" data-search="ai unavailable fallback provider error">
+              <summary>Why is an AI explanation missing?</summary>
+              <p>AI is optional. If no provider is configured, consent is absent, or delivery fails, the deterministic result and evidence remain valid. X Lab AI also works locally from the published help knowledge base.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="xlab" data-search="x lab ai assistant hindi hinglish language report follow up privacy provider">
+            <h2>X Lab AI</h2>
+            <p>X Lab AI is the floating assistant. It uses a local structured knowledge base for guidance, retrieval and follow-ups, and it can explain a report you own. It does not invent a new verdict or send private report text to an external provider without a separate, explicit choice.</p>
+            <details class="faq-item" data-search="languages hindi hinglish english multilingual">
+              <summary>Which languages are supported?</summary>
+              <p>English, Hindi and Hinglish are supported for guidance. You can switch language in the assistant panel. Report explanations stay tied to the saved report and keep the same ownership checks.</p>
+            </details>
+            <details class="faq-item" data-search="report ownership consent private analysis attach">
+              <summary>Can X Lab AI read any report?</summary>
+              <p>No. It only explains a report owned by the signed-in account. Attaching a report to feedback requires explicit permission, and the server rebuilds a bounded summary instead of trusting text supplied by the browser.</p>
+            </details>
+            <details class="faq-item" data-search="override verdict change result detection">
+              <summary>Can the assistant change a detection result?</summary>
+              <p>No. FTE remains the source of truth. The assistant can explain signals, suggest verification steps and help you report a suspected detection error, but it cannot rewrite a verdict.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="feedback" data-search="beta feedback rating usability feature bug detection report attach consent resolution">
+            <h2>Beta feedback</h2>
+            <p>You can send a rating, usability note, feature request, technical problem or suspected detection error from the dashboard. Feedback is voluntary and reviewed by a person.</p>
+            <details class="faq-item" data-search="attach report private data analysis consent feedback">
+              <summary>When is a report attached?</summary>
+              <p>Only when you explicitly allow it. The report must belong to your account. The saved summary includes the verdict, score and up to five signals, not your raw password or unrelated browsing data. You can send feedback without attaching anything.</p>
+            </details>
+            <details class="faq-item" data-search="detection error wrong verdict report feedback priority">
+              <summary>I think a verdict is wrong. What should I include?</summary>
+              <p>Choose â€œDetection concernâ€, describe what looked wrong, and optionally attach the owned report. Include the tool and the signal that seems miscalibrated. A person will triage it; FTE is not changed automatically.</p>
+            </details>
+            <details class="faq-item" data-search="feedback acknowledgement email response time">
+              <summary>Will I get a reply?</summary>
+              <p>You receive one acknowledgement per account per day when email delivery is configured. Triage status and resolution notes are internal. For a direct support conversation, use the <a href="/contact">contact form</a>.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="notifications" data-search="notifications email verification login alert password reset product news preferences">
+            <h2>Notifications</h2>
+            <p>Account activity is listed in your dashboard. Email categories are controlled in Profile &amp; preferences.</p>
+            <details class="faq-item" data-search="email preferences security alerts product news">
+              <summary>Which emails can I switch off?</summary>
+              <p>You can limit account and security email and new sign-in alerts, and opt in to product news. Verification and password-recovery messages are sent when needed to complete the action you requested.</p>
+            </details>
+            <details class="faq-item" data-search="suspicious login alert new device country">
+              <summary>Why did I get a sign-in alert?</summary>
+              <p>The lab records a coarse country and device label when a sign-in pattern looks new. It never stores raw IP addresses in the alert. If it was not you, reset your password and sign out all devices from the dashboard.</p>
+            </details>
+            <details class="faq-item" data-search="email not arriving spam delivery">
+              <summary>An email did not arrive.</summary>
+              <p>Check spam, confirm the address, and use â€œResend verificationâ€ from Security. If delivery is not configured on this deployment, the dashboard will say so instead of pretending a message was sent.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="account" data-search="account export delete history search filter csv data controls privacy consent analytics">
+            <h2>Account &amp; data</h2>
+            <p>Saved reports stay in your private history. You can search by title or verdict, filter by tool, export a report index, download the full account export, or delete everything.</p>
+            <details class="faq-item" data-search="export csv json download data">
+              <summary>What can I export?</summary>
+              <p>The report index CSV contains identifiers, tool, title, verdict, score, confidence and date. â€œExport my dataâ€ downloads the full account JSON: profile, consent, analyses, activity and token metadata. Token secrets are never included.</p>
+            </details>
+            <details class="faq-item" data-search="delete account history clear remove">
+              <summary>How do I delete data?</summary>
+              <p>Delete one report from history, clear all history, or delete the whole account from Security. Account deletion invalidates the session and removes live profile, analyses, activity, consent and token records, subject to the retention note in the privacy policy.</p>
+            </details>
+            <details class="faq-item" data-search="analytics consent cookie storage optional">
+              <summary>Is analytics tracking optional?</summary>
+              <p>Yes. Optional analytics run only after consent. Records contain an event name, normalized path, coarse country and device type, without raw IP addresses, precise location or report content. Error telemetry is deliberately coarse.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="safety" data-search="scam phishing pressure payment gift card crypto romance job parcel bank otp password safe browsing">
+            <h2>Digital safety</h2>
+            <p>These are general safety habits, not a verdict on a specific message.</p>
+            <ul class="help-list">
+              <li><strong>Slow down.</strong> Urgency, threats of account loss and secrecy are manipulation patterns. Verify through an official channel you find yourself.</li>
+              <li><strong>Never share one-time codes.</strong> Banks, delivery companies and platforms do not need your OTP, password or recovery code.</li>
+              <li><strong>Check the domain.</strong> Look at the full address, not only the logo or display name. Be careful with lookalike characters and shortened links.</li>
+              <li><strong>Prefer reversible payments.</strong> Gift cards, crypto transfers and unfamiliar payment rails are hard to reverse.</li>
+              <li><strong>Protect recovery.</strong> Use a unique password, a password manager and multi-factor authentication where available.</li>
+            </ul>
+            <details class="faq-item" data-search="privacy policy read data rights retention">
+              <summary>How should I read a privacy policy?</summary>
+              <p>Start with what is collected, why, who it is shared with, how long it is kept, and how to exercise rights. A policy that is long is not automatically bad; a policy that is vague about sharing and retention deserves follow-up questions.</p>
+            </details>
+          </section>
+
+          <section class="help-section" id="tutorials" data-search="tutorial guide walkthrough steps video text">
+            <h2>Tutorials</h2>
+            <div class="tutorial-grid">
+              <article class="tutorial-card">
+                <p class="eyebrow no-rule">Tutorial 01</p>
+                <h3>Check a suspicious message</h3>
+                <ol>
+                  <li>Open the <a href="/tools/message">message scanner</a>.</li>
+                  <li>Paste the text without passwords or private documents.</li>
+                  <li>Read the verdict, then the signals and caveat.</li>
+                  <li>If needed, ask X Lab AI for a follow-up.</li>
+                </ol>
+              </article>
+              <article class="tutorial-card">
+                <p class="eyebrow no-rule">Tutorial 02</p>
+                <h3>Inspect a link before opening it</h3>
+                <ol>
+                  <li>Open <a href="/tools/link">link analysis</a>.</li>
+                  <li>Paste the full URL, including the path.</li>
+                  <li>Check domain age, transport and reputation evidence.</li>
+                  <li>When in doubt, navigate to the organisation manually.</li>
+                </ol>
+              </article>
+              <article class="tutorial-card">
+                <p class="eyebrow no-rule">Tutorial 03</p>
+                <h3>Report a suspected detection error</h3>
+                <ol>
+                  <li>Open the saved report in your dashboard.</li>
+                  <li>Choose â€œDetection concernâ€ in feedback.</li>
+                  <li>Describe the signal that looks wrong.</li>
+                  <li>Attach the owned report only if you consent.</li>
+                </ol>
+              </article>
+              <article class="tutorial-card">
+                <p class="eyebrow no-rule">Tutorial 04</p>
+                <h3>Take your data with you</h3>
+                <ol>
+                  <li>Open the dashboard history.</li>
+                  <li>Use â€œExport indexâ€ for a CSV summary.</li>
+                  <li>Use â€œExport my dataâ€ for the full JSON export.</li>
+                  <li>Review the retention note before deleting.</li>
+                </ol>
+              </article>
+            </div>
+          </section>
+
+          <section class="help-section" id="status" data-search="status changelog release version uptime incident">
+            <h2>Status &amp; changelog</h2>
+            <p>See the <a href="/status">system status</a> for current storage, AI and email configuration. See the <a href="/changelog">Public Beta changelog</a> for shipped changes and known limits.</p>
+            <p class="panel-note">If something looks broken, include the page, time, device and what you expected in the <a href="/contact">support form</a>. Never include a password, token or private document.</p>
+          </section>
+
+          <p class="help-empty" id="helpEmpty" hidden>No help topic matches that search. Try â€œverdictâ€, â€œexportâ€, â€œprivacyâ€ or <a href="/contact">ask support</a>.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="/"><img src="/brand/logo-mark.svg" alt="" width="34" height="34" /><span><b>Future<em>X</em></b><small>Lab</small></span></a>
+        <p>Cybersecurity tools for checking suspicious messages, links, websites and policies.</p>
+      </div>
+      <div class="footer-col">
+        <h3>Tools</h3>
+        <a href="/#tools">Trust analyzers</a>
+        <a href="/tools/message">Message scanner</a>
+        <a href="/extension">Browser extension</a>
+      </div>
+      <div class="footer-col">
+        <h3>Account</h3>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/onboarding">Guided tour</a>
+        <a href="/data-controls">Data controls</a>
+        <a href="/contact">Support</a>
+        <a href="/status">Service status</a>
+      </div>
+      <div class="footer-col">
+        <h3>Trust</h3>
+        <a href="/privacy">Privacy policy</a>
+        <a href="/terms">Terms &amp; conditions</a>
+        <a href="/cookies">Cookies &amp; storage</a>
+        <a href="/ai-disclaimer">AI &amp; analysis disclaimer</a>
+        <a href="/about">About FutureX</a>
+        <a href="/licenses">Licences &amp; credits</a>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>&copy; 2026 FutureX Lab. Independent research and product studio.</span>
+      <div>
+        <button class="cookie-settings-link" type="button" data-cookie-settings>Cookie settings</button>
+        <a href="/changelog">Changelog</a>
+        <a href="/privacy">Privacy</a>
+        <a href="#top">Back to top &uarr;</a>
+      </div>
+    </div>
+  </footer>
+  <script src="/site.js?v=6"></script>
+  <script src="/help.js?v=1"></script>
+</body>
+</html>

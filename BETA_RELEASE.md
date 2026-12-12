@@ -91,4 +91,17 @@ The staging refresh `fc76713` passed the hosted Chromium synthetic journey.
 A separate PostgreSQL rehearsal wrote a newer-release account and report,
 then read them with the previous beta adapter `5d73614` before cleaning up.
 Use the earlier known build and database binding during a code rollback.
-The Vercel alias is still held while the owner completes the inbox test.
+
+### Inbox delivery and integration
+
+On candidate `74538d0`, the verification, sign-in and password-reset emails
+all reached a synthetic test inbox via Brevo. The emailed links opened on the
+canonical HTTPS origin and completed each flow. Password reset invalidated the
+previous session, rejected the old password and allowed the replacement. The
+verified account opened its dashboard and ran an analyzer. The account and
+mailbox were deleted after testing.
+
+PR #6 is the release vehicle and now includes the tested integration branch
+from PR #8, which contains the OpenCode changes from PR #7. PR #9 is a separate
+hosted QA workflow. Repeat the browser and inbox checks against the combined
+revision before the public alias is moved.

@@ -87,8 +87,9 @@ test('production auth over HTTPS keeps sessions and delivers single-use links on
     if (req.url !== '/v3/smtp/email' || req.method !== 'POST') return res.writeHead(404).end();
     let text = '';
     for await (const chunk of req) text += chunk;
-    messages.push(JSON.parse(text));
-    if (holdEmail) await holdEmail;
+    const message = JSON.parse(text);
+    messages.push(message);
+    if (holdEmail && message.textContent?.includes('/reset-password?')) await holdEmail;
     res.writeHead(acceptEmail ? 201 : 503, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ messageId: 'fixture-receipt' }));
   });
@@ -238,21 +239,22 @@ test('production auth over HTTPS keeps sessions and delivers single-use links on
   let releaseMail;
   holdEmail = new Promise(resolve => { releaseMail = resolve; });
   t.after(releaseMail);
-  const beforeRecovery = messages.length;
+  const recoveryMessages = () => messages.filter(message => message.textContent?.includes('/reset-password?'));
+  const beforeRecovery = recoveryMessages().length;
   const firstRequest = request(blank, '/api/auth/forgot-password', { email });
   try {
-    for (let tries = 0; tries < 50 && messages.length === beforeRecovery; tries++) await pause(50);
-    assert.equal(messages.length, beforeRecovery + 1);
+    for (let tries = 0; tries < 50 && recoveryMessages().length === beforeRecovery; tries++) await pause(50);
+    assert.equal(recoveryMessages().length, beforeRecovery + 1);
     const second = await request(blank, '/api/auth/forgot-password', { email });
     assert.equal(second.status, 200);
-    assert.equal(messages.length, beforeRecovery + 1);
+    assert.equal(recoveryMessages().length, beforeRecovery + 1);
     releaseMail();
     assert.deepEqual((await firstRequest).data, second.data);
   } finally {
     releaseMail();
     holdEmail = null;
   }
-  const recovery = linkFromMessage(messages.at(-1), '/reset-password');
+  const recovery = linkFromMessage(recoveryMessages().at(-1), '/reset-password');
   const token = recovery.searchParams.get('token');
   const newPassword = 'NewExamplePass2';
   const recoveryBody = { token, password: newPassword, confirmPassword: newPassword };

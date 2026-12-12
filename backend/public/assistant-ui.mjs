@@ -1,6 +1,6 @@
-import { answerLanguage, getGuide, guideAnswer, guideSuggestions, tools } from './assistant-guides.mjs?v=1';
+import { answerLanguage, getGuide, guideAnswer, guideSuggestions, tools } from './assistant-guides.mjs?v=2';
 
-const initialGuides = ['scams', 'accounts', 'privacy', 'terms'];
+const initialGuides = ['scams', 'links', 'accounts', 'privacy'];
 const toolLinks = new Set(Object.values(tools).map(tool => tool.href));
 const idleMs = 20 * 60 * 1000;
 
@@ -16,7 +16,7 @@ export function mountAssistant(returnPath) {
       </header>
       <div class="assistant-controls">
         <label>Answer language
-          <select id="assistant-language"><option value="auto">Auto</option><option value="en">English</option><option value="hi">हिन्दी</option></select>
+          <select id="assistant-language"><option value="auto">Auto</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option></select>
         </label>
         <button class="assistant-attach" type="button" hidden>Explain this report</button>
         <button class="assistant-general" type="button" hidden>General guidance</button>
@@ -26,10 +26,11 @@ export function mountAssistant(returnPath) {
       <div class="assistant-topics" role="group" aria-label="Suggested questions"></div>
       <form class="assistant-form">
         <label class="assistant-question-label" for="assistant-question">Ask a security question</label>
-        <textarea id="assistant-question" name="question" rows="2" maxlength="500" required placeholder="E.g. What should I verify first?" aria-describedby="assistant-privacy"></textarea>
+        <textarea id="assistant-question" name="question" rows="2" maxlength="500" required placeholder="E.g. What should I verify first? / Mera OTP kisi ko bata diya, kya karun?" aria-describedby="assistant-privacy"></textarea>
         <button type="submit">Send</button>
       </form>
-      <p class="assistant-privacy" id="assistant-privacy">No chat history is saved. Keep passwords and verification codes out of questions.</p>
+      <p class="assistant-privacy" id="assistant-privacy">Local knowledge base. No chat history is saved. Keep passwords and verification codes out of questions.</p>
+      <p class="assistant-help-links"><a href="/help">Help centre</a> · <a href="/dashboard#feedbackPanel">Send beta feedback</a></p>
       <label class="assistant-consent"><input type="checkbox"> For the next selected guide, let a provider prioritize published tips. Only the published question and tips are sent.</label>
       <a class="assistant-signin" href="/sign-in" hidden>Sign in to use X Lab AI</a>
     </section>`;
@@ -139,8 +140,11 @@ export function mountAssistant(returnPath) {
   function renderAnswer(data) {
     const answer = document.createElement('article');
     answer.className = 'assistant-answer';
-    answer.lang = data.language || recentLanguage;
+    answer.lang = data.language === 'hi' ? 'hi' : 'en';
     addLine(answer, 'strong', data.heading);
+    if (data.matched) {
+      addLine(answer, 'small', `Local knowledge base · ${data.confidence || 'reviewed'} match`, 'assistant-source');
+    }
     if (data.verdict) {
       const label = answer.lang === 'hi' ? 'रिपोर्ट का निष्कर्ष' : 'Saved report verdict';
       addLine(answer, 'p', `${label} · ${data.verdict}`, 'assistant-verdict');
@@ -164,6 +168,11 @@ export function mountAssistant(returnPath) {
       const link = document.createElement('a');
       link.href = data.tool.href;
       link.textContent = data.tool.label;
+      answer.append(link);
+    } else if (data.link?.href) {
+      const link = document.createElement('a');
+      link.href = data.link.href;
+      link.textContent = data.link.label || 'Open guide';
       answer.append(link);
     }
     if (data.scope?.title) scope.textContent = data.scope.title;
@@ -212,7 +221,7 @@ export function mountAssistant(returnPath) {
       }
       if (!reportId && !externalConsent) {
         useBuiltIn();
-        status.textContent = navigator.onLine ? 'Built-in guidance' : 'Built-in guidance · offline';
+        status.textContent = navigator.onLine ? 'Local knowledge base' : 'Local knowledge base · offline';
         return;
       }
       const response = await fetch('/api/assistant/turn', {
@@ -242,7 +251,7 @@ export function mountAssistant(returnPath) {
       if (!response.ok) {
         if (!reportId && (response.status === 429 || response.status >= 500)) {
           useBuiltIn();
-          status.textContent = 'Built-in guidance · service unavailable';
+          status.textContent = 'Local knowledge base · service unavailable';
           return;
         }
         throw new Error(data.error || 'The assistant is temporarily unavailable.');
@@ -258,7 +267,7 @@ export function mountAssistant(returnPath) {
       if (pending !== request) return;
       if (error instanceof TypeError && !reportId) {
         useBuiltIn();
-        status.textContent = 'Built-in guidance · offline';
+        status.textContent = 'Local knowledge base · offline';
       } else {
         status.textContent = error instanceof TypeError
           ? 'Reconnect to retrieve and verify access to this report.' : error.message;

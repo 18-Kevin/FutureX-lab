@@ -206,6 +206,16 @@ test(
     assert.equal((await page.textContent('#navEmail')).trim(), 'browser@test.local');
     assert.ok(Number(await page.textContent('#statTotal')) >= 0);
     assert.ok(await page.locator('#historyList').isVisible());
+    assert.ok(await page.locator('#onboardingPanel').isVisible(), 'new accounts see the onboarding checklist');
+    assert.ok((await page.locator('#notificationList li').count()) >= 1, 'account activity appears as notifications');
+    assert.equal(await page.locator('#historyExport').getAttribute('href'), '/api/history/export.csv');
+
+    await page.selectOption('#feedbackCategory', 'usability');
+    await page.fill('#feedbackMessage', 'The dashboard feedback form needs a clearer example note.');
+    await page.getByRole('button', { name: 'Send feedback', exact: true }).click();
+    await page.waitForFunction(() =>
+      document.querySelector('#feedbackStatus')?.textContent.includes('received')
+    );
 
     await page.goto(BASE + '/tools/message', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#scanner', { timeout: 8000 });
@@ -341,7 +351,7 @@ test(
   }
 );
 
-test('browser: the phone assistant uses built-in guidance offline and clears the tab conversation', { skip: !executablePath }, async () => {
+test('browser: the phone assistant uses local guidance offline and clears the tab conversation', { skip: !executablePath }, async () => {
   const mobile = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const page = await mobile.newPage();
@@ -363,7 +373,8 @@ test('browser: the phone assistant uses built-in guidance offline and clears the
     await page.locator('#account-continue').click();
     await page.locator('.xlab-assistant summary').click();
     await page.getByRole('button', { name: 'What should I do about a suspicious message?' }).click();
-    await page.getByText('Built-in guidance', { exact: true }).waitFor();
+    await page.locator('.assistant-source').first().waitFor();
+    assert.match(await page.locator('.assistant-status').textContent(), /local knowledge base/i);
     const submissions = [];
     page.on('request', request => {
       if (new URL(request.url()).pathname === '/api/assistant/turn') submissions.push(request.url());
@@ -383,6 +394,93 @@ test('browser: the phone assistant uses built-in guidance offline and clears the
       .some(key => /assistant|conversation/i.test(key))), false);
   } finally {
     await mobile.close();
+  }
+});
+
+test('browser: public beta help, status, changelog and tour work without errors', { skip: !executablePath }, async () => {
+  const page = await context.newPage();
+  const errors = collectErrors(page);
+  try {
+    await page.goto(`${BASE}/help`, { waitUntil: 'domcontentloaded' });
+    assert.ok(await page.getByRole('heading', { name: /Understand the evidence/i }).isVisible());
+    await page.fill('#helpSearch', 'export');
+    assert.match(await page.locator('#helpSearchCount').textContent(), /match/);
+    assert.ok(await page.locator('#helpEmpty').isHidden());
+    await page.fill('#helpSearch', 'zzzz-no-topic');
+    assert.ok(await page.locator('#helpEmpty').isVisible());
+
+    await page.goto(`${BASE}/status`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#statusGrid .is-ok, #statusGrid .is-warn');
+    assert.ok((await page.locator('#releaseVersion').textContent()).trim().length > 0);
+    assert.ok(await page.locator('#statusSummary').isVisible());
+
+    await page.goto(`${BASE}/changelog`, { waitUntil: 'domcontentloaded' });
+    assert.ok(await page.getByRole('heading', { name: /2\.2\.0/i }).isVisible());
+
+    await page.goto(`${BASE}/onboarding`, { waitUntil: 'domcontentloaded' });
+    assert.ok(await page.locator('.tour-step').first().isVisible());
+    await page.click('#tourNext');
+    assert.ok(await page.getByRole('heading', { name: /Read evidence before the score/i }).isVisible());
+    assert.match(await page.locator('#tourStatus').textContent(), /Step 2 of 5/);
+    assert.deepEqual(errors, [], `no uncaught browser errors: ${errors.join(' | ')}`);
+  } finally {
+    await page.close();
+  }
+});
+
+test('browser: founder command center renders aggregates and triages feedback', { skip: !executablePath }, async () => {
+  const adminContext = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    extraHTTPHeaders: { 'x-country-code': 'IN' }
+  });
+  try {
+    const page = await adminContext.newPage();
+    const errors = collectErrors(page);
+    await page.goto(`${BASE}/register`, { waitUntil: 'domcontentloaded' });
+    await page.fill('#account-name', 'Browser Admin');
+    await page.fill('#account-email', 'browser-admin@test.local');
+    await page.fill('#account-password', 'BrowserAdmin1');
+    await page.check('[name="acceptTerms"]');
+    await page.click('#account-submit');
+    await page.waitForSelector('#account-confirmation:not([hidden])');
+    const verification = await page.locator('#account-verify').getAttribute('href');
+    await page.goto(BASE + verification, { waitUntil: 'domcontentloaded' });
+    await page.click('#verifySubmit');
+    await page.getByRole('heading', { name: 'Email verified' }).waitFor();
+
+    await page.evaluate(() =>
+      fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: 'usability',
+          rating: 4,
+          message: 'The admin overview should explain empty charts before the first week of traffic.'
+        })
+      })
+    );
+
+    await page.goto(`${BASE}/admin`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#adminApp:not([hidden])', { timeout: 10000 });
+    assert.match(await page.locator('#metricUsers').textContent(), /\d/);
+    await page.waitForSelector('#growthChart svg');
+    await page.click('#geoAccountsButton');
+    await page.waitForSelector('#geoMap svg');
+    assert.match(await page.locator('#geoMap').textContent(), /IN|India/i);
+    await page.waitForSelector('.feedback-card');
+    assert.match(await page.locator('#feedbackList').textContent(), /admin overview should explain/i);
+
+    const card = page.locator('.feedback-card').first();
+    await card.locator('select').first().selectOption('in_progress');
+    await card.getByRole('button', { name: 'Save triage' }).click();
+    await page.waitForFunction(() =>
+      document.querySelector('.feedback-card select')?.value === 'in_progress'
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    assert.deepEqual(errors, [], `no uncaught browser errors: ${errors.join(' | ')}`);
+  } finally {
+    await adminContext.close();
   }
 });
 

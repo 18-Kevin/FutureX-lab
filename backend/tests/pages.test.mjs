@@ -26,6 +26,10 @@ const PAGES = [
   'about.html',
   'licenses.html',
   'contact.html',
+  'help.html',
+  'status.html',
+  'changelog.html',
+  'onboarding.html',
   'admin.html',
   'extension.html'
 ];
@@ -45,13 +49,13 @@ test('shared scripts and styles are versioned consistently', () => {
   for (const file of PAGES) {
     const html = read(file);
     if (html.includes('account.css')) {
-      assert.ok(html.includes('/account.css?v=6'), `${file} uses the current account stylesheet`);
+      assert.ok(html.includes('/account.css?v=7'), `${file} uses the current account stylesheet`);
     }
   }
   for (const file of [...PAGES, 'index.html']) {
     const html = read(file);
     if (html.includes('site.js')) {
-      assert.ok(html.includes('/site.js?v=5'), `${file} uses the current shared script`);
+      assert.ok(html.includes('/site.js?v=6'), `${file} uses the current shared script`);
     }
   }
 });
@@ -59,7 +63,7 @@ test('shared scripts and styles are versioned consistently', () => {
 test('CSRF-protected POST pages load the shared site script', () => {
   for (const file of ['verify.html', 'reset.html']) {
     const html = read(file);
-    assert.ok(html.includes('/site.js?v=5'), `${file} must bootstrap CSRF before posting`);
+    assert.ok(html.includes('/site.js?v=6'), `${file} must bootstrap CSRF before posting`);
   }
 });
 
@@ -100,7 +104,8 @@ test('legal pages describe real processing and the support address', () => {
 test('contact and extension pages load their controllers', () => {
   assert.ok(read('contact.html').includes('/contact.js?v=1'));
   assert.ok(read('extension.html').includes('/extension.js?v=1'));
-  assert.ok(read('admin.html').includes('/admin.js?v=2'));
+  assert.ok(read('admin.html').includes('/admin.js?v=3'));
+  assert.ok(read('admin.html').includes('/admin-charts.js?v=1'));
   assert.ok(read('admin.html').includes('noindex'));
 });
 

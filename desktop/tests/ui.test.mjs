@@ -39,6 +39,16 @@ test('desktop UI runs local message and link checks with no retired media entry 
     await window.waitForSelector('#engineVersion', { timeout: 20000 });
     assert.equal((await window.textContent('#engineVersion')).trim(), ENGINE_VERSION);
 
+    assert.ok(await window.locator('#onboardingPanel').isVisible(), 'first run shows the welcome guide');
+    await window.click('#onboardingExample');
+    assert.match(await window.inputValue('#messageInput'), /royalmail-redelivery/i);
+    await window.click('#onboardingDismiss');
+    assert.equal(await window.locator('#onboardingPanel').isVisible(), false);
+
+    await window.click('#offlineHelp summary');
+    assert.ok(await window.locator('#offlineHelp').getAttribute('open') !== null, 'offline help opens');
+    assert.match(await window.textContent('#offlineHelp'), /work offline|works offline/i);
+
     await window.click('#demoButton');
     await window.click('#scanLocalButton');
     await window.waitForSelector('#scanResult:not([hidden])', { timeout: 15000 });
@@ -59,9 +69,18 @@ test('desktop UI runs local message and link checks with no retired media entry 
     }, { timeout: 15000 });
 
     assert.equal(await window.locator('[data-scan-mode="style"], [data-view="files"]').count(), 0);
+    await window.click('.nav-item[data-view="history"]');
+    assert.equal(await window.evaluate(() => document.activeElement.id), 'viewTitle');
+    assert.match(await window.textContent('#viewTitle'), /Saved analysis history/);
+
     await window.click('.nav-item[data-view="settings"]');
     assert.match(await window.textContent('#tokenStorageNote'), /encrypted|memory/i);
+    assert.match(await window.textContent('#syncState'), /local checks only/i);
+    assert.match(await window.textContent('#tokenState'), /credential store|session only/i);
     assert.equal(await window.locator('#disconnectButton').isVisible(), false);
+    assert.equal(await window.locator('#testConnection').isVisible(), false);
+    await window.click('#showOnboarding');
+    assert.ok(await window.locator('#onboardingPanel').isVisible(), 'the guide can be reopened from settings');
   } finally {
     await application.close();
   }

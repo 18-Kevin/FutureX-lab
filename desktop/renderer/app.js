@@ -14,7 +14,8 @@ const bridge = window.futurex;
 const app = {
   state: null,
   scanMode: 'message',
-  busy: false
+  busy: false,
+  accountEmail: ''
 };
 
 const VIEW_TITLES = {
@@ -55,11 +56,19 @@ function toast(message) {
   toastTimer = setTimeout(() => node.classList.remove('visible'), 3200);
 }
 
-function setStatus(node, message, kind = '') {
+function setStatus(node, message, kind = '', action = null) {
   if (!node) return;
-  node.textContent = message || '';
+  node.replaceChildren();
+  if (message) node.appendChild(document.createTextNode(message));
   node.classList.toggle('error', kind === 'error');
   node.classList.toggle('ok', kind === 'ok');
+
+  if (action?.label && typeof action.onClick === 'function') {
+    const button = el('button', 'status-action', action.label);
+    button.type = 'button';
+    button.addEventListener('click', action.onClick);
+    node.appendChild(button);
+  }
 }
 
 function confidenceText(confidence) {
@@ -171,10 +180,16 @@ function appendSyncNote(target, sync) {
   note.textContent = sync.saved
     ? 'Saved to your account history.'
     : `Local result only. ${sync.error || 'The result was not saved.'}`;
+  if (!sync.saved) {
+    const settingsButton = el('button', '', 'Open settings');
+    settingsButton.type = 'button';
+    settingsButton.addEventListener('click', () => switchView('settings', { focus: true }));
+    note.appendChild(settingsButton);
+  }
   target.appendChild(note);
 }
 
-function switchView(view) {
+function switchView(view, { focus = false } = {}) {
   if (!VIEW_TITLES[view]) return;
   $$('.nav-item').forEach((item) => {
     const active = item.dataset.view === view;
@@ -187,6 +202,33 @@ function switchView(view) {
 
   if (view === 'history') loadHistory();
   if (view === 'settings') syncSettingsForm();
+  if (focus) $('#viewTitle').focus();
+}
+
+function loadExample() {
+  const demo = SCAN_COPY[app.scanMode].demo;
+  if (app.scanMode === 'message') {
+    $('#messageInput').value = demo;
+    $('#messageCount').textContent = demo.length.toLocaleString();
+  } else {
+    $('#linkInput').value = demo;
+  }
+  setStatus($('#scanStatus'), 'Example loaded. Run a local check when ready.');
+}
+
+function syncOnboarding() {
+  const panel = $('#onboardingPanel');
+  if (panel) panel.hidden = Boolean(app.state?.settings?.onboardingDone);
+}
+
+async function dismissOnboarding() {
+  const panel = $('#onboardingPanel');
+  if (panel) panel.hidden = true;
+  try {
+    app.state = await bridge.saveSettings({ onboardingDone: true });
+  } catch {
+    // The guide stays hidden for this session even if the preference cannot be written.
+  }
 }
 
 function switchScanMode(mode) {
@@ -230,7 +272,10 @@ async function runScan({ save = false } = {}) {
     else response = await bridge.analyzeLink({ url: value, save });
 
     if (!response?.ok) {
-      setStatus(status, response?.error || 'The check could not be completed.', 'error');
+      setStatus(status, response?.error || 'The check could not be completed.', 'error', {
+        label: 'Try again',
+        onClick: () => runScan({ save })
+      });
       return;
     }
 
@@ -242,7 +287,10 @@ async function runScan({ save = false } = {}) {
       block: 'nearest'
     });
   } catch {
-    setStatus(status, 'The check failed unexpectedly. Try again.', 'error');
+    setStatus(status, 'The check failed unexpectedly. Your input is still here.', 'error', {
+      label: 'Try again',
+      onClick: () => runScan({ save })
+    });
   } finally {
     app.busy = false;
     localButton.disabled = false;
@@ -278,7 +326,10 @@ async function loadHistory() {
       limit: 30
     });
     if (!response?.ok) {
-      setStatus(status, response?.error || 'History could not be loaded.', 'error');
+      setStatus(status, response?.error || 'History could not be loaded.', 'error', {
+        label: 'Retry',
+        onClick: loadHistory
+      });
       return;
     }
 
@@ -314,7 +365,10 @@ async function loadHistory() {
     }
     setStatus(status, `${response.items.length} result(s) loaded.`, 'ok');
   } catch {
-    setStatus(status, 'History could not be loaded.', 'error');
+    setStatus(status, 'History could not be loaded. Local checks still work.', 'error', {
+      label: 'Retry',
+      onClick: loadHistory
+    });
   }
 }
 
@@ -335,9 +389,19 @@ function syncSettingsForm() {
 function renderAccountState() {
   if (!app.state) return;
   const connected = Boolean(app.state.hasToken);
+  const storage = app.state.encryptionAvailable ? 'OS credential store' : 'This session only';
   const pill = $('#accountPill');
   pill.classList.toggle('connected', connected);
+  pill.title = connected
+    ? 'Account connected. Saved history is available when the server is reachable.'
+    : 'Offline checks only. Connect an account to save history.';
   $('#accountLabel').textContent = connected ? 'Account connected' : 'Offline only';
+  $('#syncState').textContent = connected ? 'Save and history on' : 'Local checks only';
+  $('#tokenState').textContent = storage;
+  $('#accountSummary').textContent = connected
+    ? `${app.accountEmail ? `Connected as ${app.accountEmail}. ` : 'Account connected. '}Saved history needs a reachable FutureX server.`
+    : 'No account connected. Local scans, clipboard checks and link checks work without internet.';
+  $('#testConnection').hidden = !connected;
   $('#scanSaveButton').disabled = !connected || app.busy;
   $('#disconnectButton').hidden = !connected;
   $('#appVersion').textContent = app.state.version || '—';
@@ -366,11 +430,12 @@ async function connectAccount(event) {
       return;
     }
     app.state = response.state;
+    app.accountEmail = response.user?.email || '';
     syncSettingsForm();
     setStatus(status, `Connected as ${response.user?.email || 'your account'}.`, 'ok');
     toast('Account connected. Save buttons are now available.');
   } catch {
-    setStatus(status, 'The account could not be connected.', 'error');
+    setStatus(status, 'The account could not be connected. Local checks still work.', 'error');
   } finally {
     button.disabled = false;
   }
@@ -378,10 +443,55 @@ async function connectAccount(event) {
 
 async function disconnectAccount() {
   const status = $('#accountStatus');
+  const encrypted = Boolean(app.state?.encryptionAvailable);
   const response = await bridge.disconnectAccount();
   app.state = response;
+  app.accountEmail = '';
   syncSettingsForm();
-  setStatus(status, 'Disconnected. The encrypted token was removed from this computer.', 'ok');
+  setStatus(
+    status,
+    encrypted
+      ? 'Disconnected. The saved token was removed from this computer.'
+      : 'Disconnected. The session token was cleared.',
+    'ok'
+  );
+}
+
+async function testConnection() {
+  const status = $('#accountStatus');
+  const button = $('#testConnection');
+  button.disabled = true;
+  setStatus(status, 'Testing the saved token…');
+  try {
+    const response = await bridge.listHistory({ type: 'all', limit: 1 });
+    if (!response?.ok) {
+      setStatus(status, response?.error || 'The saved token could not be verified.', 'error', {
+        label: 'Reconnect',
+        onClick: () => $('#tokenInput').focus()
+      });
+      return;
+    }
+    setStatus(status, 'Connection verified. Saved history is reachable.', 'ok');
+  } catch {
+    setStatus(status, 'Connection test failed. Local checks still work.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function openSitePage(path, statusNode = null) {
+  try {
+    const base = (app.state?.settings?.apiBase || 'http://localhost:3000').replace(/\/+$/, '');
+    bridge.openExternal(`${base}${path}`).then((response) => {
+      if (response?.ok === false) {
+        setStatus(statusNode, 'The page could not be opened. Check the API address in Settings.', 'error');
+      }
+    }).catch(() => {
+      setStatus(statusNode, 'The page could not be opened. Check the API address in Settings.', 'error');
+    });
+  } catch {
+    setStatus(statusNode, 'The page could not be opened. Check the API address in Settings.', 'error');
+  }
 }
 
 async function savePreference(patch, statusNode) {
@@ -400,9 +510,18 @@ async function checkUpdates() {
   setStatus(status, 'Checking the configured update feed…');
   try {
     const response = await bridge.checkUpdates();
-    setStatus(status, response?.message || 'No update information was returned.', response?.status === 'failed' ? 'error' : '');
+    const failed = response?.status === 'failed';
+    setStatus(
+      status,
+      response?.message || 'No update information was returned.',
+      failed ? 'error' : '',
+      failed ? { label: 'Try again', onClick: checkUpdates } : null
+    );
   } catch {
-    setStatus(status, 'The update check failed.', 'error');
+    setStatus(status, 'The update check failed.', 'error', {
+      label: 'Try again',
+      onClick: checkUpdates
+    });
   } finally {
     button.disabled = false;
   }
@@ -410,7 +529,7 @@ async function checkUpdates() {
 
 function bind() {
   $$('[data-view]').forEach((button) => {
-    button.addEventListener('click', () => switchView(button.dataset.view));
+    button.addEventListener('click', () => switchView(button.dataset.view, { focus: true }));
   });
 
   $$('[data-scan-mode]').forEach((tab) => {
@@ -429,11 +548,22 @@ function bind() {
     });
   });
 
-  $('#demoButton').addEventListener('click', () => {
-    const demo = SCAN_COPY[app.scanMode].demo;
-    if (app.scanMode === 'message') $('#messageInput').value = demo;
-    else $('#linkInput').value = demo;
-    setStatus($('#scanStatus'), 'Example loaded. Run a local check when ready.');
+  $('#demoButton').addEventListener('click', loadExample);
+
+  $('#onboardingDismiss').addEventListener('click', dismissOnboarding);
+  $('#onboardingExample').addEventListener('click', () => {
+    switchScanMode('message');
+    loadExample();
+    $('#messageInput').focus();
+  });
+  $('#onboardingHelp').addEventListener('click', () => {
+    const details = $('#offlineHelp');
+    details.open = true;
+    details.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'nearest'
+    });
+    details.querySelector('summary').focus();
   });
 
   $('#messageInput').addEventListener('input', () => {
@@ -451,22 +581,40 @@ function bind() {
   $('#scanSaveButton').addEventListener('click', () => runScan({ save: true }));
   $('#clipboardButton').addEventListener('click', checkClipboard);
 
+  $('#offlineHelpSettings').addEventListener('click', () => {
+    switchView('settings', { focus: true });
+    $('#apiBase').focus();
+  });
+  $('#offlineHelpCentre').addEventListener('click', () => openSitePage('/help', $('#helpStatus')));
+  $('#offlineHelpStatus').addEventListener('click', () => openSitePage('/status', $('#helpStatus')));
 
   $('#refreshHistory').addEventListener('click', loadHistory);
   $('#historyType').addEventListener('change', loadHistory);
 
   $('#accountForm').addEventListener('submit', connectAccount);
   $('#disconnectButton').addEventListener('click', disconnectAccount);
+  $('#testConnection').addEventListener('click', testConnection);
   $('#notifyToggle').addEventListener('change', () => {
     savePreference({ notify: $('#notifyToggle').checked }, $('#preferencesStatus'));
   });
   $('#localeSelect').addEventListener('change', () => {
     savePreference({ locale: $('#localeSelect').value }, $('#preferencesStatus'));
   });
+  $('#showOnboarding').addEventListener('click', () => {
+    switchView('scan', { focus: true });
+    $('#onboardingPanel').hidden = false;
+    $('#onboardingDismiss').focus();
+  });
 
   $('#checkUpdates').addEventListener('click', checkUpdates);
-  $('#privacyLink').addEventListener('click', () => bridge.openExternal(`${app.state.settings.apiBase.replace(/\/+$/, '')}/privacy`));
-  $('#githubLink').addEventListener('click', () => bridge.openExternal('https://github.com/18-Kevin/FutureX-lab'));
+  $('#privacyLink').addEventListener('click', () => openSitePage('/privacy', $('#siteLinksStatus')));
+  $('#settingsHelp').addEventListener('click', () => openSitePage('/help', $('#siteLinksStatus')));
+  $('#settingsStatus').addEventListener('click', () => openSitePage('/status', $('#siteLinksStatus')));
+  $('#githubLink').addEventListener('click', () => {
+    bridge.openExternal('https://github.com/18-Kevin/FutureX-lab').catch(() => {
+      setStatus($('#siteLinksStatus'), 'The project page could not be opened.', 'error');
+    });
+  });
 
   bridge.onClipboardResult((payload) => {
     if (!payload?.result) return;
@@ -476,24 +624,44 @@ function bind() {
     setStatus($('#scanStatus'), 'Clipboard checked locally from the shortcut.', 'ok');
   });
 
-  bridge.onNavigate((view) => switchView(view));
+  bridge.onNavigate((view) => switchView(view, { focus: true }));
+}
+
+function renderFatal(message, detail = '') {
+  const main = el('main', 'fatal');
+  main.appendChild(el('h1', '', message));
+  if (detail) main.appendChild(el('p', '', detail));
+  const actions = el('div', 'actions');
+  const retry = el('button', 'btn primary', 'Retry');
+  retry.type = 'button';
+  retry.addEventListener('click', () => location.reload());
+  actions.appendChild(retry);
+  main.appendChild(actions);
+  document.body.replaceChildren(main);
 }
 
 async function init() {
   if (!bridge) {
-    document.body.textContent = 'This page must be opened inside the FutureX Lab desktop app.';
+    renderFatal(
+      'Open FutureX Lab from the desktop app',
+      'This window is missing the secure app bridge. Quit this window and relaunch the installed application.'
+    );
     return;
   }
 
   try {
     app.state = await bridge.getState();
   } catch {
-    document.body.textContent = 'FutureX Lab could not start its local engine.';
+    renderFatal(
+      'The local engine could not start',
+      'Your saved settings were not changed. Retry once; if this continues, reinstall the app or review the desktop troubleshooting notes.'
+    );
     return;
   }
 
   bind();
   renderAccountState();
+  syncOnboarding();
   switchScanMode('message');
   const updateNote = app.state.updateFeedConfigured
     ? 'A signed update feed is configured for this build.'

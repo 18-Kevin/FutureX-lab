@@ -18,7 +18,8 @@
     "test:browser": "node --test tests/browser.test.mjs",
     "build:extension": "node scripts/build-extension.mjs",
     "audit:licenses": "node ../scripts/license-audit.mjs",
-    "backup:json": "node scripts/backup-json.mjs"
+    "backup:json": "node scripts/backup-json.mjs",
+    "summary:founder": "node scripts/founder-summary.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

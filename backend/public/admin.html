@@ -11,7 +11,7 @@
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   <link rel="stylesheet" href="/brand.css?v=3" />
-  <link rel="stylesheet" href="/account.css?v=6" />
+  <link rel="stylesheet" href="/account.css?v=7" />
 </head>
 <body class="account-surface operations-surface">
   <a class="skip-link" href="#adminApp">Skip to administration</a>
@@ -46,7 +46,7 @@
 
   <div class="account-main" id="gateWrap" hidden>
     <div class="gate">
-      <div class="auth-icon" aria-hidden="true">⌁</div>
+      <div class="auth-icon" aria-hidden="true">âŒ</div>
       <p class="eyebrow no-rule">Protected area</p>
       <h1>Administrator sign-in.</h1>
       <p class="lede" id="gateMessage">Sign in with an administrator account to review operational aggregates and account controls.</p>
@@ -64,8 +64,8 @@
     <section class="account-hero">
       <div>
         <p class="eyebrow">Restricted operations</p>
-        <h1>Lab operations</h1>
-        <p class="lede">Aggregates, consent-gated usage, account safety and feedback. This view never exposes passwords, token secrets, uploaded files or raw analysis inputs.</p>
+        <h1>Founder command center</h1>
+        <p class="lede">Live product pulse, beta feedback triage, accounts, growth and infrastructure. Aggregates are consent-gated; this view never exposes passwords, token secrets, uploaded files or raw analysis inputs.</p>
       </div>
       <div class="account-actions">
         <button class="btn btn-primary" id="refreshButton" type="button">Refresh</button>
@@ -76,40 +76,123 @@
 
     <p class="admin-status" id="adminStatus" role="status"></p>
 
-    <section class="dash-stats admin-stats" aria-label="Key metrics">
-      <div class="stat-card"><span>Accounts</span><strong id="metricUsers">—</strong><small id="metricUsersNote">—</small></div>
-      <div class="stat-card"><span>Analyses</span><strong id="metricAnalyses">—</strong><small id="metricAnalysesNote">—</small></div>
-      <div class="stat-card"><span>Consented events</span><strong id="metricEvents">—</strong><small id="metricEventsNote">—</small></div>
-      <div class="stat-card"><span>Open feedback</span><strong id="metricFeedback">—</strong><small id="metricFeedbackNote">—</small></div>
-      <div class="stat-card"><span>P95 duration</span><strong id="metricP95">—</strong><small>Analysis request time</small></div>
-      <div class="stat-card"><span>Archived AI rewrites</span><strong id="metricAi">—</strong><small id="metricAiNote">—</small></div>
+    <section class="live-strip" aria-label="Live activity in the last hour and day">
+      <div class="live-pulse"><i aria-hidden="true"></i><span><b>Live pulse</b><small>Consent-gated analytics</small></span></div>
+      <div><span>Events · 1h</span><strong id="liveEvents">—</strong></div>
+      <div><span>Events · 24h</span><strong id="liveEventsDay">—</strong></div>
+      <div><span>Analyses · 24h</span><strong id="liveAnalyses">—</strong></div>
+      <div><span>Signups · 24h</span><strong id="liveSignups">—</strong></div>
+      <div><span>Active accounts · 24h</span><strong id="liveActive">—</strong></div>
     </section>
 
-    <nav class="account-jump" aria-label="Administration sections"><a href="#growthHeading">Overview</a><a href="#usersHeading">Accounts</a><a href="#feedbackHeading">Feedback</a><a href="#auditHeading">Audit trail</a></nav>
-    <div class="admin-grid">
+    <section class="dash-stats admin-stats" aria-label="Key metrics">
+      <div class="stat-card"><span>Accounts</span><strong id="metricUsers">—</strong><small id="metricUsersNote">—</small></div>
+      <div class="stat-card"><span>Active accounts · 30d</span><strong id="metricActive">—</strong><small id="metricActiveNote">—</small></div>
+      <div class="stat-card"><span>Analyses</span><strong id="metricAnalyses">—</strong><small id="metricAnalysesNote">—</small></div>
+      <div class="stat-card"><span>Feedback backlog</span><strong id="metricFeedback">—</strong><small id="metricFeedbackNote">—</small></div>
+      <div class="stat-card"><span>P95 duration</span><strong id="metricP95">—</strong><small>Analysis request time</small></div>
+      <div class="stat-card"><span>Email delivery</span><strong id="metricEmails">—</strong><small id="metricEmailsNote">—</small></div>
+    </section>
+
+    <nav class="account-jump" aria-label="Administration sections">
+      <a href="#liveHeading">Command center</a>
+      <a href="#growthHeading">Growth</a>
+      <a href="#usageHeading">Engagement</a>
+      <a href="#geographyHeading">Geography</a>
+      <a href="#feedbackHeading">Feedback</a>
+      <a href="#usersHeading">Accounts</a>
+      <a href="#auditHeading">Audit trail</a>
+    </nav>
+
+    <div class="admin-grid command-grid">
       <section class="panel" aria-labelledby="growthHeading">
-        <div class="panel-head"><h2 id="growthHeading">Account growth</h2><span class="badge">14 days</span></div>
-        <div class="bar-chart" id="growthChart" aria-hidden="true"></div>
-        <div class="chart-axis" id="growthAxis"></div>
+        <div class="panel-head">
+          <h2 id="growthHeading">Registration growth</h2>
+          <div class="segmented" role="group" aria-label="Growth chart mode">
+            <button class="btn btn-small is-active" id="growthDailyButton" type="button">Daily</button>
+            <button class="btn btn-small" id="growthCumulativeButton" type="button">Total</button>
+          </div>
+        </div>
+        <div class="chart-host" id="growthChart"></div>
+        <dl class="account-facts" id="growthFacts"></dl>
       </section>
 
-      <section class="panel" aria-labelledby="analysesHeading">
-        <div class="panel-head"><h2 id="analysesHeading">Analyses by tool</h2><span class="badge" id="analysisTotal">—</span></div>
+      <section class="panel" aria-labelledby="usageHeading">
+        <div class="panel-head"><h2 id="usageHeading">Analyzer engagement</h2><span class="badge" id="analysisTotal">—</span></div>
+        <div class="chart-host" id="usageChart"></div>
+        <dl class="account-facts" id="usageFacts"></dl>
+        <h3 class="mini-heading">Usage by tool</h3>
         <div class="rank-list" id="analysisTypes"></div>
       </section>
 
-      <section class="panel" aria-labelledby="eventsHeading">
-        <div class="panel-head"><h2 id="eventsHeading">Consented usage</h2><span class="badge">30 days</span></div>
-        <h3 class="mini-heading">Top pages</h3>
-        <div class="rank-list" id="eventPaths"></div>
-        <h3 class="mini-heading">Countries</h3>
-        <div class="rank-list" id="eventCountries"></div>
-        <h3 class="mini-heading">Devices</h3>
+      <section class="panel" aria-labelledby="liveHeading">
+        <div class="panel-head"><h2 id="liveHeading">Live activity</h2><span class="badge">Latest first</span></div>
+        <p class="panel-note">Recent consent-gated events. Paths are normalized; no report text or account identifiers are shown here.</p>
+        <ol class="live-feed" id="liveFeed"><li class="panel-note">Loading activity.</li></ol>
+      </section>
+
+      <section class="panel" aria-labelledby="geographyHeading">
+        <div class="panel-head">
+          <h2 id="geographyHeading">Geography</h2>
+          <div class="segmented" role="group" aria-label="Geography data source">
+            <button class="btn btn-small is-active" id="geoEventsButton" type="button">Events</button>
+            <button class="btn btn-small" id="geoAccountsButton" type="button">Accounts</button>
+          </div>
+        </div>
+        <div class="geo-host" id="geoMap"></div>
+        <div class="geo-detail" id="geoDetail" role="status" aria-live="polite">Focus or select a country bubble to see its top paths.</div>
+        <h3 class="mini-heading">Country volume</h3>
+        <div class="rank-list" id="geoCountries"></div>
+        <p class="panel-note">Country-level only, from consent-gated events or the last sign-in record. No precise location is collected.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="devicesHeading">
+        <div class="panel-head"><h2 id="devicesHeading">Devices and platform</h2><span class="badge">Consent-based</span></div>
+        <div class="chart-host donut-host" id="deviceChart"></div>
+        <h3 class="mini-heading">Account platforms</h3>
+        <div class="rank-list" id="accountPlatforms"></div>
+        <h3 class="mini-heading">Event device types</h3>
         <div class="rank-list" id="eventDevices"></div>
       </section>
 
+      <section class="panel" aria-labelledby="authHeading">
+        <div class="panel-head"><h2 id="authHeading">Authentication and sessions</h2><span class="badge" id="authBadge">—</span></div>
+        <dl class="account-facts" id="authFacts"></dl>
+        <h3 class="mini-heading">Latest sign-ins by day</h3>
+        <div class="chart-host compact-chart" id="authChart"></div>
+        <h3 class="mini-heading">Suspicious sign-ins · 30 days</h3>
+        <div class="audit-list" id="suspiciousList"></div>
+        <p class="panel-note" id="sessionNote"></p>
+      </section>
+
+      <section class="panel" aria-labelledby="feedbackHealthHeading">
+        <div class="panel-head"><h2 id="feedbackHealthHeading">Beta feedback health</h2><span class="badge" id="feedbackBadge">—</span></div>
+        <dl class="account-facts" id="feedbackFacts"></dl>
+        <h3 class="mini-heading">By category</h3>
+        <div class="rank-list" id="feedbackCategories"></div>
+        <h3 class="mini-heading">By priority</h3>
+        <div class="rank-list" id="feedbackPriorities"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="errorsHeading">
+        <div class="panel-head"><h2 id="errorsHeading">Client errors</h2><span class="badge" id="errorBadge">—</span></div>
+        <p class="panel-note">Coarse runtime and promise errors from consenting browsers. No messages, stack traces, form values or report content are recorded.</p>
+        <h3 class="mini-heading">By page</h3>
+        <div class="rank-list" id="errorPaths"></div>
+        <h3 class="mini-heading">Recent</h3>
+        <div class="audit-list" id="errorRecent"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="emailHeading">
+        <div class="panel-head"><h2 id="emailHeading">Email and infrastructure</h2><span class="badge" id="infraBadge">—</span></div>
+        <dl class="account-facts" id="infraFacts"></dl>
+        <h3 class="mini-heading">Logged delivery events · 30 days</h3>
+        <div class="rank-list" id="emailKinds"></div>
+        <p class="panel-note" id="emailNote"></p>
+      </section>
+
       <section class="panel" aria-labelledby="aiHeading">
-        <div class="panel-head"><h2 id="aiHeading">AI and performance</h2><span class="badge" id="aiStatusBadge">—</span></div>
+        <div class="panel-head"><h2 id="aiHeading">AI and retention</h2><span class="badge" id="aiStatusBadge">—</span></div>
         <dl class="account-facts" id="aiFacts"></dl>
         <h3 class="mini-heading">Provider usage</h3>
         <div class="rank-list" id="aiProviders"></div>
@@ -117,6 +200,39 @@
         <dl class="account-facts" id="retentionFacts"></dl>
       </section>
     </div>
+
+    <section class="panel admin-panel" aria-labelledby="feedbackHeading">
+      <div class="panel-head">
+        <h2 id="feedbackHeading">Feedback inbox</h2>
+        <div class="admin-toolbar feedback-toolbar">
+          <input id="feedbackQuery" type="search" placeholder="Search message, email or ID" aria-label="Search feedback" />
+          <select id="feedbackStatusFilter" aria-label="Filter by status">
+            <option value="all">All statuses</option>
+            <option value="open">Open</option>
+            <option value="in_progress">In review</option>
+            <option value="resolved">Resolved</option>
+          </select>
+          <select id="feedbackCategoryFilter" aria-label="Filter by category">
+            <option value="all">All categories</option>
+            <option value="usability">Usability</option>
+            <option value="feature">Feature request</option>
+            <option value="bug">Technical problem</option>
+            <option value="detection">Detection concern</option>
+            <option value="other">Other</option>
+          </select>
+          <select id="feedbackPriorityFilter" aria-label="Filter by priority">
+            <option value="all">All priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <button class="btn btn-small" id="feedbackSearchButton" type="button">Apply</button>
+        </div>
+      </div>
+      <p class="panel-note" id="feedbackSummary">Loading feedback.</p>
+      <div id="feedbackList" class="feedback-list"><p class="panel-note">Loading feedback…</p></div>
+    </section>
 
     <section class="panel admin-panel" aria-labelledby="usersHeading">
       <div class="panel-head">
@@ -139,18 +255,6 @@
       </div>
     </section>
 
-    <section class="panel admin-panel" aria-labelledby="feedbackHeading">
-      <div class="panel-head">
-        <h2 id="feedbackHeading">Feedback inbox</h2>
-        <select id="feedbackFilter" aria-label="Filter feedback">
-          <option value="all">All feedback</option>
-          <option value="open">Open</option>
-          <option value="closed">Closed</option>
-        </select>
-      </div>
-      <div id="feedbackList" class="feedback-list"><p class="panel-note">Loading feedback…</p></div>
-    </section>
-
     <section class="panel admin-panel" aria-labelledby="auditHeading">
       <div class="panel-head"><h2 id="auditHeading">Administrator audit trail</h2><span class="badge" id="auditCount">—</span></div>
       <p class="panel-note">Every admin read, account change, feedback update and retention pass is recorded. Audit entries contain identifiers and action metadata, not passwords or analysis content.</p>
@@ -162,7 +266,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="/site.js?v=5"></script>
-  <script src="/admin.js?v=2"></script>
+  <script src="/site.js?v=6"></script>
+  <script src="/admin-charts.js?v=1"></script>
+  <script src="/admin.js?v=3"></script>
 </body>
 </html>
