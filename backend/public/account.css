@@ -790,7 +790,7 @@ dialog::backdrop {
 
 @media (max-width: 1060px) {
   .dash-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .admin-grid {
@@ -1436,3 +1436,70 @@ dialog::backdrop {
     width: 100%;
   }
 }
+
+/* Account work and restricted operations share a calm, readable layout. */
+.account-surface .site-header { background: #f7f7f2f5; border-bottom: 1px solid #d7e0ed; }
+.account-surface .nav-actions { margin-inline-start: auto; }
+.account-surface .nav-actions .avatar { background: #edf3ff; color: #142240; box-shadow: inset 0 -3px var(--profile-color,#9bb6ff); }
+.account-surface .nav-actions #navLogout { display: inline-flex; align-items: center; min-height: 38px; }
+.account-surface .panel-head { flex-wrap: wrap; }
+.account-surface .panel-head select { max-width: 100%; }
+.account-surface .account-main { width: min(1260px,calc(100% - 4rem)); }
+.account-surface .account-hero { padding: clamp(19px,4vw,42px); border: 1px solid #cfddf3; border-radius: 16px; background: linear-gradient(105deg,#e7efff,#f8fbff); align-items: center; }
+.account-surface .account-hero h1 { font-size: clamp(32px,4.6vw,66px); font-weight: 800; letter-spacing: -.06em; }
+.account-surface .account-hero h1 em { color: #214bbb; font: inherit; }
+.account-surface .account-hero .lede { color: #455677; line-height: 1.6; max-width: 53ch; }
+.account-surface .account-actions .btn { min-height: 42px; border-radius: 8px; }
+.account-surface .account-actions .btn-primary,.consent-card .btn-primary { background: #224bce; color: #fff; border-color: #224bce; }
+.account-surface .dash-stats { grid-template-columns: repeat(3,minmax(0,1fr)); margin: 12px 0 15px; gap: 9px; border: 0; }
+.account-surface .dash-stats .stat-card { min-width: 0; padding: clamp(12px,2vw,21px); border: 1px solid #d6dfeb; border-radius: 11px; background: #fff; }
+.account-surface .stat-card > span { font-size: .69rem; letter-spacing: .05em; }
+.account-surface .stat-card strong { font-size: clamp(24px,4.4vw,40px); font-weight: 770; }
+.account-surface .account-stat strong { font-size: clamp(19px,3vw,32px); }
+.account-surface .stat-card small { color: #485a79; font-size: .74rem; }
+.account-jump { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; border: 1px solid #d6e1f2; border-radius: 9px; background: #ebf1fc; }
+.account-jump a { min-height: 38px; display: grid; place-items: center; padding: 5px 12px; border-radius: 6px; color: #284676; font-size: .83rem; font-weight: 760; }
+.account-jump a:hover,.account-jump a:focus-visible { background: #fff; }
+.account-surface .panel { border: 1px solid #d6dfeb; border-radius: 12px; background: #fff; box-shadow: 0 10px 23px #23458309; }
+.account-surface .panel h2 { font-weight: 770; }
+.account-surface .history-item { border-radius: 9px; border-color: #dce4f2; }
+.account-surface .score-dot { font-size: .7rem; font-weight: 780; letter-spacing: 0; }
+.account-surface .score-dot.good { color: #205844; background: #e4f3eb; }
+.account-surface .score-dot.warn { color: #78490d; background: #fcf0dc; }
+.account-surface .score-dot.bad { color: #84281b; background: #fae6e0; }
+.account-surface .empty-state { padding: 17px; border-radius: 8px; background: #f0f5ff; }
+.operations-surface .account-hero { background: #15264e; color: #eff4ff; border-color: #344f84; }
+.operations-surface .account-hero .eyebrow,.operations-surface .account-hero .lede { color: #c3d2ee; }
+.operations-surface .account-actions .btn:not(.btn-primary) { color: #e4eefe; border-color: #6884b7; background: #243e6d; }
+.operations-surface .account-actions .btn-primary { background: #dce8ff; color: #173882; border-color: #dce8ff; }
+.operations-surface .admin-grid { margin-top: 18px; }
+.operations-surface .admin-status:empty { display: none; }
+.account-surface .loading { border-radius: 10px; min-height: 44px; color: #465e85; }
+@media (max-width: 660px) {
+  .account-surface .account-main { width: calc(100% - 2rem); padding-top: 23px; }
+  .account-surface .account-hero { gap: 14px; }
+  .account-surface .account-actions { gap: 6px; }
+  .account-surface .account-actions .btn { font-size: .76rem; padding-inline: 9px; }
+  .account-surface .nav-actions .auth-user { gap: 5px; }
+  .account-surface .nav-actions .auth-user > div { display: none; }
+  .account-surface .nav-actions #navLogout { padding-inline: 6px; }
+  .operations-surface .dash-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+.operations-surface .admin-toolbar input { min-width: 0; }
+.operations-surface .audit-row { grid-template-columns: minmax(0, .9fr) minmax(0, 2fr) auto; }
+.operations-surface .audit-row strong { overflow-wrap: anywhere; }
+.operations-surface .audit-row span { white-space: normal; overflow-wrap: anywhere; }
+.operations-surface .audit-row small { font-size: .72rem; color: #455677; }
+.operations-surface .admin-table-wrap:focus-visible { outline: 2px solid #224bce; outline-offset: 3px; }
+@media (max-width: 620px) {
+  .operations-surface .audit-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; }
+  .operations-surface .audit-row span { grid-column: 1 / -1; grid-row: 2; }
+}
+
+.dialog-body .detail-verdict { width: fit-content; margin: 0 0 11px; padding: 5px 10px; border-radius: 6px; background: #ebf1fc; color: #27406f; font-weight: 780; }
+.dialog-body .detail-verdict[data-tone="bad"] { background: #fae6e0; color: #84281b; }
+.dialog-body .detail-verdict[data-tone="warn"] { background: #fcf0dc; color: #78490d; }
+.dialog-body .detail-verdict[data-tone="good"] { background: #e4f3eb; color: #205844; }
+.detail-diagnostics { margin: 20px 0 12px; padding: 12px; border: 1px solid #d6dfeb; border-radius: 8px; }
+.detail-diagnostics summary { cursor: pointer; font-weight: 750; }

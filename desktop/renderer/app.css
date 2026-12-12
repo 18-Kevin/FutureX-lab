@@ -1,19 +1,19 @@
 :root {
-  --ink: #101512;
-  --ink-soft: #1c241f;
-  --paper: #f2efe6;
-  --raised: #faf8f2;
-  --bone: #e7e1d3;
-  --line: #d7d1c2;
-  --muted: #59635c;
-  --faint: #8d9690;
-  --lime: #d9ff57;
-  --ember: #e2522f;
-  --amber: #b7791f;
+  --ink: #122141;
+  --ink-soft: #253c67;
+  --paper: #f7f7f2;
+  --raised: #ffffff;
+  --bone: #e9effc;
+  --line: #dae2ee;
+  --muted: #4f5d72;
+  --faint: #a5b7d4;
+  --lime: #c6d7ff;
+  --ember: #ad352f;
+  --amber: #8a571b;
   --good: #2f6b46;
   --shadow: 0 18px 50px rgba(16, 21, 18, 0.08);
-  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --sans: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --display: "Segoe UI", system-ui, sans-serif;
+  --sans: "Segoe UI", system-ui, sans-serif;
   --mono: "IBM Plex Mono", Consolas, monospace;
 }
 
@@ -35,7 +35,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 .shell {
   display: grid;
-  grid-template-columns: 238px minmax(0, 1fr);
+  grid-template-columns: 214px minmax(0, 1fr);
   height: 100vh;
 }
 
@@ -91,7 +91,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 .nav-item:hover { background: rgba(242, 239, 230, 0.07); color: var(--paper); }
 .nav-item.active { background: var(--lime); color: var(--ink); }
-.nav-index { font: 500 10px/1 var(--mono); opacity: 0.6; }
+.nav-item svg { width: 20px; height: 20px; flex: none; }
 
 .sidebar-foot { margin-top: auto; }
 .engine-badge {
@@ -108,10 +108,10 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   height: 7px;
   border-radius: 50%;
   background: var(--lime);
-  box-shadow: 0 0 0 4px rgba(217, 255, 87, 0.15);
+  box-shadow: 0 0 0 4px rgba(172, 131, 244, 0.15);
 }
 .tiny { margin: 0 0 8px; font-size: 11px; line-height: 1.5; color: rgba(242, 239, 230, 0.55); }
-.tiny.muted { color: rgba(242, 239, 230, 0.38); }
+.tiny.muted { color: #a5b7d4; }
 
 /* -------------------------------- main -------------------------------- */
 
@@ -295,7 +295,7 @@ select { width: auto; min-width: 140px; padding: 8px 11px; }
   background: #fffdf7;
   text-align: center;
 }
-.file-drop.dragging { border-color: var(--ink); background: rgba(217, 255, 87, 0.12); }
+.file-drop.dragging { border-color: var(--ink); background: rgba(172, 131, 244, 0.12); }
 .file-title { margin: 0 0 6px; font-weight: 700; }
 .file-drop .hint { max-width: 620px; margin: 0 auto 15px; }
 
@@ -320,10 +320,10 @@ select { width: auto; min-width: 140px; padding: 8px 11px; }
 }
 
 .result-score { display: flex; align-items: baseline; gap: 8px; }
-.result-score b { font: 700 46px/0.9 var(--display); letter-spacing: -0.04em; }
+.result-score b { font: 700 18px/1 var(--display); letter-spacing: -0.04em; }
 .result-score small { font: 500 11px/1 var(--mono); color: var(--muted); }
 
-.result-verdict { text-align: right; }
+.result-verdict { min-width: 0; }
 .result-verdict strong { display: block; font: 700 18px/1.2 var(--display); }
 .result-verdict span { font: 500 10.5px/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 
@@ -374,7 +374,7 @@ select { width: auto; min-width: 140px; padding: 8px 11px; }
   margin: 18px 0 0;
   padding: 12px 14px;
   border-left: 3px solid var(--lime);
-  background: rgba(217, 255, 87, 0.13);
+  background: rgba(172, 131, 244, 0.13);
   font-size: 12px;
   line-height: 1.55;
   color: var(--muted);
@@ -494,4 +494,20 @@ select { width: auto; min-width: 140px; padding: 8px 11px; }
   .sidebar-foot { margin-top: 0; }
   .main { padding: 22px 16px 40px; }
   .topbar { flex-direction: column; }
+}
+
+.sidebar {
+  background: radial-gradient(ellipse at top left, #294881 0, transparent 52%), #122141;
+}
+.sidebar-foot { border-top: 1px solid #40547b; padding-top: 16px; }
+.main { min-width: 0; }
+.topbar { min-height: 78px; border-bottom: 1px solid var(--line); padding-bottom: 17px; }
+.card { border-radius: 18px; }
+.result-head { justify-content: space-between; }
+.result-verdict strong { font-size: clamp(18px, 2.6vw, 27px); }
+.result-score { flex-wrap: wrap; justify-content: flex-end; }
+:focus-visible { outline: 3px solid #4683fc; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

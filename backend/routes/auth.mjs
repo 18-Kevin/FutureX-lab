@@ -3,21 +3,17 @@ import {
   findUserByEmail,
   createUser,
   updateUser,
-  findUserById,
-  setUserVerified,
-  findVerificationToken,
-  createVerificationToken,
-  deleteVerificationToken,
+  verifyAccountEmail,
+  createAccountToken,
+  finishAccountTokenDelivery,
   findResetToken,
-  createResetToken,
-  deleteResetToken,
+  resetAccountPassword,
   recordLogin,
   recordActivity,
-  toPublicUser,
-  notificationExists,
-  markNotification
+  toPublicUser
 } from '../config/database.mjs';
-import { hashPassword, verifyPassword, generateRandomToken } from '../config/auth.mjs';
+import { hashPassword, verifyPassword } from '../config/auth.mjs';
+import { newAccountEmailToken, VERIFICATION_TOKENS, RESET_TOKENS } from '../config/accountEmailToken.mjs';
 import { sendVerificationEmail, sendPasswordResetEmail, emailConfigured } from '../config/email.mjs';
 import {
   authenticateToken,
@@ -43,6 +39,21 @@ import { assessLogin, loginContext } from '../services/security.mjs';
 import { notifyLogin, notifyPasswordChanged } from '../services/notifications.mjs';
 
 const router = express.Router();
+const PASSWORD_REQUIREMENTS =
+  'Use at least 8 characters, including uppercase, lowercase and a number. Maximum 72 UTF-8 bytes.';
+
+router.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
+async function logActivity(userId, type, label, details) {
+  try {
+    await recordActivity(userId, type, label, details);
+  } catch (error) {
+    console.error('Account activity could not be recorded:', error.code || error.name);
+  }
+}
 
 function isProduction() {
   return process.env.NODE_ENV === 'production';
@@ -52,6 +63,18 @@ function devLink(result) {
   if (isProduction()) return undefined;
   if (result.emailSent) return undefined;
   return result.url;
+}
+
+async function sendAccountEmail(collection, attempt, user, transport) {
+  const result = await transport(user.email, attempt.token, user.name);
+  const outcome = result.sent ? 'sent' : isProduction() ? 'failed' : 'development';
+  try {
+    await finishAccountTokenDelivery(collection, attempt, outcome);
+  } catch (error) {
+    // Delivery can already have happened. Preserve the result and let the lease expire.
+    console.error('Could not finalize account email delivery:', error.code || error.name);
+  }
+  return result;
 }
 
 router.get('/me', optionalAuth, (req, res) => {
@@ -78,7 +101,7 @@ router.post('/register', authLimiter, async (req, res) => {
     }
     if (!validatePassword(password)) {
       return res.status(400).json({
-        error: 'Password must be at least 8 characters with uppercase, lowercase, and a number.'
+        error: PASSWORD_REQUIREMENTS
       });
     }
     if (!acceptTerms) {
@@ -93,6 +116,7 @@ router.post('/register', authLimiter, async (req, res) => {
 
     const context = loginContext(req);
     const hashedPassword = await hashPassword(password);
+    const attempt = newAccountEmailToken(VERIFICATION_TOKENS);
     const user = await createUser({
       name: sanitizedName,
       email: sanitizedEmail,
@@ -107,21 +131,17 @@ router.post('/register', authLimiter, async (req, res) => {
           device: context.device
         }
       }
-    });
+    }, attempt);
 
-    const verificationToken = generateRandomToken();
-    await createVerificationToken({
-      userId: user._id,
-      token: verificationToken,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-    });
+    if (!user) return res.status(409).json({ error: 'An account with that email already exists.' });
 
-    const emailResult = await sendVerificationEmail(sanitizedEmail, verificationToken, sanitizedName);
-    await recordActivity(user._id, 'account', 'Account created', {
+    attempt.userId = user._id;
+    setAuthCookie(res, user);
+    const emailResult = await sendAccountEmail(VERIFICATION_TOKENS, attempt, user, sendVerificationEmail);
+    await logActivity(user._id, 'account', 'Account created', {
       location: context.location,
       device: context.device.label
     });
-    setAuthCookie(res, user);
 
     res.status(201).json({
       message: emailResult.sent
@@ -155,12 +175,13 @@ router.post('/login', authLimiter, async (req, res) => {
     if (!validateEmail(sanitizedEmail)) {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
-    if (!password) {
+    if (typeof password !== 'string' || !password || Buffer.byteLength(password, 'utf8') > 1024) {
       return res.status(400).json({ error: 'Password is required.' });
     }
 
     const user = await findUserByEmail(sanitizedEmail);
-    if (!user || !(await verifyPassword(password, user.passwordHash))) {
+    const credentials = user && { passwordHash: user.passwordHash, tokenVersion: user.tokenVersion };
+    if (!credentials || !(await verifyPassword(password, credentials.passwordHash))) {
       return res.status(401).json({ error: 'Email or password is incorrect.' });
     }
     if (user.status === 'suspended') {
@@ -171,8 +192,9 @@ router.post('/login', authLimiter, async (req, res) => {
 
     const context = loginContext(req);
     const assessment = assessLogin(user, context);
-    const updated = await recordLogin(user._id, context);
-    setAuthCookie(res, updated?.user || user);
+    const updated = await recordLogin(user._id, context, credentials);
+    if (!updated) return res.status(401).json({ error: 'Sign-in did not complete. Please try again.' });
+    setAuthCookie(res, updated.user);
 
     notifyLogin({
       user: updated?.user || user,
@@ -195,16 +217,12 @@ router.post('/verify-email', emailLimiter, async (req, res) => {
     const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
     if (!token) return res.status(400).json({ error: 'Verification token is required.' });
 
-    const verification = await findVerificationToken(token);
-    if (!verification) {
+    const user = await verifyAccountEmail(token);
+    if (!user) {
       return res.status(400).json({ error: 'This verification link is invalid or has expired.' });
     }
 
-    const user = await setUserVerified(verification.userId);
-    await deleteVerificationToken(token);
-    if (user) {
-      await recordActivity(user._id, 'security', 'Email address verified');
-    }
+    await logActivity(user._id, 'security', 'Email address verified');
 
     res.json({
       message: 'Email verified successfully.',
@@ -222,30 +240,20 @@ router.post('/resend-verification', authenticateToken, requireSession, verificat
       return res.status(400).json({ error: 'This email address is already verified.' });
     }
 
-    const bucket = `verification:${req.user._id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`;
-    if (await notificationExists(bucket)) {
+    const attempt = newAccountEmailToken(VERIFICATION_TOKENS, req.user._id);
+    if (!await createAccountToken(VERIFICATION_TOKENS, attempt)) {
       return res.status(429).json({
-        error: 'A verification email was sent recently. Wait ten minutes before requesting another.'
+        error: 'A verification email is being sent or was sent recently. Please wait before trying again.'
       });
     }
-    await markNotification(req.user._id, bucket, 'verification');
-
-    const token = generateRandomToken();
-    await createVerificationToken({
-      userId: req.user._id,
-      token,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-    });
-
-    const emailResult = await sendVerificationEmail(req.user.email, token, req.user.name);
+    const emailResult = await sendAccountEmail(VERIFICATION_TOKENS, attempt, req.user, sendVerificationEmail);
+    if (!emailResult.sent && isProduction()) {
+      return res.status(503).json({ error: 'Verification email is temporarily unavailable. Please try again later.' });
+    }
     res.json({
       message: emailResult.sent
         ? 'A new verification email has been sent.'
-        : isProduction()
-          ? 'The verification email could not be delivered. Check the server email configuration and try again.'
-          : emailConfigured()
-            ? 'The verification email could not be delivered. Use the development link below.'
-            : 'Email delivery is not configured. Use the development link below.',
+        : 'The email could not be delivered. Use the development link below.',
       verification: {
         emailSent: emailResult.sent,
         devVerificationUrl: devLink({
@@ -267,25 +275,18 @@ router.post('/forgot-password', passwordResetLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
-    const user = await findUserByEmail(sanitizedEmail);
-    const genericMessage = 'If an account exists, a password reset link has been prepared.';
+    if (isProduction() && !emailConfigured()) {
+      return res.status(503).json({ error: 'Password recovery email is temporarily unavailable. Please try again later.' });
+    }
 
+    const user = await findUserByEmail(sanitizedEmail);
+    const genericMessage = 'If an account exists, check your inbox for a password reset link.';
     if (!user) return res.json({ message: genericMessage });
 
-    const bucket = `reset:${user._id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`;
-    if (await notificationExists(bucket)) {
-      return res.json({ message: genericMessage });
-    }
-    await markNotification(user._id, bucket, 'password-reset');
-
-    const resetToken = generateRandomToken();
-    await createResetToken({
-      userId: user._id,
-      token: resetToken,
-      expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString()
-    });
-
-    const emailResult = await sendPasswordResetEmail(sanitizedEmail, resetToken, user.name);
+    const attempt = newAccountEmailToken(RESET_TOKENS, user._id);
+    if (!await createAccountToken(RESET_TOKENS, attempt)) return res.json({ message: genericMessage });
+    const emailResult = await sendAccountEmail(RESET_TOKENS, attempt, user, sendPasswordResetEmail);
+    if (isProduction()) return res.json({ message: genericMessage });
     res.json({
       message: genericMessage,
       reset: {
@@ -308,7 +309,7 @@ router.post('/reset-password', passwordResetLimiter, async (req, res) => {
     if (!token) return res.status(400).json({ error: 'Reset token is required.' });
     if (!validatePassword(password)) {
       return res.status(400).json({
-        error: 'Password must be at least 8 characters with uppercase, lowercase, and a number.'
+        error: PASSWORD_REQUIREMENTS
       });
     }
     if (password !== confirmPassword) {
@@ -320,20 +321,16 @@ router.post('/reset-password', passwordResetLimiter, async (req, res) => {
       return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
     }
 
-    const user = await findUserById(resetToken.userId);
-    if (!user) return res.status(400).json({ error: 'Account not found.' });
-
     const hashedPassword = await hashPassword(password);
-    const updated = await updateUser(user._id, {
-      passwordHash: hashedPassword,
-      tokenVersion: (user.tokenVersion || 0) + 1
-    });
-    await deleteResetToken(token);
-    await recordActivity(user._id, 'security', 'Password reset completed');
+    const updated = await resetAccountPassword(token, hashedPassword);
+    if (!updated) {
+      return res.status(400).json({ error: 'This reset link is invalid or has expired.' });
+    }
+    await logActivity(updated._id, 'security', 'Password reset completed');
 
     const context = loginContext(req);
     notifyPasswordChanged({
-      user: updated || user,
+      user: updated,
       context,
       viaReset: true
     }).catch(() => {});
@@ -347,27 +344,30 @@ router.post('/reset-password', passwordResetLimiter, async (req, res) => {
 
 router.post('/change-password', authenticateToken, requireSession, async (req, res) => {
   try {
+    const expected = { passwordHash: req.user.passwordHash, tokenVersion: req.user.tokenVersion || 0 };
     const currentPassword = req.body?.currentPassword;
     const newPassword = req.body?.newPassword;
     const confirmPassword = req.body?.confirmPassword;
 
     if (!validatePassword(newPassword)) {
       return res.status(400).json({
-        error: 'Password must be at least 8 characters with uppercase, lowercase, and a number.'
+        error: PASSWORD_REQUIREMENTS
       });
     }
     if (newPassword !== confirmPassword) {
       return res.status(400).json({ error: 'Passwords do not match.' });
     }
-    if (!(await verifyPassword(currentPassword, req.user.passwordHash))) {
+    if (!(await verifyPassword(currentPassword, expected.passwordHash))) {
       return res.status(401).json({ error: 'Current password is incorrect.' });
     }
 
     const hashedPassword = await hashPassword(newPassword);
-    const updated = await updateUser(req.user._id, {
-      passwordHash: hashedPassword,
-      tokenVersion: (req.user.tokenVersion || 0) + 1
-    });
+    const updated = await updateUser(req.user._id, { passwordHash: hashedPassword },
+      { expected, invalidateSessions: true });
+    if (!updated) {
+      clearAuthCookie(res);
+      return res.status(409).json({ error: 'Your account changed. Sign in again before changing your password.' });
+    }
 
     setAuthCookie(res, updated);
     await recordActivity(req.user._id, 'security', 'Password changed');
@@ -382,9 +382,7 @@ router.post('/change-password', authenticateToken, requireSession, async (req, r
 
 router.post('/logout-all', authenticateToken, requireSession, async (req, res) => {
   try {
-    await updateUser(req.user._id, {
-      tokenVersion: (req.user.tokenVersion || 0) + 1
-    });
+    await updateUser(req.user._id, {}, { invalidateSessions: true });
     await recordActivity(req.user._id, 'security', 'Signed out of all devices');
     clearAuthCookie(res);
     res.json({ message: 'All sessions have been signed out.' });

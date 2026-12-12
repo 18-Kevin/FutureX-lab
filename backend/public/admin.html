@@ -10,20 +10,17 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/brand.css?v=1" />
-  <link rel="stylesheet" href="/account.css?v=5" />
+  <link rel="stylesheet" href="/brand.css?v=3" />
+  <link rel="stylesheet" href="/account.css?v=6" />
 </head>
-<body>
+<body class="account-surface operations-surface">
   <a class="skip-link" href="#adminApp">Skip to administration</a>
 
   <header class="site-header" id="navbar">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="FutureX Lab home">
         <img src="/brand/logo-mark.svg" alt="" width="34" height="34" />
-        <span><b>Future<em>X</em></b><small>Lab</small></span>
+        <span><b>FXL</b><small>FutureX Lab</small></span>
       </a>
       <nav class="nav-links" aria-label="Administration navigation">
         <a class="nav-link" href="/">Home</a>
@@ -44,7 +41,7 @@
   </header>
 
   <div class="account-main" id="loadingWrap">
-    <div class="loading">Checking administrator access…</div>
+    <div class="loading" role="status">Checking administrator access…</div>
   </div>
 
   <div class="account-main" id="gateWrap" hidden>
@@ -66,8 +63,8 @@
   <main class="account-main admin-main" id="adminApp" hidden>
     <section class="account-hero">
       <div>
-        <p class="eyebrow">Operations / Restricted</p>
-        <h1>Lab <em>oversight.</em></h1>
+        <p class="eyebrow">Restricted operations</p>
+        <h1>Lab operations</h1>
         <p class="lede">Aggregates, consent-gated usage, account safety and feedback. This view never exposes passwords, token secrets, uploaded files or raw analysis inputs.</p>
       </div>
       <div class="account-actions">
@@ -85,9 +82,10 @@
       <div class="stat-card"><span>Consented events</span><strong id="metricEvents">—</strong><small id="metricEventsNote">—</small></div>
       <div class="stat-card"><span>Open feedback</span><strong id="metricFeedback">—</strong><small id="metricFeedbackNote">—</small></div>
       <div class="stat-card"><span>P95 duration</span><strong id="metricP95">—</strong><small>Analysis request time</small></div>
-      <div class="stat-card"><span>AI explained</span><strong id="metricAi">—</strong><small id="metricAiNote">—</small></div>
+      <div class="stat-card"><span>Archived AI rewrites</span><strong id="metricAi">—</strong><small id="metricAiNote">—</small></div>
     </section>
 
+    <nav class="account-jump" aria-label="Administration sections"><a href="#growthHeading">Overview</a><a href="#usersHeading">Accounts</a><a href="#feedbackHeading">Feedback</a><a href="#auditHeading">Audit trail</a></nav>
     <div class="admin-grid">
       <section class="panel" aria-labelledby="growthHeading">
         <div class="panel-head"><h2 id="growthHeading">Account growth</h2><span class="badge">14 days</span></div>
@@ -128,7 +126,7 @@
           <button class="btn btn-small" id="userSearchButton" type="button">Search</button>
         </div>
       </div>
-      <div class="admin-table-wrap">
+      <div class="admin-table-wrap" role="region" aria-label="Accounts table, scrollable horizontally" tabindex="0">
         <table class="admin-table">
           <thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Analyses</th><th>Last sign-in</th><th>Consent</th><th>Actions</th></tr></thead>
           <tbody id="userRows"><tr><td colspan="7" class="panel-note">Loading accounts…</td></tr></tbody>
@@ -164,7 +162,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="/site.js?v=2"></script>
-  <script src="/admin.js?v=1"></script>
+  <script src="/site.js?v=5"></script>
+  <script src="/admin.js?v=2"></script>
 </body>
 </html>

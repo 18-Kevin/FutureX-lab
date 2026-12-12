@@ -18,7 +18,7 @@
     firstName: $('#firstName'),
     statTotal: $('#statTotal'),
     statRecent: $('#statRecent'),
-    statAverage: $('#statAverage'),
+    statEmail: $('#statEmail'),
     historyList: $('#historyList'),
     historyFilter: $('#historyFilter'),
     historyPrev: $('#historyPrev'),
@@ -76,7 +76,7 @@
   const TYPE_LABELS = {
     message: 'Message scan',
     link: 'Link scan',
-    authenticity: 'Content authenticity',
+    authenticity: 'Archived authenticity',
     privacy: 'Privacy policy',
     terms: 'Terms & conditions',
     platform: 'App / platform',
@@ -88,7 +88,6 @@
     refine: 'Writing refinement (legacy)'
   };
 
-  const TRUST_TYPES = new Set(['privacy', 'terms', 'platform', 'website']);
 
   let currentUser = null;
   let stats = null;
@@ -170,18 +169,19 @@
     });
   }
 
+  const ARCHIVED_TYPES = new Set(['authenticity', 'text', 'document', 'image', 'video', 'platform', 'refine']);
+  const RISK_TYPES = new Set(['message', 'link']);
+
   function scoreTone(item) {
-    if (item.score === null || item.score === undefined) return 'muted';
-    const score = Number(item.score) || 0;
-    const inverted = !TRUST_TYPES.has(item.type);
-    if (inverted) {
-      if (score < 40) return 'good';
-      if (score < 70) return 'warn';
-      return 'bad';
-    }
-    if (score >= 75) return 'good';
-    if (score >= 55) return 'warn';
-    return 'bad';
+    if (!RISK_TYPES.has(item.type)) return 'muted';
+    const riskLevel = item.metrics?.riskLevel;
+    if (riskLevel === 'high') return 'bad';
+    if (riskLevel === 'uncertain') return 'warn';
+    if (riskLevel === 'low') return 'good';
+    if (/high risk/i.test(item.verdict || '')) return 'bad';
+    if (/uncertain/i.test(item.verdict || '')) return 'warn';
+    if (/no significant risk detected|low risk/i.test(item.verdict || '')) return 'good';
+    return 'muted';
   }
 
   function showGate() {
@@ -201,7 +201,7 @@
     els.navName.textContent = user.name;
     els.navEmail.textContent = user.email;
     els.navAvatar.textContent = initials(user.name);
-    els.navAvatar.style.background = user.profile?.avatarColor || '#d9ff57';
+    els.navAvatar.style.setProperty('--profile-color', user.profile?.avatarColor || '#9bb6ff');
     els.firstName.textContent = user.name.split(/\s+/)[0];
     if (els.adminLink) els.adminLink.hidden = user.role !== 'admin';
     if (els.sessionBadge) {
@@ -234,7 +234,7 @@
   function renderStats(analysisStats, user) {
     els.statTotal.textContent = analysisStats?.total ?? 0;
     els.statRecent.textContent = analysisStats?.last30Days ?? 0;
-    els.statAverage.textContent = analysisStats?.averageScore ?? '—';
+    els.statEmail.textContent = user.isVerified ? 'Verified' : 'Pending';
 
     els.accountFacts.replaceChildren(
       factRow('Email', user.email),
@@ -311,7 +311,7 @@
       if (historyType !== 'all') empty.append(` of type "${TYPE_LABELS[historyType] || historyType}"`);
       empty.append(' yet. ');
       const link = document.createElement('a');
-      link.href = '/#scanner';
+      link.href = '/tools/message';
       link.textContent = 'Run a scan';
       empty.append(link, ' and it will appear here automatically.');
       els.historyList.appendChild(empty);
@@ -323,14 +323,15 @@
       row.className = 'history-item';
 
       const score = document.createElement('div');
-      score.className = `score-dot ${scoreTone(item)}`;
-      score.textContent = item.score ?? '—';
+      const tone = scoreTone(item);
+      score.className = `score-dot ${tone}`;
+      score.textContent = { bad: 'High', warn: 'Review', good: 'Low' }[tone] || '—';
 
       const body = document.createElement('div');
       const title = document.createElement('h3');
       title.textContent = item.title;
       const summary = document.createElement('p');
-      summary.textContent = item.summary || item.verdict || '';
+      summary.textContent = ARCHIVED_TYPES.has(item.type) ? 'Archived result' : item.summary || item.verdict || '';
       const meta = document.createElement('div');
       meta.className = 'history-meta';
 
@@ -343,7 +344,7 @@
         typeBadge,
         date,
         document.createTextNode(
-          item.confidence && item.confidence !== 'n/a' ? `${item.confidence} confidence` : ''
+          item.confidence === 'low' ? 'Limited evidence' : ''
         )
       );
 
@@ -454,20 +455,25 @@
       TYPE_LABELS[analysis.type] || analysis.type,
       formatDateTime(analysis.createdAt)
     ];
-    if (analysis.score !== null && analysis.score !== undefined) {
-      meta.push(`score ${analysis.score}/100`);
-    }
-    if (analysis.confidence && analysis.confidence !== 'n/a') {
-      meta.push(`${analysis.confidence} confidence`);
-    }
-    meta.push(
-      analysis.ai?.provider ? `AI: ${analysis.ai.provider} / ${analysis.ai.model}` : 'Rules-only analysis'
-    );
+    const archived = ARCHIVED_TYPES.has(analysis.type);
+    if (archived) meta.push('Archived tool');
+    if (analysis.confidence === 'low') meta.push('Limited evidence');
+    if (analysis.metrics?.coverage === 'rules-only') meta.push('Rule-based check only');
+    if (analysis.metrics?.engineVersion) meta.push(`Engine ${analysis.metrics.engineVersion}`);
+    if (analysis.ai?.provider) meta.push(`AI: ${analysis.ai.provider} / ${analysis.ai.model}`);
 
+    const verdict = $('#detailVerdict');
+    verdict.hidden = archived || !analysis.verdict;
+    verdict.textContent = analysis.verdict || '';
+    verdict.dataset.tone = scoreTone(analysis);
+
+    document.dispatchEvent(new CustomEvent('futurex:report', { detail: analysis.id }));
     els.detailTitle.textContent = analysis.title;
     els.detailMeta.textContent = meta.join(' · ');
 
-    els.detailSummary.textContent = analysis.summary || '';
+    els.detailSummary.textContent = archived
+      ? `Historical result from a retired analyzer. ${analysis.summary || ''}`
+      : analysis.summary || '';
     els.detailTakeaways.replaceChildren(
       ...(analysis.takeaways?.length
         ? analysis.takeaways.map((text) => {
@@ -481,7 +487,8 @@
     els.detailSignals.replaceChildren();
     for (const signal of analysis.signals || []) {
       const card = document.createElement('div');
-      card.className = ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
+      const coverage = signal.category === 'coverage' || signal.id === 'ml-not-applied';
+      card.className = coverage ? 'info' : ['good', 'warn', 'bad'].includes(signal.status) ? signal.status : 'warn';
       const title = document.createElement('b');
       title.textContent = `${signal.title}: `;
       card.append(title, document.createTextNode(signal.detail || ''));
@@ -497,6 +504,7 @@
     }
 
     els.detailMetrics.replaceChildren();
+    els.detailMetrics.closest('details').open = false;
     const metrics = analysis.metrics && typeof analysis.metrics === 'object' ? analysis.metrics : {};
     for (const [key, value] of Object.entries(metrics).slice(0, 18)) {
       if (value === null || value === undefined) continue;
@@ -598,7 +606,7 @@
     currentUser = result.data.user;
     els.navName.textContent = currentUser.name;
     els.navAvatar.textContent = initials(currentUser.name);
-    els.navAvatar.style.background = currentUser.profile.avatarColor;
+    els.navAvatar.style.setProperty('--profile-color', currentUser.profile.avatarColor);
     els.firstName.textContent = currentUser.name.split(/\s+/)[0];
     message(els.profileMessage, 'Profile saved.', true);
     toast('Profile updated.');

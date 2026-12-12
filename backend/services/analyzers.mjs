@@ -7,12 +7,9 @@ import {
   lookupDomainAge,
   normalizeUrlInput
 } from './web.mjs';
+import { detectLink } from '../../shared/detection/index.mjs';
 
 const MAX_ANALYSIS_CHARS = 60000;
-
-function clamp(value, min, max) {
-  return Math.min(Math.max(value, min), max);
-}
 
 function normalizeText(text) {
   return String(text || '')
@@ -24,149 +21,46 @@ function normalizeText(text) {
     .slice(0, MAX_ANALYSIS_CHARS);
 }
 
-function snippetAround(text, index, length = 170) {
-  const start = Math.max(0, index - 55);
-  const end = Math.min(text.length, index + length);
-  const snippet = text.slice(start, end).replace(/\s+/g, ' ').trim();
-  return `${start > 0 ? '...' : ''}${snippet}${end < text.length ? '...' : ''}`;
+const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
+const contrast = /;|,\s*(?:but|however|except|unless|although)\b/i;
+
+function clauses(text) {
+  return [...sentences.segment(text)].flatMap(({ segment }) =>
+    segment.split(/\n+/).flatMap(line => line.split(contrast)).map(value => value.trim()).filter(Boolean));
 }
 
-function firstMatch(text, patterns) {
-  for (const pattern of patterns) {
-    pattern.lastIndex = 0;
-    const match = pattern.exec(text);
-    if (match) return match;
-  }
-  return null;
-}
-
-function isNegated(text, index) {
-  const before = text.slice(Math.max(0, index - 50), index).toLowerCase();
-  return /\b(do not|does not|don't|doesn't|never|no longer|not)\s*$/i.test(before);
+function negatesMatch(clause, match) {
+  const prefix = clause.slice(0, match.index);
+  const negation = /\b(?:cannot|can['’]t|do(?:es)?\s+not|will\s+not|may\s+not|won['’]t|never|no longer|not|no)\b(?:\s+[\p{L}'’-]+){0,3}\s*$/iu;
+  if (negation.test(prefix)) return true;
+  return /\b(?:do(?:es)?|will|may|is|are|can)\s+not\s+(?:required|allowed|eligible|sold|shared|available|offered|provided|permitted)\b|\b(?:does|will)\s+not\s+(?:auto(?:matically)?\s+)?renew\b/i.test(match[0]);
 }
 
 function applyRules(text, rules) {
+  const candidates = [...new Set(clauses(text))];
   const signals = [];
-  const seen = new Set();
-
-  for (const rule of rules) {
-    const match = firstMatch(text, rule.patterns);
-    if (!match || seen.has(rule.id)) continue;
-
-    // "We do not sell your data" should not be flagged as data selling.
-    if (rule.status !== 'good' && isNegated(text, match.index)) continue;
-
-    seen.add(rule.id);
-
-    signals.push({
-      id: rule.id,
-      title: rule.title,
-      status: rule.status,
-      detail: rule.detail,
-      evidence: snippetAround(text, match.index, Math.max(match[0].length, 110)),
-      category: rule.category,
-      weight: rule.weight
-    });
+  for (const { id, title, status, detail, category, weight, patterns, negationPartOfClause } of rules) {
+    const globalPatterns = patterns.map(pattern => new RegExp(pattern.source, `${pattern.flags}g`));
+    for (const clause of candidates) {
+      let accepted;
+      for (const pattern of globalPatterns) {
+        for (const match of clause.matchAll(pattern)) {
+          if (!negationPartOfClause && negatesMatch(clause, match)) continue;
+          accepted = match;
+          break;
+        }
+        if (accepted) break;
+      }
+      if (!accepted) continue;
+      // Include nearby qualifiers and preserve the exact wording of short clauses.
+      const start = Math.max(0, accepted.index - 55);
+      const end = Math.min(clause.length, Math.max(accepted.index + accepted[0].length + 50, 200));
+      const evidence = `${start ? '…' : ''}${clause.slice(start, end)}${end < clause.length ? '…' : ''}`;
+      signals.push({ id, title, status, detail, evidence, category, weight });
+      break;
+    }
   }
-
   return signals;
-}
-
-function applyMissing(text, missingRules, existingSignals, wordCount) {
-  if (wordCount < 120) return [];
-  const existing = new Set(existingSignals.map((signal) => signal.id));
-
-  return missingRules
-    .filter((rule) => !existing.has(rule.id) && !firstMatch(text, rule.patterns))
-    .map((rule) => ({
-      id: rule.id,
-      title: rule.title,
-      status: rule.status || 'warn',
-      detail: rule.detail,
-      evidence: '',
-      category: rule.category,
-      weight: rule.weight,
-      missing: true
-    }));
-}
-
-function scoreSignals(signals) {
-  const riskPoints = signals
-    .filter((signal) => signal.status !== 'good')
-    .reduce((sum, signal) => sum + signal.weight, 0);
-  const goodPoints = signals
-    .filter((signal) => signal.status === 'good')
-    .reduce((sum, signal) => sum + signal.weight, 0);
-
-  const score = 55 - Math.min(48, riskPoints * 0.75) + Math.min(30, goodPoints * 0.6);
-  return clamp(Math.round(score), 10, 96);
-}
-
-function scoreWebsiteSignals(signals) {
-  let score = 50;
-  for (const signal of signals) {
-    score += signal.status === 'good' ? signal.weight : -signal.weight;
-  }
-  return clamp(Math.round(score), 10, 96);
-}
-
-function trustLabel(score) {
-  if (score >= 82) return 'Strong safeguards';
-  if (score >= 68) return 'Cautious';
-  if (score >= 52) return 'Mixed';
-  if (score >= 36) return 'Weak';
-  return 'High risk';
-}
-
-function trustVerdict(score, tool) {
-  if (tool === 'terms') {
-    if (score >= 75) return 'Relatively balanced terms';
-    if (score >= 50) return 'Mixed obligations';
-    return 'Restrictive terms';
-  }
-  if (tool === 'platform') {
-    if (score >= 75) return 'Reasonably transparent practices';
-    if (score >= 50) return 'Mixed platform practices';
-    return 'Concerning platform practices';
-  }
-  if (score >= 75) return 'Mostly protective';
-  if (score >= 50) return 'Mixed safeguards';
-  return 'Significant privacy concerns';
-}
-
-function confidenceFor(wordCount, signalCount = 0) {
-  if (wordCount < 150) return 'low';
-  if (wordCount < 450 || signalCount < 4) return 'medium';
-  return 'high';
-}
-
-function reliabilitySignal(wordCount, signalCount) {
-  if (wordCount < 220) {
-    return {
-      id: 'limited-sample',
-      title: 'Limited evidence',
-      status: 'warn',
-      detail: `Only ${wordCount} words were supplied. Longer excerpts produce a more stable assessment.`,
-      evidence: `${wordCount} words`,
-      category: 'reliability'
-    };
-  }
-  if (signalCount === 0) {
-    return {
-      id: 'no-signals',
-      title: 'No configured signal matched',
-      status: 'warn',
-      detail:
-        'The text did not trigger a specific rule. That is not a clean bill of health; read the source and the caveat.',
-      evidence: '',
-      category: 'reliability'
-    };
-  }
-  return null;
-}
-
-function readingMinutes(wordCount) {
-  return Math.max(1, Math.round(wordCount / 220));
 }
 
 function detectLastUpdated(text) {
@@ -177,50 +71,17 @@ function detectLastUpdated(text) {
   return match ? match[1].trim() : null;
 }
 
-function summarizeFindings({ subject, score, signals }) {
-  const concerns = signals.filter((signal) => signal.status !== 'good').slice(0, 3);
-  const strengths = signals.filter((signal) => signal.status === 'good').slice(0, 2);
-  const concernText = concerns.map((signal) => signal.title.toLowerCase());
-  const strengthText = strengths.map((signal) => signal.title.toLowerCase());
-
-  let summary;
-  if (!signals.length) {
-    summary = `${subject} did not match the common risk and protection patterns this engine tests for. That is not proof it is safe; it may use unusual wording or the page may not have loaded its full text.`;
-  } else if (score >= 75) {
-    summary = `${subject} contains several user-protective clauses. ${
-      concernText.length
-        ? `The main area to review is ${concernText.join(' and ')}.`
-        : 'No major risk pattern stood out in this pass.'
-    }`;
-  } else if (score >= 50) {
-    summary = `${subject} is mixed: some protections are stated, but ${
-      concernText.length ? concernText.join(' and ') : 'several clauses'
-    } deserve attention before you accept it.`;
-  } else {
-    summary = `${subject} raises significant concerns, especially ${
-      concernText.length ? concernText.join(' and ') : 'the clauses flagged below'
-    }. Read the evidence excerpts before agreeing to it.`;
-  }
-
-  if (strengthText.length) {
-    summary += ` Protective signals found: ${strengthText.join(' and ')}.`;
-  }
-  summary += ' This is an automated reading aid, not legal advice.';
-  return summary;
-}
-
 function deterministicTakeaways(signals) {
   return signals
     .slice()
     .sort((a, b) => {
-      const rank = { bad: 0, warn: 1, good: 2 };
-      return rank[a.status] - rank[b.status] || b.weight - a.weight;
+      const rank = { bad: 0, warn: 1, good: 2, info: 3 };
+      if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status];
+      return b.weight - a.weight;
     })
     .slice(0, 4)
     .map((signal) => {
-      const prefix =
-        signal.status === 'good' ? 'Protection' : signal.status === 'bad' ? 'Concern' : 'Review';
-      return `${prefix}: ${signal.title}`;
+      return signal.title;
     });
 }
 
@@ -496,102 +357,34 @@ const PRIVACY_GOOD_RULES = [
   }
 ];
 
-const PRIVACY_MISSING = [
-  {
-    id: 'missing-deletion',
-    title: 'No clear deletion path',
-    status: 'warn',
-    weight: 7,
-    category: 'rights',
-    detail: 'The text does not clearly explain how to delete an account or personal data.',
-    patterns: [/\b(delete|deletion|erase|erasure)\b[^.]{0,80}\b(account|data|information)\b/i]
-  },
-  {
-    id: 'missing-access',
-    title: 'No access or export right',
-    status: 'warn',
-    weight: 5,
-    category: 'rights',
-    detail: 'The text does not clearly provide a way to access, correct, or export data.',
-    patterns: [/\b(access|correct|portability|export|download)\b[^.]{0,80}\b(data|information)\b/i]
-  },
-  {
-    id: 'missing-optout',
-    title: 'No clear opt-out',
-    status: 'warn',
-    weight: 6,
-    category: 'rights',
-    detail: 'No direct opt-out path for tracking, ads, or marketing was detected.',
-    patterns: [/\b(opt[- ]?out|unsubscribe|withdraw consent|turn off)\b/i]
-  },
-  {
-    id: 'missing-retention',
-    title: 'No retention timeline',
-    status: 'warn',
-    weight: 5,
-    category: 'retention',
-    detail: 'The text does not state how long information is kept.',
-    patterns: [/\b(retain|retention|keep|store)\b[^.]{0,90}\b(\d+\s*(days?|months?|years?)|no longer than|as long as necessary)\b/i]
-  },
-  {
-    id: 'missing-contact',
-    title: 'No privacy contact',
-    status: 'warn',
-    weight: 4,
-    category: 'transparency',
-    detail: 'No dedicated privacy contact or data-protection officer was detected.',
-    patterns: [/\b(privacy (officer|team|contact|department)|data protection officer|dpo|privacy@)\b/i]
-  },
-  {
-    id: 'missing-security',
-    title: 'No security description',
-    status: 'warn',
-    weight: 5,
-    category: 'security',
-    detail: 'The text does not describe how information is protected.',
-    patterns: [/\b(encrypt|security|safeguard|protect)\b[^.]{0,70}\b(data|information|systems?)\b/i]
-  }
-];
-
-export function analyzePrivacyText(rawText) {
+function analyzeClauses(rawText, { type, title, rules }) {
   const text = normalizeText(rawText);
   const wordCount = countWords(text);
-  const risks = applyRules(text, PRIVACY_RULES);
-  const protections = applyRules(text, PRIVACY_GOOD_RULES);
-  const missing = applyMissing(text, PRIVACY_MISSING, [...risks, ...protections], wordCount);
-  const allSignals = [...risks, ...protections, ...missing].sort(
-    (a, b) => (a.status === 'good' ? 1 : 0) - (b.status === 'good' ? 1 : 0) || b.weight - a.weight
-  );
-
-  const score = scoreSignals(allSignals);
-  const publicSignals = stripInternalFields(allSignals);
-  const reliability = reliabilitySignal(wordCount, publicSignals.length);
-  if (reliability) publicSignals.push(reliability);
-  const summary = summarizeFindings({ subject: 'This privacy policy', score, signals: publicSignals });
-
+  const matches = applyRules(text, rules).sort((a, b) =>
+    (a.status === 'good') - (b.status === 'good') || b.weight - a.weight);
+  const lowCoverage = wordCount < 150 || matches.length < 3;
+  const signals = stripInternalFields(matches);
+  if (lowCoverage) signals.push({
+    id: 'limited-sample', title: 'Limited coverage', status: 'warn', category: 'reliability',
+    detail: 'Review the full source for exceptions and clauses that use different wording.', evidence: ''
+  });
+  const concerns = matches.filter(signal => signal.status !== 'good').length;
+  const protections = matches.length - concerns;
   return {
-    type: 'privacy',
-    title: 'Privacy policy assessment',
-    score,
-    scoreLabel: trustLabel(score),
-    verdict: trustVerdict(score, 'privacy'),
-    confidence: confidenceFor(wordCount, publicSignals.length - (reliability ? 1 : 0)),
-    summary,
-    takeaways: deterministicTakeaways(publicSignals),
-    signals: publicSignals,
-    metrics: {
-      wordCount,
-      readingMinutes: readingMinutes(wordCount),
-      riskCount: risks.length,
-      protectionCount: protections.length,
-      missingCount: missing.length,
-      categories: categoryCounts(publicSignals),
-      lastUpdated: detectLastUpdated(text),
-      sourceType: 'text'
-    },
-    caveat:
-      'Keyword and clause matching can miss nuance, sarcasm, or unusual drafting. Read the linked evidence before relying on this result.'
+    type, title, score: null, scoreLabel: null,
+    verdict: matches.length ? 'Clause findings' : 'Limited evidence',
+    confidence: lowCoverage ? 'low' : 'medium',
+    summary: matches.length ? `Matched ${matches.length} clause patterns in the supplied text. Read the quoted wording and check related sections for conditions or exceptions.`
+      : 'The supplied text had no matches for the clauses this check covers. Review the full document before making a decision.',
+    takeaways: deterministicTakeaways(matches), signals,
+    metrics: { wordCount, riskCount: concerns, protectionCount: protections,
+      categories: categoryCounts(signals), lastUpdated: detectLastUpdated(text), sourceType: 'text' },
+    caveat: 'English clause matching is a reading aid. Excerpts can omit exceptions, and the service makes no legal or compliance determination.'
   };
+}
+
+export function analyzePrivacyText(text) {
+  return analyzeClauses(text, { type: 'privacy', title: 'Privacy policy findings', rules: [...PRIVACY_RULES, ...PRIVACY_GOOD_RULES] });
 }
 
 /* -------------------------------- terms --------------------------------- */
@@ -604,7 +397,8 @@ const TERMS_RULES = [
     weight: 13,
     category: 'disputes',
     detail: 'Disputes may be forced into arbitration instead of court.',
-    patterns: [/\b(binding arbitration|arbitration|arbitrator|arbitral tribunal)\b/i]
+    patterns: [/\b(?:must|shall|will|agree to|required to|exclusively)\b[^.!?]{0,100}\b(?:arbitration|arbitral tribunal)\b/i,
+      /\barbitration\b[^.!?]{0,50}\b(?:is required|is mandatory)\b/i]
   },
   {
     id: 'class-waiver',
@@ -614,8 +408,8 @@ const TERMS_RULES = [
     category: 'disputes',
     detail: 'Users may be prevented from joining a class action or jury trial.',
     patterns: [
-      /\b(class[- ]action|jury trial|waive[^.]{0,70}\b(rights?|trial|class)\b)/i,
-      /\b(no|not)\b[^.]{0,40}\b(class action|jury trial)\b/i
+      /\b(?:waive|waiver of|may not join|may not bring)\b[^.!?]{0,75}\b(?:class[- ]action|jury trial)\b/i,
+      /\b(?:no class[- ]actions?|no jury trial)\b/i
     ]
   },
   {
@@ -637,7 +431,7 @@ const TERMS_RULES = [
     category: 'billing',
     detail: 'A subscription may renew automatically and charge the payment method.',
     patterns: [
-      /\b(automatically renew|auto[- ]?renew|recurring (billing|charge|payment)|subscription[^.]{0,80}renew)\b/i
+      /\b(?:will |shall )?(?:(?:automatically|auto[- ]?)\s*renew(?:s|al)?|renew(?:s|al)? automatically|recurring (?:billing|charges?|payments?))\b/i
     ]
   },
   {
@@ -745,7 +539,7 @@ const TERMS_GOOD_RULES = [
     category: 'billing',
     detail: 'A refund or money-back path is described.',
     patterns: [
-      /\b(refunds? (are|will be) (available|issued|provided)|eligible for a refund|money[- ]back guarantee|refund policy)\b/i
+      /\b(refunds? (are|will be) (available|issued|provided)|eligible for a refund|money[- ]back guarantee)\b/i
     ]
   },
   {
@@ -786,6 +580,7 @@ const TERMS_GOOD_RULES = [
   {
     id: 'consumer-rights',
     title: 'Consumer-rights carve-out',
+    negationPartOfClause: true,
     status: 'good',
     weight: 6,
     category: 'liability',
@@ -826,575 +621,94 @@ const TERMS_GOOD_RULES = [
   }
 ];
 
-const TERMS_MISSING = [
-  {
-    id: 'missing-cancellation',
-    title: 'No clear cancellation path',
-    status: 'warn',
-    weight: 6,
-    category: 'billing',
-    detail: 'No clear way to cancel or close an account was detected.',
-    patterns: [/\b(cancel|cancellation|close account)\b/i]
-  },
-  {
-    id: 'missing-change-notice',
-    title: 'No notice before changes',
-    status: 'warn',
-    weight: 6,
-    category: 'changes',
-    detail: 'The terms do not clearly promise notice before changes take effect.',
-    patterns: [/\b(notify|advance notice|prior notice)\b[^.]{0,80}\b(changes?|amendments?)\b/i]
-  },
-  {
-    id: 'missing-liability-carveout',
-    title: 'No consumer-rights carve-out',
-    status: 'warn',
-    weight: 5,
-    category: 'liability',
-    detail: 'No statement protects mandatory consumer or statutory rights from liability limits.',
-    patterns: [/\b(consumer rights?|statutory rights?)\b/i]
-  },
-  {
-    id: 'missing-governing-law',
-    title: 'No governing-law clause found',
-    status: 'warn',
-    weight: 3,
-    category: 'disputes',
-    detail: 'Which law or courts apply to the agreement is not stated clearly.',
-    patterns: [/\b(governed by|governing law|jurisdiction|courts? of)\b/i]
-  }
+export function analyzeTermsText(text) {
+  return analyzeClauses(text, { type: 'terms', title: 'Terms and conditions findings', rules: [...TERMS_RULES, ...TERMS_GOOD_RULES] });
+}
+
+const POLICY_LINKS = [
+  ['privacy', /\b(?:privacy|datenschutz|privacidad)\b/i],
+  ['terms', /\b(?:terms|conditions|eula)\b/i],
+  ['contact', /\b(?:contact|support|kontakt)\b/i]
 ];
 
-export function analyzeTermsText(rawText) {
-  const text = normalizeText(rawText);
-  const wordCount = countWords(text);
-  const risks = applyRules(text, TERMS_RULES);
-  const protections = applyRules(text, TERMS_GOOD_RULES);
-  const missing = applyMissing(text, TERMS_MISSING, [...risks, ...protections], wordCount);
-  const allSignals = [...risks, ...protections, ...missing].sort(
-    (a, b) => (a.status === 'good' ? 1 : 0) - (b.status === 'good' ? 1 : 0) || b.weight - a.weight
-  );
-
-  const score = scoreSignals(allSignals);
-  const publicSignals = stripInternalFields(allSignals);
-  const reliability = reliabilitySignal(wordCount, publicSignals.length);
-  if (reliability) publicSignals.push(reliability);
-  const summary = summarizeFindings({ subject: 'These terms and conditions', score, signals: publicSignals });
-
-  return {
-    type: 'terms',
-    title: 'Terms & conditions scan',
-    score,
-    scoreLabel: trustLabel(score),
-    verdict: trustVerdict(score, 'terms'),
-    confidence: confidenceFor(wordCount, publicSignals.length - (reliability ? 1 : 0)),
-    summary,
-    takeaways: deterministicTakeaways(publicSignals),
-    signals: publicSignals,
-    metrics: {
-      wordCount,
-      readingMinutes: readingMinutes(wordCount),
-      riskCount: risks.length,
-      protectionCount: protections.length,
-      missingCount: missing.length,
-      categories: categoryCounts(publicSignals),
-      lastUpdated: detectLastUpdated(text),
-      sourceType: 'text'
-    },
-    caveat:
-      'This scan flags common clause patterns. It cannot tell you whether a specific clause is enforceable in your jurisdiction.'
-  };
-}
-
-/* ------------------------------- platform ------------------------------- */
-
-const PLATFORM_RULES = [
-  {
-    id: 'background-location',
-    title: 'Background or precise location',
-    status: 'bad',
-    weight: 11,
-    category: 'permissions',
-    detail: 'The app may collect precise or always-on location data.',
-    patterns: [
-      /\b(precise|background|continuous|always[- ]on)\b[^.]{0,60}\blocation\b/i,
-      /\blocation\b[^.]{0,80}\b(background|always|when the app is closed|precise)\b/i
-    ]
-  },
-  {
-    id: 'contacts',
-    title: 'Contacts access',
-    status: 'warn',
-    weight: 8,
-    category: 'permissions',
-    detail: 'The app may access, upload, or sync the user’s contacts.',
-    patterns: [/\b(contacts|address book|phone book|contact list)\b[^.]{0,70}\b(access|upload|sync|share|collect)\b/i]
-  },
-  {
-    id: 'camera-mic',
-    title: 'Camera or microphone access',
-    status: 'warn',
-    weight: 6,
-    category: 'permissions',
-    detail: 'Camera or microphone permissions are referenced.',
-    patterns: [/\b(camera|microphone)\b[^.]{0,70}\b(access|record|listen|collect)\b/i]
-  },
-  {
-    id: 'ad-tracking',
-    title: 'Cross-app ad tracking',
-    status: 'bad',
-    weight: 10,
-    category: 'tracking',
-    detail: 'Advertising identifiers or cross-app tracking are described.',
-    patterns: [
-      /\b(advertising identifier|idfa|gaid|identifier for advertisers|ad id)\b/i,
-      /\b(track(ing)?)\b[^.]{0,80}\b(across (other )?apps|third[- ]party apps|other companies)\b/i,
-      /\b(behavio(u)?ral advertising|interest[- ]based ads?|personalized ads?)\b/i
-    ]
-  },
-  {
-    id: 'data-sharing',
-    title: 'Third-party data sharing',
-    status: 'warn',
-    weight: 9,
-    category: 'sharing',
-    detail: 'Data may be shared with third parties, partners, or data brokers.',
-    patterns: [
-      /\b(share|disclose|sell|provide)\b[^.]{0,90}\b(third[- ]part(y|ies)|partners?|advertisers?|data brokers?|affiliates?)\b/i
-    ]
-  },
-  {
-    id: 'sensitive',
-    title: 'Sensitive data',
-    status: 'warn',
-    weight: 8,
-    category: 'collection',
-    detail: 'Health, biometric, financial, or other sensitive categories are referenced.',
-    patterns: [/\b(health|biometric|financial|precise location|sexual|religious|political|genetic)\b[^.]{0,60}\b(data|information|orientation|beliefs?)\b/i]
-  },
-  {
-    id: 'background-activity',
-    title: 'Background activity',
-    status: 'warn',
-    weight: 7,
-    category: 'tracking',
-    detail: 'The app may collect or refresh data while running in the background.',
-    patterns: [/\b(background (data|activity|refresh|collection)|while (the )?app is (closed|not in use))\b/i]
-  },
-  {
-    id: 'children-data',
-    title: 'Children’s data',
-    status: 'warn',
-    weight: 5,
-    category: 'collection',
-    detail: 'The policy discusses children or age-limited data handling.',
-    patterns: [/\b(children|child|kids|under (13|16))\b[^.]{0,80}\b(data|privacy|consent|parent)\b/i]
-  },
-  {
-    id: 'biometric',
-    title: 'Biometric processing',
-    status: 'bad',
-    weight: 9,
-    category: 'collection',
-    detail: 'Biometric identifiers (face, fingerprint, voice) are processed.',
-    patterns: [/\b(biometric|face (data|recognition)|fingerprint|voiceprint)\b/i]
-  }
-];
-
-const PLATFORM_GOOD_RULES = [
-  {
-    id: 'delete-account',
-    title: 'Account deletion',
-    status: 'good',
-    weight: 9,
-    category: 'rights',
-    detail: 'An account or data deletion path is described.',
-    patterns: [
-      /\b(delete|deletion|remove)\b[^.]{0,80}\b(account|data|information)\b/i,
-      /\b(account|data)\b[^.]{0,50}\b(deletion|removal)\b/i
-    ]
-  },
-  {
-    id: 'export-data',
-    title: 'Data export',
-    status: 'good',
-    weight: 7,
-    category: 'rights',
-    detail: 'Users can export or download their data.',
-    patterns: [/\b(export|download)\b[^.]{0,70}\b(your )?(data|information|copy)\b/i]
-  },
-  {
-    id: 'permission-controls',
-    title: 'Permission controls',
-    status: 'good',
-    weight: 8,
-    category: 'permissions',
-    detail: 'Users can control or revoke app permissions.',
-    patterns: [
-      /\b(permission|opt[- ]?in|consent)\b[^.]{0,80}\b(location|camera|microphone|contacts|notifications|tracking)\b/i,
-      /\b(revoke|disable|manage)\b[^.]{0,60}\b(permission|access|tracking)\b/i
-    ]
-  },
-  {
-    id: 'security',
-    title: 'Security features',
-    status: 'good',
-    weight: 7,
-    category: 'security',
-    detail: 'Encryption, two-factor authentication, or similar controls are described.',
-    patterns: [/\b(encrypt(ion|ed)?|two[- ]factor|2fa|passkey|security measures|secure storage)\b/i]
-  },
-  {
-    id: 'minimal-data',
-    title: 'Minimal data collection',
-    status: 'good',
-    weight: 6,
-    category: 'collection',
-    detail: 'The policy says collection is limited to what is needed.',
-    patterns: [/\b(only|minimal|necessary|limited)\b[^.]{0,80}\b(collect|data|information|permission)\b/i]
-  },
-  {
-    id: 'privacy-controls',
-    title: 'Privacy settings',
-    status: 'good',
-    weight: 6,
-    category: 'rights',
-    detail: 'In-app privacy settings or user controls are described.',
-    patterns: [/\b(privacy settings?|user controls?|manage (your )?(privacy|data|permissions))\b/i]
-  },
-  {
-    id: 'transparency',
-    title: 'Published privacy details',
-    status: 'good',
-    weight: 5,
-    category: 'transparency',
-    detail: 'A privacy policy, privacy label, or data-safety disclosure is present.',
-    patterns: [/\b(privacy (policy|label|nutrition)|data safety|privacy practices)\b/i]
-  }
-];
-
-const PLATFORM_MISSING = [
-  {
-    id: 'missing-deletion',
-    title: 'No account deletion path',
-    status: 'warn',
-    weight: 8,
-    category: 'rights',
-    detail: 'No clear way to delete an account or associated data was detected.',
-    patterns: [/\b(delete|deletion|remove)\b[^.]{0,70}\b(account|data)\b/i]
-  },
-  {
-    id: 'missing-export',
-    title: 'No data export',
-    status: 'warn',
-    weight: 5,
-    category: 'rights',
-    detail: 'No way to export or download personal data was detected.',
-    patterns: [/\b(export|download)\b[^.]{0,60}\b(data|information)\b/i]
-  },
-  {
-    id: 'missing-controls',
-    title: 'No permission controls',
-    status: 'warn',
-    weight: 6,
-    category: 'permissions',
-    detail: 'No user-facing controls over permissions or tracking were detected.',
-    patterns: [/\b(permission|privacy settings?|opt[- ]out|revoke)\b/i]
-  },
-  {
-    id: 'missing-security',
-    title: 'No security description',
-    status: 'warn',
-    weight: 5,
-    category: 'security',
-    detail: 'No security measures are described.',
-    patterns: [/\b(encrypt|security|2fa|two[- ]factor|secure)\b/i]
-  }
-];
-
-export function analyzePlatformText(rawText) {
-  const text = normalizeText(rawText);
-  const wordCount = countWords(text);
-  const risks = applyRules(text, PLATFORM_RULES);
-  const protections = applyRules(text, PLATFORM_GOOD_RULES);
-  const missing = applyMissing(text, PLATFORM_MISSING, [...risks, ...protections], wordCount);
-  const allSignals = [...risks, ...protections, ...missing].sort(
-    (a, b) => (a.status === 'good' ? 1 : 0) - (b.status === 'good' ? 1 : 0) || b.weight - a.weight
-  );
-
-  const score = scoreSignals(allSignals);
-  const publicSignals = stripInternalFields(allSignals);
-  const reliability = reliabilitySignal(wordCount, publicSignals.length);
-  if (reliability) publicSignals.push(reliability);
-  const summary = summarizeFindings({ subject: 'This platform description', score, signals: publicSignals });
-
-  return {
-    type: 'platform',
-    title: 'Platform policy evaluation',
-    score,
-    scoreLabel: trustLabel(score),
-    verdict: trustVerdict(score, 'platform'),
-    confidence: confidenceFor(wordCount, publicSignals.length - (reliability ? 1 : 0)),
-    summary,
-    takeaways: deterministicTakeaways(publicSignals),
-    signals: publicSignals,
-    metrics: {
-      wordCount,
-      readingMinutes: readingMinutes(wordCount),
-      riskCount: risks.length,
-      protectionCount: protections.length,
-      missingCount: missing.length,
-      categories: categoryCounts(publicSignals),
-      lastUpdated: detectLastUpdated(text),
-      sourceType: 'text'
-    },
-    caveat:
-      'App-store pages and policy excerpts are often incomplete. A missing signal does not prove the app never does it.'
-  };
-}
-
-/* -------------------------------- website ------------------------------- */
-
-const TRACKER_PATTERNS = [
-  ['Google Analytics', /google-analytics\.com|googletagmanager\.com|analytics\.google\.com/i],
-  ['Google Ads', /doubleclick\.net|googlesyndication\.com|googleadservices\.com/i],
-  ['Meta Pixel', /connect\.facebook\.net|facebook\.com\/tr/i],
-  ['Hotjar', /hotjar\.com|static\.hotjar\.io/i],
-  ['Segment', /cdn\.segment\.com|segment\.io/i],
-  ['Mixpanel', /cdn\.mxpnl\.com|mixpanel\.com/i],
-  ['TikTok Pixel', /analytics\.tiktok\.com/i],
-  ['LinkedIn Insight', /snap\.licdn\.com|px\.ads\.linkedin\.com/i],
-  ['Criteo', /static\.criteo\.net|dis\.criteo\.com/i],
-  ['HubSpot', /js\.hs-scripts\.com|hs-analytics\.net/i],
-  ['Microsoft Clarity', /clarity\.ms/i],
-  ['Cloudflare Insights', /static\.cloudflareinsights\.com/i]
-];
-
-function headerPresent(headers, name) {
-  return Boolean(headers && headers[name]);
-}
-
-function headerCheck(headers, name) {
-  const value = headers?.[name];
-  return value ? String(value).slice(0, 240) : null;
-}
-
-function findSiteLinks(html, baseUrl) {
-  const links = extractLinks(html, baseUrl);
-
-  const checks = [
-    { key: 'privacy', regex: /(privacy|datenschutz|confidentialit|privacidad|gizlilik)/i, label: 'Privacy policy' },
-    { key: 'terms', regex: /(terms|conditions|tos\b|eula|agb|terms-of-service)/i, label: 'Terms of service' },
-    { key: 'contact', regex: /(contact|support|help|kontakt|contact-us)/i, label: 'Contact page' },
-    { key: 'about', regex: /(about|company|who-we-are|impressum|our-story)/i, label: 'About page' }
-  ];
-
-  const found = {};
-  for (const check of checks) {
-    const match = links.find(
-      (link) => check.regex.test(link.href) || check.regex.test(link.label)
-    );
-    found[check.key] = match || null;
-  }
-  return { found, linkCount: links.length };
-}
-
-function analyseTrackers(html) {
-  const sources = [];
-  const scriptRegex = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
-  let match;
-  while ((match = scriptRegex.exec(html)) && sources.length < 200) {
-    sources.push(match[1]);
-  }
-
-  const found = [];
-  for (const [name, pattern] of TRACKER_PATTERNS) {
-    if (sources.some((src) => pattern.test(src)) || pattern.test(html.slice(0, 200000))) {
-      found.push(name);
-    }
-  }
-  return [...new Set(found)];
-}
-
-export async function analyzeWebsite(rawUrl) {
+export async function analyzeWebsite(rawUrl, { readPage = fetchPage, lookupAge = lookupDomainAge } = {}) {
   const inputUrl = normalizeUrlInput(rawUrl);
-  const page = await fetchPage(inputUrl, { timeout: 14000 });
+  const page = await readPage(inputUrl, { timeout: 12000 });
   const finalUrl = normalizeUrlInput(page.finalUrl);
   const domain = getRegistrableDomain(finalUrl.hostname);
-  const html = page.text || '';
-  const text = htmlToText(html);
+  const https = finalUrl.protocol === 'https:';
   const headers = page.headers || {};
-
-  const domainAge = await lookupDomainAge(finalUrl.hostname);
-  const { found: siteLinks, linkCount } = findSiteLinks(html, finalUrl);
-  const trackers = analyseTrackers(html);
-  const isHttps = finalUrl.protocol === 'https:';
-  const mixedContent = isHttps
-    ? (html.match(/(?:src|srcset)\s*=\s*["']http:\/\//gi) || []).length
-    : 0;
-
+  const asHtml = /^(?:text\/html|application\/xhtml\+xml)\b/i.test(page.contentType || '');
+  const readable = page.ok && asHtml && !page.binary && !page.bodyUnavailable && Boolean(page.text?.trim());
+  const links = readable ? extractLinks(page.text, finalUrl) : [];
+  const domainAge = page.ok ? await lookupAge(finalUrl.hostname) : { found: false, reason: 'Page unavailable' };
   const signals = [];
-  const add = (id, title, status, detail, category, weight, evidence = '') => {
-    signals.push({ id, title, status, detail, category, weight, evidence });
-  };
+  const add = (id, title, status, detail, category, evidence = '') =>
+    signals.push({ id, title, status, detail, category, evidence });
 
-  if (isHttps) {
-    add('https', 'HTTPS encryption', 'good', 'The page is served over HTTPS, so traffic is encrypted in transit.', 'transport', 12, page.finalUrl);
-  } else {
-    add('https', 'No HTTPS', 'bad', 'The page is served over plain HTTP. Anything submitted can be intercepted.', 'transport', 18, page.finalUrl);
+  add('status', `HTTP ${page.status}`, page.ok ? 'info' : 'warn',
+    page.ok ? 'The requested page responded.' : 'The page returned an error. Content findings are unavailable.', 'availability');
+  add('https', https ? 'HTTPS connection' : 'Plain HTTP connection', https ? 'info' : 'bad',
+    https ? 'The connection used TLS. This alone provides no information about the operator’s legitimacy.' : 'The connection did not use TLS. Avoid entering sensitive information.',
+    'transport', finalUrl.origin);
+  if (inputUrl.hostname !== finalUrl.hostname) {
+    add('redirect-host', 'Redirect changed host', 'warn', 'Check whether this is the destination you expected.',
+      'transport', `${inputUrl.hostname} → ${finalUrl.hostname}`);
   }
 
-  if (headerPresent(headers, 'strict-transport-security')) {
-    add('hsts', 'HSTS enabled', 'good', 'Browsers are told to use HTTPS for future visits.', 'transport', 8, headerCheck(headers, 'strict-transport-security'));
-  } else {
-    add('hsts', 'HSTS missing', 'warn', 'The site does not ask browsers to force HTTPS on future visits.', 'transport', 5, '');
+  const addresses = inputUrl.href === finalUrl.href ? [finalUrl] : [inputUrl, finalUrl];
+  const urlRisk = addresses.map(url => detectLink(url.href));
+  for (const [index, result] of urlRisk.entries()) {
+    if (result.verdict !== 'high') continue;
+    const reasons = result.evidence.filter(signal => signal.severity === 'high' || signal.severity === 'medium');
+    add(index ? 'destination-url-risk' : 'submitted-url-risk', 'Suspicious URL structure', 'bad',
+      reasons.slice(0, 3).map(signal => signal.title).join('. '), 'url', addresses[index].hostname);
   }
 
-  if (headerPresent(headers, 'content-security-policy')) {
-    add('csp', 'Content Security Policy', 'good', 'A CSP header limits where scripts and resources can load from.', 'hardening', 6, headerCheck(headers, 'content-security-policy'));
-  } else {
-    add('csp', 'CSP missing', 'warn', 'No Content Security Policy was found, which weakens defence against script injection.', 'hardening', 4, '');
+  const policies = {};
+  for (const [name, pattern] of POLICY_LINKS) {
+    const match = links.find(link => {
+      const path = new URL(link.href).pathname;
+      return pattern.test(path) || pattern.test(link.label);
+    });
+    policies[name] = match?.href || null;
+    if (match) add(`linked-${name}`, `Possible ${name} page`, 'info',
+      'A matching link appeared in the fetched HTML. Its destination and contents were not checked.', 'transparency', match.href);
   }
-
-  const hardeningHeaders = [
-    ['x-content-type-options', 'X-Content-Type-Options', 3],
-    ['referrer-policy', 'Referrer-Policy', 3],
-    ['permissions-policy', 'Permissions-Policy', 3],
-    ['x-frame-options', 'X-Frame-Options', 2]
-  ];
-  for (const [header, label, weight] of hardeningHeaders) {
-    if (headerPresent(headers, header)) {
-      add(`header-${header}`, `${label} set`, 'good', `${label} is present.`, 'hardening', weight, headerCheck(headers, header));
-    }
+  if (readable && !page.truncated && !policies.privacy) {
+    add('privacy-link', 'Privacy link not found', 'info', 'No matching privacy link appeared in the fetched HTML.', 'transparency');
   }
-
-  if (siteLinks.privacy) {
-    add('privacy-link', 'Privacy policy linked', 'good', `The site links to a privacy page (${siteLinks.privacy.href}).`, 'transparency', 10, siteLinks.privacy.href);
-  } else {
-    add('privacy-link', 'No privacy policy link', 'bad', 'No privacy policy link was found on the homepage. That is a serious transparency gap.', 'transparency', 12, '');
-  }
-
-  if (siteLinks.terms) {
-    add('terms-link', 'Terms linked', 'good', 'The site links to terms or conditions.', 'transparency', 5, siteLinks.terms.href);
-  } else {
-    add('terms-link', 'No terms link', 'warn', 'No terms of service link was found on the homepage.', 'transparency', 4, '');
-  }
-
-  if (siteLinks.contact) {
-    add('contact-link', 'Contact route', 'good', 'A contact or support page is linked.', 'transparency', 5, siteLinks.contact.href);
-  } else {
-    add('contact-link', 'No contact link', 'warn', 'No obvious contact route was found on the homepage.', 'transparency', 4, '');
-  }
-
-  if (siteLinks.about) {
-    add('about-link', 'About/company info', 'good', 'An about or company page is linked.', 'transparency', 4, siteLinks.about.href);
-  }
-
+  if (page.truncated || !readable) add('coverage', 'Limited page coverage', 'warn',
+    readable ? 'Only part of the response was read.' : 'This response did not provide readable page content for the checks.', 'reliability');
   if (domainAge.found) {
-    const years = domainAge.ageYears;
-    if (domainAge.ageDays >= 730) {
-      add('domain-age', 'Established domain', 'good', `The domain was registered ${years} years ago (${domainAge.registeredAt.slice(0, 10)}).`, 'reputation', 10, domainAge.registrar || '');
-    } else if (domainAge.ageDays >= 365) {
-      add('domain-age', 'Domain over one year old', 'good', `The domain is about ${years} years old.`, 'reputation', 6, domainAge.registeredAt.slice(0, 10));
-    } else if (domainAge.ageDays < 180) {
-      add('domain-age', 'Recently registered domain', 'warn', `The domain is only about ${domainAge.ageDays} days old. New domains deserve extra caution.`, 'reputation', 12, domainAge.registeredAt.slice(0, 10));
-    } else {
-      add('domain-age', 'Young domain', 'warn', `The domain is about ${years} years old.`, 'reputation', 5, domainAge.registeredAt.slice(0, 10));
-    }
-  } else {
-    add('domain-age', 'Domain age unavailable', 'warn', 'Registration data could not be retrieved, so domain history was not scored.', 'reputation', 0, domainAge.reason || '');
+    add('domain-age', 'Domain registration date', 'info',
+      'Registration records describe the domain. They do not verify the identity of the current operator.',
+      'registration', domainAge.registeredAt);
   }
 
-  if (trackers.length) {
-    add('trackers', 'Third-party trackers', 'warn', `Detected ${trackers.length} common tracker${trackers.length === 1 ? '' : 's'}: ${trackers.join(', ')}.`, 'privacy', Math.min(3 + trackers.length * 2, 14), trackers.join(', '));
-  } else {
-    add('trackers', 'No common trackers detected', 'good', 'No well-known analytics or advertising scripts were detected in the page source.', 'privacy', 4, '');
+  const securityHeaders = {
+    hsts: https && /(?:^|;)\s*max-age\s*=\s*[1-9]\d*\b/i.test(headers['strict-transport-security'] || ''),
+    csp: Boolean(headers['content-security-policy']),
+    xContentTypeOptions: /^nosniff$/i.test(headers['x-content-type-options'] || '')
+  };
+  if (securityHeaders.hsts || securityHeaders.csp || securityHeaders.xContentTypeOptions) {
+    add('response-headers', 'Security directives observed', 'info', 'Browser security directives were present on the response.',
+      'hardening', [['HSTS', securityHeaders.hsts], ['CSP', securityHeaders.csp], ['nosniff', securityHeaders.xContentTypeOptions]]
+        .filter(([, value]) => value).map(([name]) => name).join(', '));
   }
-
-  if (mixedContent > 0) {
-    add('mixed-content', 'Mixed content', 'warn', `${mixedContent} HTTP resource reference${mixedContent === 1 ? '' : 's'} found on an HTTPS page.`, 'transport', 6, '');
-  }
-
-  if (!page.ok) {
-    add('status', `HTTP ${page.status}`, 'bad', `The homepage returned HTTP ${page.status}.`, 'availability', 15, '');
-  } else {
-    add('status', 'Page loads successfully', 'good', `The homepage returned HTTP ${page.status}.`, 'availability', 4, '');
-  }
-
-  if (text.length < 500) {
-    add('content', 'Thin homepage content', 'warn', 'The homepage has very little readable content, which makes verification harder.', 'transparency', 4, '');
-  } else {
-    add('content', 'Readable homepage content', 'good', `About ${text.length.toLocaleString('en-US')} characters of readable content were found.`, 'transparency', 2, '');
-  }
-
-  if (headerPresent(headers, 'x-powered-by')) {
-    add('powered-by', 'Server software disclosed', 'warn', 'The server reveals its framework or version in a response header.', 'hardening', 2, headerCheck(headers, 'x-powered-by'));
-  }
-
-  const score = scoreWebsiteSignals(signals);
-  const publicSignals = stripInternalFields(signals).sort(
-    (a, b) => (a.status === 'good' ? 1 : 0) - (b.status === 'good' ? 1 : 0)
-  );
-
-  const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  const pageTitle = titleMatch ? htmlToText(titleMatch[1]).slice(0, 140) : null;
-
-  const summary = summarizeFindings({ subject: `The website ${domain}`, score, signals: publicSignals });
-
+  const titleMatch = readable ? /<title[^>]*>([\s\S]*?)<\/title>/i.exec(page.text) : null;
+  const checks = signals.some(signal => signal.status === 'bad' || signal.id === 'redirect-host');
   return {
-    type: 'website',
-    title: 'Website credibility assessment',
-    score,
-    scoreLabel: trustLabel(score),
-    verdict:
-      score >= 75
-        ? 'Stronger trust signals'
-        : score >= 50
-          ? 'Mixed trust signals'
-          : 'Weak trust signals',
-    confidence: domainAge.found && text.length > 800 ? 'high' : 'medium',
-    summary,
-    takeaways: deterministicTakeaways(publicSignals),
-    signals: publicSignals,
-    metrics: {
-      domain,
-      finalUrl: page.finalUrl,
-      pageTitle,
-      status: page.status,
-      https: isHttps,
-      redirects: page.redirects,
-      server: headers.server || null,
-      poweredBy: headers['x-powered-by'] || null,
-      securityHeaders: {
-        hsts: Boolean(headers['strict-transport-security']),
-        csp: Boolean(headers['content-security-policy']),
-        xContentTypeOptions: Boolean(headers['x-content-type-options']),
-        referrerPolicy: Boolean(headers['referrer-policy']),
-        permissionsPolicy: Boolean(headers['permissions-policy']),
-        xFrameOptions: Boolean(headers['x-frame-options'])
-      },
-      domainAge: domainAge.found
-        ? {
-            registeredAt: domainAge.registeredAt,
-            ageDays: domainAge.ageDays,
-            ageYears: domainAge.ageYears,
-            registrar: domainAge.registrar
-          }
-        : { available: false, reason: domainAge.reason },
-      links: {
-        privacy: siteLinks.privacy?.href || null,
-        terms: siteLinks.terms?.href || null,
-        contact: siteLinks.contact?.href || null,
-        about: siteLinks.about?.href || null,
-        total: linkCount
-      },
-      trackers,
-      mixedContent,
-      contentLength: text.length,
-      sourceType: 'url'
-    },
-    caveat:
-      'Automated checks can be fooled by young-but-legitimate sites, cloaking, or missing headers on otherwise safe services. Treat this as one signal, not a verdict.',
-    sourceText: text.slice(0, 8000)
+    type: 'website', title: 'Website evidence', score: null, scoreLabel: null,
+    verdict: checks ? 'Signals to review' : readable ? 'Public signals observed' : 'Limited evidence',
+    confidence: readable && !page.truncated ? 'medium' : 'low',
+    summary: `Reviewed the public response from ${domain}. ${checks ? 'Review the flagged addresses and connection details.' : 'Verify the operator independently before sharing information.'}`,
+    takeaways: signals.filter(signal => signal.status === 'bad' || signal.status === 'warn').slice(0, 4).map(signal => signal.title),
+    signals,
+    metrics: { domain, finalUrl: finalUrl.href, pageTitle: titleMatch ? htmlToText(titleMatch[1]).slice(0, 140) : null,
+      status: page.status, https, redirects: page.redirects, securityHeaders,
+      domainAge: domainAge.found ? domainAge : { available: false, reason: domainAge.reason }, links: { ...policies, total: links.length },
+      coverage: readable ? (page.truncated ? 'partial' : 'page-response') : 'headers-only', sourceType: 'url' },
+    caveat: 'One public response cannot establish trustworthiness. The check does not execute scripts or inspect your browser session.'
   };
 }

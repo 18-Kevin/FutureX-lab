@@ -1,0 +1,2780 @@
+{
+  "inputSha256": "80415a8e3999a89cc387d0d3d5aee5e24b4e3924cf328edaa3ae61293f21a45a",
+  "sms": {
+    "selected": "subword-fusion",
+    "enabled": true,
+    "gates": {
+      "independentF1": true,
+      "independentFalsePositives": true,
+      "independentFalseReassurance": true,
+      "groupedFalsePositives": true,
+      "groupedFalseReassurance": true
+    },
+    "partition": {
+      "groups": 17043,
+      "largestCampaign": 869,
+      "externalOverlapRemoved": 106,
+      "validationOverlapRemoved": 6,
+      "trainValidationOverlap": 0,
+      "trainTestOverlap": 0,
+      "validationTestOverlap": 0,
+      "externalOverlap": 0,
+      "sizes": {
+        "train": {
+          "uci": {
+            "positive": 383,
+            "benign": 3011
+          },
+          "imc": {
+            "positive": 9183,
+            "benign": 0
+          },
+          "scenario-train": {
+            "positive": 403,
+            "benign": 686
+          }
+        },
+        "validation": {
+          "uci": {
+            "positive": 108,
+            "benign": 843
+          },
+          "imc": {
+            "positive": 3317,
+            "benign": 0
+          },
+          "scenario-validation": {
+            "positive": 59,
+            "benign": 96
+          }
+        },
+        "test": {
+          "uci": {
+            "positive": 95,
+            "benign": 646
+          },
+          "imc": {
+            "positive": 2311,
+            "benign": 0
+          }
+        },
+        "external": {
+          "scenario-test": {
+            "positive": 140,
+            "benign": 205
+          }
+        }
+      }
+    },
+    "architectures": [
+      {
+        "architecture": "semantic",
+        "validation": {
+          "tp": 1492,
+          "tn": 916,
+          "fp": 23,
+          "fn": 1992,
+          "precision": 0.9848184818481848,
+          "recall": 0.42824339839265213,
+          "f1": 0.5969193838767753,
+          "specificity": 0.9755058572949947,
+          "falsePositiveRate": 0.024494142705005273,
+          "falseNegativeRate": 0.5717566016073479,
+          "accuracy": 0.5444268595975582,
+          "n": 4423,
+          "positives": 3484,
+          "negatives": 939,
+          "precision95": [
+            0.9773,
+            0.9899
+          ],
+          "recall95": [
+            0.4119,
+            0.4447
+          ],
+          "uncertain": 2905,
+          "uncertainMalicious": 1992,
+          "falseReassurance": 0,
+          "benignLow": 3
+        },
+        "validationBrier": 0.09885913382450824,
+        "validationEce": 0.03956012983971839,
+        "calibrationN": 3866,
+        "thresholds": {
+          "low": 0.24,
+          "high": 0.78
+        },
+        "weights": 25,
+        "test": {
+          "before": {
+            "tp": 780,
+            "tn": 646,
+            "fp": 0,
+            "fn": 1626,
+            "precision": 1,
+            "recall": 0.32418952618453867,
+            "f1": 0.4896421845574388,
+            "specificity": 1,
+            "falsePositiveRate": 0,
+            "falseNegativeRate": 0.6758104738154613,
+            "accuracy": 0.4672346002621232,
+            "n": 3052,
+            "positives": 2406,
+            "negatives": 646,
+            "precision95": [
+              0.9951,
+              1
+            ],
+            "recall95": [
+              0.3058,
+              0.3432
+            ],
+            "uncertain": 82,
+            "uncertainMalicious": 49,
+            "falseReassurance": 1577,
+            "benignLow": 613
+          },
+          "after": {
+            "tp": 904,
+            "tn": 622,
+            "fp": 24,
+            "fn": 1502,
+            "precision": 0.9741379310344828,
+            "recall": 0.37572734829592686,
+            "f1": 0.5422915416916617,
+            "specificity": 0.9628482972136223,
+            "falsePositiveRate": 0.037151702786377694,
+            "falseNegativeRate": 0.6242726517040731,
+            "accuracy": 0.5,
+            "n": 3052,
+            "positives": 2406,
+            "negatives": 646,
+            "precision95": [
+              0.9618,
+              0.9826
+            ],
+            "recall95": [
+              0.3566,
+              0.3953
+            ],
+            "uncertain": 2123,
+            "uncertainMalicious": 1501,
+            "falseReassurance": 1,
+            "benignLow": 0
+          },
+          "bySource": {
+            "uci": {
+              "before": {
+                "tp": 94,
+                "tn": 646,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1,
+                "recall": 0.9894736842105263,
+                "f1": 0.9947089947089947,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.010526315789473717,
+                "accuracy": 0.9986504723346828,
+                "n": 741,
+                "positives": 95,
+                "negatives": 646,
+                "precision95": [
+                  0.9607,
+                  1
+                ],
+                "recall95": [
+                  0.9428,
+                  0.9981
+                ],
+                "uncertain": 33,
+                "uncertainMalicious": 0,
+                "falseReassurance": 1,
+                "benignLow": 613
+              },
+              "after": {
+                "tp": 31,
+                "tn": 622,
+                "fp": 24,
+                "fn": 64,
+                "precision": 0.5636363636363636,
+                "recall": 0.3263157894736842,
+                "f1": 0.41333333333333333,
+                "specificity": 0.9628482972136223,
+                "falsePositiveRate": 0.037151702786377694,
+                "falseNegativeRate": 0.6736842105263158,
+                "accuracy": 0.8812415654520918,
+                "n": 741,
+                "positives": 95,
+                "negatives": 646,
+                "precision95": [
+                  0.4327,
+                  0.6863
+                ],
+                "recall95": [
+                  0.2404,
+                  0.4257
+                ],
+                "uncertain": 686,
+                "uncertainMalicious": 64,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "imc": {
+              "before": {
+                "tp": 686,
+                "tn": 0,
+                "fp": 0,
+                "fn": 1625,
+                "precision": null,
+                "recall": 0.29684119428818695,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.703158805711813,
+                "accuracy": 0.29684119428818695,
+                "n": 2311,
+                "positives": 2311,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.2786,
+                  0.3158
+                ],
+                "uncertain": 49,
+                "uncertainMalicious": 49,
+                "falseReassurance": 1576,
+                "benignLow": 0
+              },
+              "after": {
+                "tp": 873,
+                "tn": 0,
+                "fp": 0,
+                "fn": 1438,
+                "precision": null,
+                "recall": 0.3777585460839463,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.6222414539160537,
+                "accuracy": 0.3777585460839463,
+                "n": 2311,
+                "positives": 2311,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.3582,
+                  0.3977
+                ],
+                "uncertain": 1437,
+                "uncertainMalicious": 1437,
+                "falseReassurance": 1,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 2665,
+          "brier": 0.1039828272069269,
+          "ece": 0.04156907765559269,
+          "harmful": {
+            "delivery": {
+              "positives": 198,
+              "priorLow": 116,
+              "candidateLow": 0
+            },
+            "others": {
+              "positives": 593,
+              "priorLow": 448,
+              "candidateLow": 0
+            },
+            "spam": {
+              "positives": 158,
+              "priorLow": 101,
+              "candidateLow": 0
+            },
+            "banking": {
+              "positives": 804,
+              "priorLow": 552,
+              "candidateLow": 0
+            },
+            "government": {
+              "positives": 280,
+              "priorLow": 199,
+              "candidateLow": 0
+            },
+            "wrong number": {
+              "positives": 36,
+              "priorLow": 34,
+              "candidateLow": 1
+            },
+            "telecom": {
+              "positives": 232,
+              "priorLow": 116,
+              "candidateLow": 0
+            },
+            "hey mum/dad": {
+              "positives": 10,
+              "priorLow": 10,
+              "candidateLow": 0
+            }
+          },
+          "latencyMs": {
+            "collect": {
+              "p50": 0.049,
+              "p95": 0.163
+            },
+            "modelAndDecision": {
+              "p50": 0.002,
+              "p95": 0.003
+            }
+          }
+        },
+        "external": {
+          "before": {
+            "tp": 43,
+            "tn": 197,
+            "fp": 8,
+            "fn": 97,
+            "precision": 0.8431372549019608,
+            "recall": 0.30714285714285716,
+            "f1": 0.45026178010471213,
+            "specificity": 0.9609756097560975,
+            "falsePositiveRate": 0.039024390243902474,
+            "falseNegativeRate": 0.6928571428571428,
+            "accuracy": 0.6956521739130435,
+            "n": 345,
+            "positives": 140,
+            "negatives": 205,
+            "precision95": [
+              0.7199,
+              0.9183
+            ],
+            "recall95": [
+              0.2367,
+              0.3879
+            ],
+            "uncertain": 27,
+            "uncertainMalicious": 4,
+            "falseReassurance": 93,
+            "benignLow": 174
+          },
+          "after": {
+            "tp": 75,
+            "tn": 190,
+            "fp": 15,
+            "fn": 65,
+            "precision": 0.8333333333333334,
+            "recall": 0.5357142857142857,
+            "f1": 0.6521739130434783,
+            "specificity": 0.926829268292683,
+            "falsePositiveRate": 0.07317073170731703,
+            "falseNegativeRate": 0.4642857142857143,
+            "accuracy": 0.7681159420289855,
+            "n": 345,
+            "positives": 140,
+            "negatives": 205,
+            "precision95": [
+              0.7431,
+              0.8963
+            ],
+            "recall95": [
+              0.4533,
+              0.6163
+            ],
+            "uncertain": 255,
+            "uncertainMalicious": 65,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "scenario-test": {
+              "before": {
+                "tp": 43,
+                "tn": 197,
+                "fp": 8,
+                "fn": 97,
+                "precision": 0.8431372549019608,
+                "recall": 0.30714285714285716,
+                "f1": 0.45026178010471213,
+                "specificity": 0.9609756097560975,
+                "falsePositiveRate": 0.039024390243902474,
+                "falseNegativeRate": 0.6928571428571428,
+                "accuracy": 0.6956521739130435,
+                "n": 345,
+                "positives": 140,
+                "negatives": 205,
+                "precision95": [
+                  0.7199,
+                  0.9183
+                ],
+                "recall95": [
+                  0.2367,
+                  0.3879
+                ],
+                "uncertain": 27,
+                "uncertainMalicious": 4,
+                "falseReassurance": 93,
+                "benignLow": 174
+              },
+              "after": {
+                "tp": 75,
+                "tn": 190,
+                "fp": 15,
+                "fn": 65,
+                "precision": 0.8333333333333334,
+                "recall": 0.5357142857142857,
+                "f1": 0.6521739130434783,
+                "specificity": 0.926829268292683,
+                "falsePositiveRate": 0.07317073170731703,
+                "falseNegativeRate": 0.4642857142857143,
+                "accuracy": 0.7681159420289855,
+                "n": 345,
+                "positives": 140,
+                "negatives": 205,
+                "precision95": [
+                  0.7431,
+                  0.8963
+                ],
+                "recall95": [
+                  0.4533,
+                  0.6163
+                ],
+                "uncertain": 255,
+                "uncertainMalicious": 65,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 248,
+          "brier": 0.25306085512294785,
+          "ece": 0.24654520001636915,
+          "harmful": {
+            "smish": {
+              "positives": 140,
+              "priorLow": 93,
+              "candidateLow": 0
+            },
+            "promo": {
+              "positives": 0,
+              "priorLow": 0,
+              "candidateLow": 0
+            },
+            "normal": {
+              "positives": 0,
+              "priorLow": 0,
+              "candidateLow": 0
+            }
+          },
+          "latencyMs": {
+            "collect": {
+              "p50": 0.05,
+              "p95": 0.179
+            },
+            "modelAndDecision": {
+              "p50": 0.002,
+              "p95": 0.003
+            }
+          }
+        }
+      },
+      {
+        "architecture": "word",
+        "validation": {
+          "tp": 3155,
+          "tn": 936,
+          "fp": 3,
+          "fn": 329,
+          "precision": 0.9990500316656111,
+          "recall": 0.9055683122847302,
+          "f1": 0.9500150557061127,
+          "specificity": 0.9968051118210862,
+          "falsePositiveRate": 0.0031948881789137795,
+          "falseNegativeRate": 0.09443168771526977,
+          "accuracy": 0.9249378250056522,
+          "n": 4423,
+          "positives": 3484,
+          "negatives": 939,
+          "precision95": [
+            0.9972,
+            0.9997
+          ],
+          "recall95": [
+            0.8954,
+            0.9148
+          ],
+          "uncertain": 745,
+          "uncertainMalicious": 307,
+          "falseReassurance": 22,
+          "benignLow": 498
+        },
+        "validationBrier": 0.014977882090816649,
+        "validationEce": 0.00744449432577886,
+        "calibrationN": 3866,
+        "thresholds": {
+          "low": 0.24,
+          "high": 0.71
+        },
+        "weights": 8192,
+        "test": {
+          "before": {
+            "tp": 780,
+            "tn": 646,
+            "fp": 0,
+            "fn": 1626,
+            "precision": 1,
+            "recall": 0.32418952618453867,
+            "f1": 0.4896421845574388,
+            "specificity": 1,
+            "falsePositiveRate": 0,
+            "falseNegativeRate": 0.6758104738154613,
+            "accuracy": 0.4672346002621232,
+            "n": 3052,
+            "positives": 2406,
+            "negatives": 646,
+            "precision95": [
+              0.9951,
+              1
+            ],
+            "recall95": [
+              0.3058,
+              0.3432
+            ],
+            "uncertain": 82,
+            "uncertainMalicious": 49,
+            "falseReassurance": 1577,
+            "benignLow": 613
+          },
+          "after": {
+            "tp": 2148,
+            "tn": 644,
+            "fp": 2,
+            "fn": 258,
+            "precision": 0.9990697674418605,
+            "recall": 0.8927680798004988,
+            "f1": 0.9429323968393328,
+            "specificity": 0.9969040247678018,
+            "falsePositiveRate": 0.003095975232198178,
+            "falseNegativeRate": 0.10723192019950123,
+            "accuracy": 0.9148099606815203,
+            "n": 3052,
+            "positives": 2406,
+            "negatives": 646,
+            "precision95": [
+              0.9966,
+              0.9997
+            ],
+            "recall95": [
+              0.8798,
+              0.9045
+            ],
+            "uncertain": 540,
+            "uncertainMalicious": 239,
+            "falseReassurance": 19,
+            "benignLow": 343
+          },
+          "bySource": {
+            "uci": {
+              "before": {
+                "tp": 94,
+                "tn": 646,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1,
+                "recall": 0.9894736842105263,
+                "f1": 0.9947089947089947,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.010526315789473717,
+                "accuracy": 0.9986504723346828,
+                "n": 741,
+                "positives": 95,
+                "negatives": 646,
+                "precision95": [
+                  0.9607,
+                  1
+                ],
+                "recall95": [
+                  0.9428,
+                  0.9981
+                ],
+                "uncertain": 33,
+                "uncertainMalicious": 0,
+                "falseReassurance": 1,
+                "benignLow": 613
+              },
+              "after": {
+                "tp": 51,
+                "tn": 644,
+                "fp": 2,
+                "fn": 44,
+                "precision": 0.9622641509433962,
+                "recall": 0.5368421052631579,
+                "f1": 0.6891891891891893,
+                "specificity": 0.9969040247678018,
+                "falsePositiveRate": 0.003095975232198178,
+                "falseNegativeRate": 0.4631578947368421,
+                "accuracy": 0.9379217273954116,
+                "n": 741,
+                "positives": 95,
+                "negatives": 646,
+                "precision95": [
+                  0.8725,
+                  0.9896
+                ],
+                "recall95": [
+                  0.4371,
+                  0.6337
+                ],
+                "uncertain": 343,
+                "uncertainMalicious": 42,
+                "falseReassurance": 2,
+                "benignLow": 343
+              }
+            },
+            "imc": {
+              "before": {
+                "tp": 686,
+                "tn": 0,
+                "fp": 0,
+                "fn": 1625,
+                "precision": null,
+                "recall": 0.29684119428818695,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.703158805711813,
+                "accuracy": 0.29684119428818695,
+                "n": 2311,
+                "positives": 2311,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.2786,
+                  0.3158
+                ],
+                "uncertain": 49,
+                "uncertainMalicious": 49,
+                "falseReassurance": 1576,
+                "benignLow": 0
+              },
+              "after": {
+                "tp": 2097,
+                "tn": 0,
+                "fp": 0,
+                "fn": 214,
+                "precision": null,
+                "recall": 0.9073993942016443,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.09260060579835572,
+                "accuracy": 0.9073993942016443,
+                "n": 2311,
+                "positives": 2311,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.8949,
+                  0.9186
+                ],
+                "uncertain": 197,
+                "uncertainMalicious": 197,
+                "falseReassurance": 17,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 2665,
+          "brier": 0.01617046776309374,
+          "ece": 0.010626890701851795,
+          "harmful": {
+            "delivery": {
+              "positives": 198,
+              "priorLow": 116,
+              "candidateLow": 0
+            },
+            "others": {
+              "positives": 593,
+              "priorLow": 448,
+              "candidateLow": 14
+            },
+            "spam": {
+              "positives": 158,
+              "priorLow": 101,
+              "candidateLow": 1
+            },
+            "banking": {
+              "positives": 804,
+              "priorLow": 552,
+              "candidateLow": 0
+            },
+            "government": {
+              "positives": 280,
+              "priorLow": 199,
+              "candidateLow": 0
+            },
+            "wrong number": {
+              "positives": 36,
+              "priorLow": 34,
+              "candidateLow": 2
+            },
+            "telecom": {
+              "positives": 232,
+              "priorLow": 116,
+              "candidateLow": 0
+            },
+            "hey mum/dad": {
+              "positives": 10,
+              "priorLow": 10,
+              "candidateLow": 0
+            }
+          },
+          "latencyMs": {
+            "collect": {
+              "p50": 0.049,
+              "p95": 0.163
+            },
+            "modelAndDecision": {
+              "p50": 0.031,
+              "p95": 0.081
+            }
+          }
+        },
+        "external": {
+          "before": {
+            "tp": 43,
+            "tn": 197,
+            "fp": 8,
+            "fn": 97,
+            "precision": 0.8431372549019608,
+            "recall": 0.30714285714285716,
+            "f1": 0.45026178010471213,
+            "specificity": 0.9609756097560975,
+            "falsePositiveRate": 0.039024390243902474,
+            "falseNegativeRate": 0.6928571428571428,
+            "accuracy": 0.6956521739130435,
+            "n": 345,
+            "positives": 140,
+            "negatives": 205,
+            "precision95": [
+              0.7199,
+              0.9183
+            ],
+            "recall95": [
+              0.2367,
+              0.3879
+            ],
+            "uncertain": 27,
+            "uncertainMalicious": 4,
+            "falseReassurance": 93,
+            "benignLow": 174
+          },
+          "after": {
+            "tp": 121,
+            "tn": 198,
+            "fp": 7,
+            "fn": 19,
+            "precision": 0.9453125,
+            "recall": 0.8642857142857143,
+            "f1": 0.9029850746268657,
+            "specificity": 0.9658536585365853,
+            "falsePositiveRate": 0.034146341463414664,
+            "falseNegativeRate": 0.13571428571428568,
+            "accuracy": 0.9246376811594202,
+            "n": 345,
+            "positives": 140,
+            "negatives": 205,
+            "precision95": [
+              0.8914,
+              0.9733
+            ],
+            "recall95": [
+              0.7977,
+              0.9114
+            ],
+            "uncertain": 133,
+            "uncertainMalicious": 19,
+            "falseReassurance": 0,
+            "benignLow": 84
+          },
+          "bySource": {
+            "scenario-test": {
+              "before": {
+                "tp": 43,
+                "tn": 197,
+                "fp": 8,
+                "fn": 97,
+                "precision": 0.8431372549019608,
+                "recall": 0.30714285714285716,
+                "f1": 0.45026178010471213,
+                "specificity": 0.9609756097560975,
+                "falsePositiveRate": 0.039024390243902474,
+                "falseNegativeRate": 0.6928571428571428,
+                "accuracy": 0.6956521739130435,
+                "n": 345,
+                "positives": 140,
+                "negatives": 205,
+                "precision95": [
+                  0.7199,
+                  0.9183
+                ],
+                "recall95": [
+                  0.2367,
+                  0.3879
+                ],
+                "uncertain": 27,
+                "uncertainMalicious": 4,
+                "falseReassurance": 93,
+                "benignLow": 174
+              },
+              "after": {
+                "tp": 121,
+                "tn": 198,
+                "fp": 7,
+                "fn": 19,
+                "precision": 0.9453125,
+                "recall": 0.8642857142857143,
+                "f1": 0.9029850746268657,
+                "specificity": 0.9658536585365853,
+                "falsePositiveRate": 0.034146341463414664,
+                "falseNegativeRate": 0.13571428571428568,
+                "accuracy": 0.9246376811594202,
+                "n": 345,
+                "positives": 140,
+                "negatives": 205,
+                "precision95": [
+                  0.8914,
+                  0.9733
+                ],
+                "recall95": [
+                  0.7977,
+                  0.9114
+                ],
+                "uncertain": 133,
+                "uncertainMalicious": 19,
+                "falseReassurance": 0,
+                "benignLow": 84
+              }
+            }
+          },
+          "scored": 248,
+          "brier": 0.06307156721558783,
+          "ece": 0.08281952086634431,
+          "harmful": {
+            "smish": {
+              "positives": 140,
+              "priorLow": 93,
+              "candidateLow": 0
+            },
+            "promo": {
+              "positives": 0,
+              "priorLow": 0,
+              "candidateLow": 0
+            },
+            "normal": {
+              "positives": 0,
+              "priorLow": 0,
+              "candidateLow": 0
+            }
+          },
+          "latencyMs": {
+            "collect": {
+              "p50": 0.05,
+              "p95": 0.179
+            },
+            "modelAndDecision": {
+              "p50": 0.012,
+              "p95": 0.048
+            }
+          }
+        }
+      },
+      {
+        "architecture": "subword-fusion",
+        "validation": {
+          "tp": 3181,
+          "tn": 934,
+          "fp": 5,
+          "fn": 303,
+          "precision": 0.9984306340238543,
+          "recall": 0.9130309988518944,
+          "f1": 0.9538230884557721,
+          "specificity": 0.9946751863684771,
+          "falsePositiveRate": 0.005324813631522929,
+          "falseNegativeRate": 0.08696900114810557,
+          "accuracy": 0.9303640063305448,
+          "n": 4423,
+          "positives": 3484,
+          "negatives": 939,
+          "precision95": [
+            0.9963,
+            0.9993
+          ],
+          "recall95": [
+            0.9032,
+            0.9219
+          ],
+          "uncertain": 710,
+          "uncertainMalicious": 283,
+          "falseReassurance": 20,
+          "benignLow": 507
+        },
+        "validationBrier": 0.012163784412071155,
+        "validationEce": 0.005484357219344594,
+        "calibrationN": 3866,
+        "thresholds": {
+          "low": 0.24,
+          "high": 0.72
+        },
+        "weights": 16402,
+        "test": {
+          "before": {
+            "tp": 780,
+            "tn": 646,
+            "fp": 0,
+            "fn": 1626,
+            "precision": 1,
+            "recall": 0.32418952618453867,
+            "f1": 0.4896421845574388,
+            "specificity": 1,
+            "falsePositiveRate": 0,
+            "falseNegativeRate": 0.6758104738154613,
+            "accuracy": 0.4672346002621232,
+            "n": 3052,
+            "positives": 2406,
+            "negatives": 646,
+            "precision95": [
+              0.9951,
+              1
+            ],
+            "recall95": [
+              0.3058,
+              0.3432
+            ],
+            "uncertain": 82,
+            "uncertainMalicious": 49,
+            "falseReassurance": 1577,
+            "benignLow": 613
+          },
+          "after": {
+            "tp": 2170,
+            "tn": 643,
+            "fp": 3,
+            "fn": 236,
+            "precision": 0.9986194201564658,
+            "recall": 0.9019118869492935,
+            "f1": 0.9478051976414065,
+            "specificity": 0.9953560371517027,
+            "falsePositiveRate": 0.004643962848297267,
+            "falseNegativeRate": 0.09808811305070653,
+            "accuracy": 0.9216906946264745,
+            "n": 3052,
+            "positives": 2406,
+            "negatives": 646,
+            "precision95": [
+              0.9959,
+              0.9995
+            ],
+            "recall95": [
+              0.8894,
+              0.9132
+            ],
+            "uncertain": 510,
+            "uncertainMalicious": 223,
+            "falseReassurance": 13,
+            "benignLow": 356
+          },
+          "bySource": {
+            "uci": {
+              "before": {
+                "tp": 94,
+                "tn": 646,
+                "fp": 0,
+                "fn": 1,
+                "precision": 1,
+                "recall": 0.9894736842105263,
+                "f1": 0.9947089947089947,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.010526315789473717,
+                "accuracy": 0.9986504723346828,
+                "n": 741,
+                "positives": 95,
+                "negatives": 646,
+                "precision95": [
+                  0.9607,
+                  1
+                ],
+                "recall95": [
+                  0.9428,
+                  0.9981
+                ],
+                "uncertain": 33,
+                "uncertainMalicious": 0,
+                "falseReassurance": 1,
+                "benignLow": 613
+              },
+              "after": {
+                "tp": 54,
+                "tn": 643,
+                "fp": 3,
+                "fn": 41,
+                "precision": 0.9473684210526315,
+                "recall": 0.5684210526315789,
+                "f1": 0.7105263157894737,
+                "specificity": 0.9953560371517027,
+                "falsePositiveRate": 0.004643962848297267,
+                "falseNegativeRate": 0.43157894736842106,
+                "accuracy": 0.9406207827260459,
+                "n": 741,
+                "positives": 95,
+                "negatives": 646,
+                "precision95": [
+                  0.8563,
+                  0.9819
+                ],
+                "recall95": [
+                  0.4681,
+                  0.6634
+                ],
+                "uncertain": 327,
+                "uncertainMalicious": 40,
+                "falseReassurance": 1,
+                "benignLow": 356
+              }
+            },
+            "imc": {
+              "before": {
+                "tp": 686,
+                "tn": 0,
+                "fp": 0,
+                "fn": 1625,
+                "precision": null,
+                "recall": 0.29684119428818695,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.703158805711813,
+                "accuracy": 0.29684119428818695,
+                "n": 2311,
+                "positives": 2311,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.2786,
+                  0.3158
+                ],
+                "uncertain": 49,
+                "uncertainMalicious": 49,
+                "falseReassurance": 1576,
+                "benignLow": 0
+              },
+              "after": {
+                "tp": 2116,
+                "tn": 0,
+                "fp": 0,
+                "fn": 195,
+                "precision": null,
+                "recall": 0.9156209433145824,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.08437905668541756,
+                "accuracy": 0.9156209433145824,
+                "n": 2311,
+                "positives": 2311,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.9036,
+                  0.9263
+                ],
+                "uncertain": 183,
+                "uncertainMalicious": 183,
+                "falseReassurance": 12,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 2665,
+          "brier": 0.011407667113291558,
+          "ece": 0.00897855756016466,
+          "harmful": {
+            "delivery": {
+              "positives": 198,
+              "priorLow": 116,
+              "candidateLow": 1
+            },
+            "others": {
+              "positives": 593,
+              "priorLow": 448,
+              "candidateLow": 6
+            },
+            "spam": {
+              "positives": 158,
+              "priorLow": 101,
+              "candidateLow": 2
+            },
+            "banking": {
+              "positives": 804,
+              "priorLow": 552,
+              "candidateLow": 0
+            },
+            "government": {
+              "positives": 280,
+              "priorLow": 199,
+              "candidateLow": 0
+            },
+            "wrong number": {
+              "positives": 36,
+              "priorLow": 34,
+              "candidateLow": 2
+            },
+            "telecom": {
+              "positives": 232,
+              "priorLow": 116,
+              "candidateLow": 0
+            },
+            "hey mum/dad": {
+              "positives": 10,
+              "priorLow": 10,
+              "candidateLow": 1
+            }
+          },
+          "latencyMs": {
+            "collect": {
+              "p50": 0.049,
+              "p95": 0.163
+            },
+            "modelAndDecision": {
+              "p50": 0.156,
+              "p95": 0.411
+            }
+          }
+        },
+        "external": {
+          "before": {
+            "tp": 43,
+            "tn": 197,
+            "fp": 8,
+            "fn": 97,
+            "precision": 0.8431372549019608,
+            "recall": 0.30714285714285716,
+            "f1": 0.45026178010471213,
+            "specificity": 0.9609756097560975,
+            "falsePositiveRate": 0.039024390243902474,
+            "falseNegativeRate": 0.6928571428571428,
+            "accuracy": 0.6956521739130435,
+            "n": 345,
+            "positives": 140,
+            "negatives": 205,
+            "precision95": [
+              0.7199,
+              0.9183
+            ],
+            "recall95": [
+              0.2367,
+              0.3879
+            ],
+            "uncertain": 27,
+            "uncertainMalicious": 4,
+            "falseReassurance": 93,
+            "benignLow": 174
+          },
+          "after": {
+            "tp": 124,
+            "tn": 196,
+            "fp": 9,
+            "fn": 16,
+            "precision": 0.9323308270676691,
+            "recall": 0.8857142857142857,
+            "f1": 0.9084249084249083,
+            "specificity": 0.9560975609756097,
+            "falsePositiveRate": 0.04390243902439028,
+            "falseNegativeRate": 0.11428571428571432,
+            "accuracy": 0.927536231884058,
+            "n": 345,
+            "positives": 140,
+            "negatives": 205,
+            "precision95": [
+              0.8764,
+              0.964
+            ],
+            "recall95": [
+              0.8224,
+              0.9284
+            ],
+            "uncertain": 122,
+            "uncertainMalicious": 16,
+            "falseReassurance": 0,
+            "benignLow": 90
+          },
+          "bySource": {
+            "scenario-test": {
+              "before": {
+                "tp": 43,
+                "tn": 197,
+                "fp": 8,
+                "fn": 97,
+                "precision": 0.8431372549019608,
+                "recall": 0.30714285714285716,
+                "f1": 0.45026178010471213,
+                "specificity": 0.9609756097560975,
+                "falsePositiveRate": 0.039024390243902474,
+                "falseNegativeRate": 0.6928571428571428,
+                "accuracy": 0.6956521739130435,
+                "n": 345,
+                "positives": 140,
+                "negatives": 205,
+                "precision95": [
+                  0.7199,
+                  0.9183
+                ],
+                "recall95": [
+                  0.2367,
+                  0.3879
+                ],
+                "uncertain": 27,
+                "uncertainMalicious": 4,
+                "falseReassurance": 93,
+                "benignLow": 174
+              },
+              "after": {
+                "tp": 124,
+                "tn": 196,
+                "fp": 9,
+                "fn": 16,
+                "precision": 0.9323308270676691,
+                "recall": 0.8857142857142857,
+                "f1": 0.9084249084249083,
+                "specificity": 0.9560975609756097,
+                "falsePositiveRate": 0.04390243902439028,
+                "falseNegativeRate": 0.11428571428571432,
+                "accuracy": 0.927536231884058,
+                "n": 345,
+                "positives": 140,
+                "negatives": 205,
+                "precision95": [
+                  0.8764,
+                  0.964
+                ],
+                "recall95": [
+                  0.8224,
+                  0.9284
+                ],
+                "uncertain": 122,
+                "uncertainMalicious": 16,
+                "falseReassurance": 0,
+                "benignLow": 90
+              }
+            }
+          },
+          "scored": 248,
+          "brier": 0.05974943471836807,
+          "ece": 0.07607275113765516,
+          "harmful": {
+            "smish": {
+              "positives": 140,
+              "priorLow": 93,
+              "candidateLow": 0
+            },
+            "promo": {
+              "positives": 0,
+              "priorLow": 0,
+              "candidateLow": 0
+            },
+            "normal": {
+              "positives": 0,
+              "priorLow": 0,
+              "candidateLow": 0
+            }
+          },
+          "latencyMs": {
+            "collect": {
+              "p50": 0.05,
+              "p95": 0.179
+            },
+            "modelAndDecision": {
+              "p50": 0.084,
+              "p95": 0.253
+            }
+          }
+        }
+      }
+    ],
+    "shipped": {
+      "test": {
+        "tp": 2170,
+        "tn": 643,
+        "fp": 3,
+        "fn": 236,
+        "precision": 0.9986194201564658,
+        "recall": 0.9019118869492935,
+        "f1": 0.9478051976414065,
+        "specificity": 0.9953560371517027,
+        "falsePositiveRate": 0.004643962848297267,
+        "falseNegativeRate": 0.09808811305070653,
+        "accuracy": 0.9216906946264745,
+        "n": 3052,
+        "positives": 2406,
+        "negatives": 646,
+        "precision95": [
+          0.9959,
+          0.9995
+        ],
+        "recall95": [
+          0.8894,
+          0.9132
+        ],
+        "uncertain": 510,
+        "uncertainMalicious": 223,
+        "falseReassurance": 13,
+        "benignLow": 356
+      },
+      "external": {
+        "tp": 124,
+        "tn": 196,
+        "fp": 9,
+        "fn": 16,
+        "precision": 0.9323308270676691,
+        "recall": 0.8857142857142857,
+        "f1": 0.9084249084249083,
+        "specificity": 0.9560975609756097,
+        "falsePositiveRate": 0.04390243902439028,
+        "falseNegativeRate": 0.11428571428571432,
+        "accuracy": 0.927536231884058,
+        "n": 345,
+        "positives": 140,
+        "negatives": 205,
+        "precision95": [
+          0.8764,
+          0.964
+        ],
+        "recall95": [
+          0.8224,
+          0.9284
+        ],
+        "uncertain": 122,
+        "uncertainMalicious": 16,
+        "falseReassurance": 0,
+        "benignLow": 90
+      }
+    }
+  },
+  "email": {
+    "selected": "subword-fusion",
+    "enabled": true,
+    "gates": {
+      "independentF1": true,
+      "independentFalsePositives": true,
+      "independentFalseReassurance": true,
+      "groupedFalsePositives": true,
+      "groupedFalseReassurance": true
+    },
+    "partition": {
+      "groups": 1693,
+      "largestCampaign": 3628,
+      "externalOverlapRemoved": 3624,
+      "validationOverlapRemoved": 0,
+      "trainValidationOverlap": 0,
+      "trainTestOverlap": 0,
+      "validationTestOverlap": 0,
+      "externalOverlap": 0,
+      "sizes": {
+        "train": {
+          "nazario": {
+            "positive": 948,
+            "benign": 0
+          },
+          "university": {
+            "positive": 72,
+            "benign": 19
+          },
+          "spamassassin": {
+            "positive": 0,
+            "benign": 379
+          }
+        },
+        "validation": {
+          "nazario": {
+            "positive": 237,
+            "benign": 0
+          },
+          "spamassassin": {
+            "positive": 0,
+            "benign": 118
+          },
+          "university": {
+            "positive": 8,
+            "benign": 8
+          }
+        },
+        "test": {
+          "nazario": {
+            "positive": 212,
+            "benign": 0
+          },
+          "university": {
+            "positive": 16,
+            "benign": 6
+          },
+          "spamassassin": {
+            "positive": 0,
+            "benign": 89
+          }
+        },
+        "external": {
+          "private": {
+            "positive": 18,
+            "benign": 29
+          }
+        }
+      }
+    },
+    "architectures": [
+      {
+        "architecture": "semantic",
+        "validation": {
+          "tp": 1,
+          "tn": 8,
+          "fp": 0,
+          "fn": 7,
+          "precision": 1,
+          "recall": 0.125,
+          "f1": 0.2222222222222222,
+          "specificity": 1,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.875,
+          "accuracy": 0.5625,
+          "n": 16,
+          "positives": 8,
+          "negatives": 8,
+          "precision95": [
+            0.2065,
+            1
+          ],
+          "recall95": [
+            0.0224,
+            0.4709
+          ],
+          "uncertain": 15,
+          "uncertainMalicious": 7,
+          "falseReassurance": 0,
+          "benignLow": 0
+        },
+        "validationBrier": 0.2342678395748027,
+        "validationEce": 0.20416401992654007,
+        "calibrationN": 12,
+        "thresholds": {
+          "low": 0.24,
+          "high": 0.72
+        },
+        "weights": 29,
+        "test": {
+          "before": {
+            "tp": 41,
+            "tn": 89,
+            "fp": 6,
+            "fn": 187,
+            "precision": 0.8723404255319149,
+            "recall": 0.17982456140350878,
+            "f1": 0.2981818181818182,
+            "specificity": 0.9368421052631579,
+            "falsePositiveRate": 0.06315789473684208,
+            "falseNegativeRate": 0.8201754385964912,
+            "accuracy": 0.4024767801857585,
+            "n": 323,
+            "positives": 228,
+            "negatives": 95,
+            "precision95": [
+              0.7483,
+              0.9402
+            ],
+            "recall95": [
+              0.1354,
+              0.2348
+            ],
+            "uncertain": 70,
+            "uncertainMalicious": 49,
+            "falseReassurance": 138,
+            "benignLow": 68
+          },
+          "after": {
+            "tp": 16,
+            "tn": 92,
+            "fp": 3,
+            "fn": 212,
+            "precision": 0.8421052631578947,
+            "recall": 0.07017543859649122,
+            "f1": 0.12955465587044532,
+            "specificity": 0.968421052631579,
+            "falsePositiveRate": 0.03157894736842104,
+            "falseNegativeRate": 0.9298245614035088,
+            "accuracy": 0.33436532507739936,
+            "n": 323,
+            "positives": 228,
+            "negatives": 95,
+            "precision95": [
+              0.6243,
+              0.9448
+            ],
+            "recall95": [
+              0.0437,
+              0.1109
+            ],
+            "uncertain": 304,
+            "uncertainMalicious": 212,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "nazario": {
+              "before": {
+                "tp": 39,
+                "tn": 0,
+                "fp": 0,
+                "fn": 173,
+                "precision": null,
+                "recall": 0.18396226415094338,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.8160377358490566,
+                "accuracy": 0.18396226415094338,
+                "n": 212,
+                "positives": 212,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.1376,
+                  0.2416
+                ],
+                "uncertain": 42,
+                "uncertainMalicious": 42,
+                "falseReassurance": 131,
+                "benignLow": 0
+              },
+              "after": {
+                "tp": 15,
+                "tn": 0,
+                "fp": 0,
+                "fn": 197,
+                "precision": null,
+                "recall": 0.07075471698113207,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.9292452830188679,
+                "accuracy": 0.07075471698113207,
+                "n": 212,
+                "positives": 212,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.0433,
+                  0.1134
+                ],
+                "uncertain": 197,
+                "uncertainMalicious": 197,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "university": {
+              "before": {
+                "tp": 2,
+                "tn": 6,
+                "fp": 0,
+                "fn": 14,
+                "precision": 1,
+                "recall": 0.125,
+                "f1": 0.2222222222222222,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.875,
+                "accuracy": 0.36363636363636365,
+                "n": 22,
+                "positives": 16,
+                "negatives": 6,
+                "precision95": [
+                  0.3424,
+                  1
+                ],
+                "recall95": [
+                  0.035,
+                  0.3602
+                ],
+                "uncertain": 7,
+                "uncertainMalicious": 7,
+                "falseReassurance": 7,
+                "benignLow": 6
+              },
+              "after": {
+                "tp": 1,
+                "tn": 6,
+                "fp": 0,
+                "fn": 15,
+                "precision": 1,
+                "recall": 0.0625,
+                "f1": 0.11764705882352941,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.9375,
+                "accuracy": 0.3181818181818182,
+                "n": 22,
+                "positives": 16,
+                "negatives": 6,
+                "precision95": [
+                  0.2065,
+                  1
+                ],
+                "recall95": [
+                  0.0111,
+                  0.2833
+                ],
+                "uncertain": 21,
+                "uncertainMalicious": 15,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "spamassassin": {
+              "before": {
+                "tp": 0,
+                "tn": 83,
+                "fp": 6,
+                "fn": 0,
+                "precision": 0,
+                "recall": null,
+                "f1": null,
+                "specificity": 0.9325842696629213,
+                "falsePositiveRate": 0.0674157303370787,
+                "falseNegativeRate": null,
+                "accuracy": 0.9325842696629213,
+                "n": 89,
+                "positives": 0,
+                "negatives": 89,
+                "precision95": [
+                  0,
+                  0.3903
+                ],
+                "recall95": null,
+                "uncertain": 21,
+                "uncertainMalicious": 0,
+                "falseReassurance": 0,
+                "benignLow": 62
+              },
+              "after": {
+                "tp": 0,
+                "tn": 86,
+                "fp": 3,
+                "fn": 0,
+                "precision": 0,
+                "recall": null,
+                "f1": null,
+                "specificity": 0.9662921348314607,
+                "falsePositiveRate": 0.0337078651685393,
+                "falseNegativeRate": null,
+                "accuracy": 0.9662921348314607,
+                "n": 89,
+                "positives": 0,
+                "negatives": 89,
+                "precision95": [
+                  0,
+                  0.5615
+                ],
+                "recall95": null,
+                "uncertain": 86,
+                "uncertainMalicious": 0,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 306,
+          "brier": 0.19593010775845668,
+          "ece": 0.12835363836572272,
+          "harmful": {},
+          "latencyMs": {
+            "collect": {
+              "p50": 0.236,
+              "p95": 1.517
+            },
+            "modelAndDecision": {
+              "p50": 0.002,
+              "p95": 0.004
+            }
+          }
+        },
+        "external": {
+          "before": {
+            "tp": 4,
+            "tn": 22,
+            "fp": 7,
+            "fn": 14,
+            "precision": 0.36363636363636365,
+            "recall": 0.2222222222222222,
+            "f1": 0.27586206896551724,
+            "specificity": 0.7586206896551724,
+            "falsePositiveRate": 0.24137931034482762,
+            "falseNegativeRate": 0.7777777777777778,
+            "accuracy": 0.5531914893617021,
+            "n": 47,
+            "positives": 18,
+            "negatives": 29,
+            "precision95": [
+              0.1517,
+              0.6462
+            ],
+            "recall95": [
+              0.09,
+              0.4522
+            ],
+            "uncertain": 19,
+            "uncertainMalicious": 7,
+            "falseReassurance": 7,
+            "benignLow": 10
+          },
+          "after": {
+            "tp": 3,
+            "tn": 29,
+            "fp": 0,
+            "fn": 15,
+            "precision": 1,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857,
+            "specificity": 1,
+            "falsePositiveRate": 0,
+            "falseNegativeRate": 0.8333333333333334,
+            "accuracy": 0.6808510638297872,
+            "n": 47,
+            "positives": 18,
+            "negatives": 29,
+            "precision95": [
+              0.4385,
+              1
+            ],
+            "recall95": [
+              0.0584,
+              0.3922
+            ],
+            "uncertain": 44,
+            "uncertainMalicious": 15,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "private": {
+              "before": {
+                "tp": 4,
+                "tn": 22,
+                "fp": 7,
+                "fn": 14,
+                "precision": 0.36363636363636365,
+                "recall": 0.2222222222222222,
+                "f1": 0.27586206896551724,
+                "specificity": 0.7586206896551724,
+                "falsePositiveRate": 0.24137931034482762,
+                "falseNegativeRate": 0.7777777777777778,
+                "accuracy": 0.5531914893617021,
+                "n": 47,
+                "positives": 18,
+                "negatives": 29,
+                "precision95": [
+                  0.1517,
+                  0.6462
+                ],
+                "recall95": [
+                  0.09,
+                  0.4522
+                ],
+                "uncertain": 19,
+                "uncertainMalicious": 7,
+                "falseReassurance": 7,
+                "benignLow": 10
+              },
+              "after": {
+                "tp": 3,
+                "tn": 29,
+                "fp": 0,
+                "fn": 15,
+                "precision": 1,
+                "recall": 0.16666666666666666,
+                "f1": 0.2857142857142857,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.8333333333333334,
+                "accuracy": 0.6808510638297872,
+                "n": 47,
+                "positives": 18,
+                "negatives": 29,
+                "precision95": [
+                  0.4385,
+                  1
+                ],
+                "recall95": [
+                  0.0584,
+                  0.3922
+                ],
+                "uncertain": 44,
+                "uncertainMalicious": 15,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 44,
+          "brier": 0.2804593425275019,
+          "ece": 0.2786163377877833,
+          "harmful": {},
+          "latencyMs": {
+            "collect": {
+              "p50": 0.4,
+              "p95": 1.336
+            },
+            "modelAndDecision": {
+              "p50": 0.004,
+              "p95": 0.007
+            }
+          }
+        }
+      },
+      {
+        "architecture": "word",
+        "validation": {
+          "tp": 5,
+          "tn": 8,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693,
+          "specificity": 1,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.375,
+          "accuracy": 0.8125,
+          "n": 16,
+          "positives": 8,
+          "negatives": 8,
+          "precision95": [
+            0.5655,
+            1
+          ],
+          "recall95": [
+            0.3057,
+            0.8632
+          ],
+          "uncertain": 11,
+          "uncertainMalicious": 3,
+          "falseReassurance": 0,
+          "benignLow": 0
+        },
+        "validationBrier": 0.1360147862203597,
+        "validationEce": 0.21887301279944188,
+        "calibrationN": 12,
+        "thresholds": {
+          "low": 0.24,
+          "high": 0.73
+        },
+        "weights": 8192,
+        "test": {
+          "before": {
+            "tp": 41,
+            "tn": 89,
+            "fp": 6,
+            "fn": 187,
+            "precision": 0.8723404255319149,
+            "recall": 0.17982456140350878,
+            "f1": 0.2981818181818182,
+            "specificity": 0.9368421052631579,
+            "falsePositiveRate": 0.06315789473684208,
+            "falseNegativeRate": 0.8201754385964912,
+            "accuracy": 0.4024767801857585,
+            "n": 323,
+            "positives": 228,
+            "negatives": 95,
+            "precision95": [
+              0.7483,
+              0.9402
+            ],
+            "recall95": [
+              0.1354,
+              0.2348
+            ],
+            "uncertain": 70,
+            "uncertainMalicious": 49,
+            "falseReassurance": 138,
+            "benignLow": 68
+          },
+          "after": {
+            "tp": 41,
+            "tn": 95,
+            "fp": 0,
+            "fn": 187,
+            "precision": 1,
+            "recall": 0.17982456140350878,
+            "f1": 0.3048327137546468,
+            "specificity": 1,
+            "falsePositiveRate": 0,
+            "falseNegativeRate": 0.8201754385964912,
+            "accuracy": 0.42105263157894735,
+            "n": 323,
+            "positives": 228,
+            "negatives": 95,
+            "precision95": [
+              0.9143,
+              1
+            ],
+            "recall95": [
+              0.1354,
+              0.2348
+            ],
+            "uncertain": 282,
+            "uncertainMalicious": 187,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "nazario": {
+              "before": {
+                "tp": 39,
+                "tn": 0,
+                "fp": 0,
+                "fn": 173,
+                "precision": null,
+                "recall": 0.18396226415094338,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.8160377358490566,
+                "accuracy": 0.18396226415094338,
+                "n": 212,
+                "positives": 212,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.1376,
+                  0.2416
+                ],
+                "uncertain": 42,
+                "uncertainMalicious": 42,
+                "falseReassurance": 131,
+                "benignLow": 0
+              },
+              "after": {
+                "tp": 28,
+                "tn": 0,
+                "fp": 0,
+                "fn": 184,
+                "precision": null,
+                "recall": 0.1320754716981132,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.8679245283018868,
+                "accuracy": 0.1320754716981132,
+                "n": 212,
+                "positives": 212,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.093,
+                  0.1843
+                ],
+                "uncertain": 184,
+                "uncertainMalicious": 184,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "university": {
+              "before": {
+                "tp": 2,
+                "tn": 6,
+                "fp": 0,
+                "fn": 14,
+                "precision": 1,
+                "recall": 0.125,
+                "f1": 0.2222222222222222,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.875,
+                "accuracy": 0.36363636363636365,
+                "n": 22,
+                "positives": 16,
+                "negatives": 6,
+                "precision95": [
+                  0.3424,
+                  1
+                ],
+                "recall95": [
+                  0.035,
+                  0.3602
+                ],
+                "uncertain": 7,
+                "uncertainMalicious": 7,
+                "falseReassurance": 7,
+                "benignLow": 6
+              },
+              "after": {
+                "tp": 13,
+                "tn": 6,
+                "fp": 0,
+                "fn": 3,
+                "precision": 1,
+                "recall": 0.8125,
+                "f1": 0.896551724137931,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.1875,
+                "accuracy": 0.8636363636363636,
+                "n": 22,
+                "positives": 16,
+                "negatives": 6,
+                "precision95": [
+                  0.7719,
+                  1
+                ],
+                "recall95": [
+                  0.5699,
+                  0.9341
+                ],
+                "uncertain": 9,
+                "uncertainMalicious": 3,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "spamassassin": {
+              "before": {
+                "tp": 0,
+                "tn": 83,
+                "fp": 6,
+                "fn": 0,
+                "precision": 0,
+                "recall": null,
+                "f1": null,
+                "specificity": 0.9325842696629213,
+                "falsePositiveRate": 0.0674157303370787,
+                "falseNegativeRate": null,
+                "accuracy": 0.9325842696629213,
+                "n": 89,
+                "positives": 0,
+                "negatives": 89,
+                "precision95": [
+                  0,
+                  0.3903
+                ],
+                "recall95": null,
+                "uncertain": 21,
+                "uncertainMalicious": 0,
+                "falseReassurance": 0,
+                "benignLow": 62
+              },
+              "after": {
+                "tp": 0,
+                "tn": 89,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0,
+                "recall": null,
+                "f1": null,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": null,
+                "accuracy": 1,
+                "n": 89,
+                "positives": 0,
+                "negatives": 89,
+                "precision95": [
+                  0,
+                  0
+                ],
+                "recall95": null,
+                "uncertain": 89,
+                "uncertainMalicious": 0,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 306,
+          "brier": 0.015981030249382255,
+          "ece": 0.03871259792025569,
+          "harmful": {},
+          "latencyMs": {
+            "collect": {
+              "p50": 0.236,
+              "p95": 1.517
+            },
+            "modelAndDecision": {
+              "p50": 0.109,
+              "p95": 3.624
+            }
+          }
+        },
+        "external": {
+          "before": {
+            "tp": 4,
+            "tn": 22,
+            "fp": 7,
+            "fn": 14,
+            "precision": 0.36363636363636365,
+            "recall": 0.2222222222222222,
+            "f1": 0.27586206896551724,
+            "specificity": 0.7586206896551724,
+            "falsePositiveRate": 0.24137931034482762,
+            "falseNegativeRate": 0.7777777777777778,
+            "accuracy": 0.5531914893617021,
+            "n": 47,
+            "positives": 18,
+            "negatives": 29,
+            "precision95": [
+              0.1517,
+              0.6462
+            ],
+            "recall95": [
+              0.09,
+              0.4522
+            ],
+            "uncertain": 19,
+            "uncertainMalicious": 7,
+            "falseReassurance": 7,
+            "benignLow": 10
+          },
+          "after": {
+            "tp": 7,
+            "tn": 25,
+            "fp": 4,
+            "fn": 11,
+            "precision": 0.6363636363636364,
+            "recall": 0.3888888888888889,
+            "f1": 0.4827586206896552,
+            "specificity": 0.8620689655172413,
+            "falsePositiveRate": 0.13793103448275867,
+            "falseNegativeRate": 0.6111111111111112,
+            "accuracy": 0.6808510638297872,
+            "n": 47,
+            "positives": 18,
+            "negatives": 29,
+            "precision95": [
+              0.3538,
+              0.8483
+            ],
+            "recall95": [
+              0.203,
+              0.6138
+            ],
+            "uncertain": 36,
+            "uncertainMalicious": 11,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "private": {
+              "before": {
+                "tp": 4,
+                "tn": 22,
+                "fp": 7,
+                "fn": 14,
+                "precision": 0.36363636363636365,
+                "recall": 0.2222222222222222,
+                "f1": 0.27586206896551724,
+                "specificity": 0.7586206896551724,
+                "falsePositiveRate": 0.24137931034482762,
+                "falseNegativeRate": 0.7777777777777778,
+                "accuracy": 0.5531914893617021,
+                "n": 47,
+                "positives": 18,
+                "negatives": 29,
+                "precision95": [
+                  0.1517,
+                  0.6462
+                ],
+                "recall95": [
+                  0.09,
+                  0.4522
+                ],
+                "uncertain": 19,
+                "uncertainMalicious": 7,
+                "falseReassurance": 7,
+                "benignLow": 10
+              },
+              "after": {
+                "tp": 7,
+                "tn": 25,
+                "fp": 4,
+                "fn": 11,
+                "precision": 0.6363636363636364,
+                "recall": 0.3888888888888889,
+                "f1": 0.4827586206896552,
+                "specificity": 0.8620689655172413,
+                "falsePositiveRate": 0.13793103448275867,
+                "falseNegativeRate": 0.6111111111111112,
+                "accuracy": 0.6808510638297872,
+                "n": 47,
+                "positives": 18,
+                "negatives": 29,
+                "precision95": [
+                  0.3538,
+                  0.8483
+                ],
+                "recall95": [
+                  0.203,
+                  0.6138
+                ],
+                "uncertain": 36,
+                "uncertainMalicious": 11,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 44,
+          "brier": 0.2924583086539871,
+          "ece": 0.2889019212377111,
+          "harmful": {},
+          "latencyMs": {
+            "collect": {
+              "p50": 0.4,
+              "p95": 1.336
+            },
+            "modelAndDecision": {
+              "p50": 0.15,
+              "p95": 1.826
+            }
+          }
+        }
+      },
+      {
+        "architecture": "subword-fusion",
+        "validation": {
+          "tp": 5,
+          "tn": 8,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1,
+          "recall": 0.625,
+          "f1": 0.7692307692307693,
+          "specificity": 1,
+          "falsePositiveRate": 0,
+          "falseNegativeRate": 0.375,
+          "accuracy": 0.8125,
+          "n": 16,
+          "positives": 8,
+          "negatives": 8,
+          "precision95": [
+            0.5655,
+            1
+          ],
+          "recall95": [
+            0.3057,
+            0.8632
+          ],
+          "uncertain": 11,
+          "uncertainMalicious": 3,
+          "falseReassurance": 0,
+          "benignLow": 0
+        },
+        "validationBrier": 0.06412953620671587,
+        "validationEce": 0.059163022330342666,
+        "calibrationN": 12,
+        "thresholds": {
+          "low": 0.24,
+          "high": 0.85
+        },
+        "weights": 16411,
+        "test": {
+          "before": {
+            "tp": 41,
+            "tn": 89,
+            "fp": 6,
+            "fn": 187,
+            "precision": 0.8723404255319149,
+            "recall": 0.17982456140350878,
+            "f1": 0.2981818181818182,
+            "specificity": 0.9368421052631579,
+            "falsePositiveRate": 0.06315789473684208,
+            "falseNegativeRate": 0.8201754385964912,
+            "accuracy": 0.4024767801857585,
+            "n": 323,
+            "positives": 228,
+            "negatives": 95,
+            "precision95": [
+              0.7483,
+              0.9402
+            ],
+            "recall95": [
+              0.1354,
+              0.2348
+            ],
+            "uncertain": 70,
+            "uncertainMalicious": 49,
+            "falseReassurance": 138,
+            "benignLow": 68
+          },
+          "after": {
+            "tp": 41,
+            "tn": 95,
+            "fp": 0,
+            "fn": 187,
+            "precision": 1,
+            "recall": 0.17982456140350878,
+            "f1": 0.3048327137546468,
+            "specificity": 1,
+            "falsePositiveRate": 0,
+            "falseNegativeRate": 0.8201754385964912,
+            "accuracy": 0.42105263157894735,
+            "n": 323,
+            "positives": 228,
+            "negatives": 95,
+            "precision95": [
+              0.9143,
+              1
+            ],
+            "recall95": [
+              0.1354,
+              0.2348
+            ],
+            "uncertain": 282,
+            "uncertainMalicious": 187,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "nazario": {
+              "before": {
+                "tp": 39,
+                "tn": 0,
+                "fp": 0,
+                "fn": 173,
+                "precision": null,
+                "recall": 0.18396226415094338,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.8160377358490566,
+                "accuracy": 0.18396226415094338,
+                "n": 212,
+                "positives": 212,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.1376,
+                  0.2416
+                ],
+                "uncertain": 42,
+                "uncertainMalicious": 42,
+                "falseReassurance": 131,
+                "benignLow": 0
+              },
+              "after": {
+                "tp": 28,
+                "tn": 0,
+                "fp": 0,
+                "fn": 184,
+                "precision": null,
+                "recall": 0.1320754716981132,
+                "f1": null,
+                "specificity": null,
+                "falsePositiveRate": null,
+                "falseNegativeRate": 0.8679245283018868,
+                "accuracy": 0.1320754716981132,
+                "n": 212,
+                "positives": 212,
+                "negatives": 0,
+                "precision95": null,
+                "recall95": [
+                  0.093,
+                  0.1843
+                ],
+                "uncertain": 184,
+                "uncertainMalicious": 184,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "university": {
+              "before": {
+                "tp": 2,
+                "tn": 6,
+                "fp": 0,
+                "fn": 14,
+                "precision": 1,
+                "recall": 0.125,
+                "f1": 0.2222222222222222,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.875,
+                "accuracy": 0.36363636363636365,
+                "n": 22,
+                "positives": 16,
+                "negatives": 6,
+                "precision95": [
+                  0.3424,
+                  1
+                ],
+                "recall95": [
+                  0.035,
+                  0.3602
+                ],
+                "uncertain": 7,
+                "uncertainMalicious": 7,
+                "falseReassurance": 7,
+                "benignLow": 6
+              },
+              "after": {
+                "tp": 13,
+                "tn": 6,
+                "fp": 0,
+                "fn": 3,
+                "precision": 1,
+                "recall": 0.8125,
+                "f1": 0.896551724137931,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": 0.1875,
+                "accuracy": 0.8636363636363636,
+                "n": 22,
+                "positives": 16,
+                "negatives": 6,
+                "precision95": [
+                  0.7719,
+                  1
+                ],
+                "recall95": [
+                  0.5699,
+                  0.9341
+                ],
+                "uncertain": 9,
+                "uncertainMalicious": 3,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            },
+            "spamassassin": {
+              "before": {
+                "tp": 0,
+                "tn": 83,
+                "fp": 6,
+                "fn": 0,
+                "precision": 0,
+                "recall": null,
+                "f1": null,
+                "specificity": 0.9325842696629213,
+                "falsePositiveRate": 0.0674157303370787,
+                "falseNegativeRate": null,
+                "accuracy": 0.9325842696629213,
+                "n": 89,
+                "positives": 0,
+                "negatives": 89,
+                "precision95": [
+                  0,
+                  0.3903
+                ],
+                "recall95": null,
+                "uncertain": 21,
+                "uncertainMalicious": 0,
+                "falseReassurance": 0,
+                "benignLow": 62
+              },
+              "after": {
+                "tp": 0,
+                "tn": 89,
+                "fp": 0,
+                "fn": 0,
+                "precision": 0,
+                "recall": null,
+                "f1": null,
+                "specificity": 1,
+                "falsePositiveRate": 0,
+                "falseNegativeRate": null,
+                "accuracy": 1,
+                "n": 89,
+                "positives": 0,
+                "negatives": 89,
+                "precision95": [
+                  0,
+                  0
+                ],
+                "recall95": null,
+                "uncertain": 89,
+                "uncertainMalicious": 0,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 306,
+          "brier": 0.012475709815194986,
+          "ece": 0.019982732296044806,
+          "harmful": {},
+          "latencyMs": {
+            "collect": {
+              "p50": 0.236,
+              "p95": 1.517
+            },
+            "modelAndDecision": {
+              "p50": 0.766,
+              "p95": 4.215
+            }
+          }
+        },
+        "external": {
+          "before": {
+            "tp": 4,
+            "tn": 22,
+            "fp": 7,
+            "fn": 14,
+            "precision": 0.36363636363636365,
+            "recall": 0.2222222222222222,
+            "f1": 0.27586206896551724,
+            "specificity": 0.7586206896551724,
+            "falsePositiveRate": 0.24137931034482762,
+            "falseNegativeRate": 0.7777777777777778,
+            "accuracy": 0.5531914893617021,
+            "n": 47,
+            "positives": 18,
+            "negatives": 29,
+            "precision95": [
+              0.1517,
+              0.6462
+            ],
+            "recall95": [
+              0.09,
+              0.4522
+            ],
+            "uncertain": 19,
+            "uncertainMalicious": 7,
+            "falseReassurance": 7,
+            "benignLow": 10
+          },
+          "after": {
+            "tp": 8,
+            "tn": 27,
+            "fp": 2,
+            "fn": 10,
+            "precision": 0.8,
+            "recall": 0.4444444444444444,
+            "f1": 0.5714285714285714,
+            "specificity": 0.9310344827586207,
+            "falsePositiveRate": 0.06896551724137934,
+            "falseNegativeRate": 0.5555555555555556,
+            "accuracy": 0.7446808510638298,
+            "n": 47,
+            "positives": 18,
+            "negatives": 29,
+            "precision95": [
+              0.4902,
+              0.9433
+            ],
+            "recall95": [
+              0.2456,
+              0.6628
+            ],
+            "uncertain": 37,
+            "uncertainMalicious": 10,
+            "falseReassurance": 0,
+            "benignLow": 0
+          },
+          "bySource": {
+            "private": {
+              "before": {
+                "tp": 4,
+                "tn": 22,
+                "fp": 7,
+                "fn": 14,
+                "precision": 0.36363636363636365,
+                "recall": 0.2222222222222222,
+                "f1": 0.27586206896551724,
+                "specificity": 0.7586206896551724,
+                "falsePositiveRate": 0.24137931034482762,
+                "falseNegativeRate": 0.7777777777777778,
+                "accuracy": 0.5531914893617021,
+                "n": 47,
+                "positives": 18,
+                "negatives": 29,
+                "precision95": [
+                  0.1517,
+                  0.6462
+                ],
+                "recall95": [
+                  0.09,
+                  0.4522
+                ],
+                "uncertain": 19,
+                "uncertainMalicious": 7,
+                "falseReassurance": 7,
+                "benignLow": 10
+              },
+              "after": {
+                "tp": 8,
+                "tn": 27,
+                "fp": 2,
+                "fn": 10,
+                "precision": 0.8,
+                "recall": 0.4444444444444444,
+                "f1": 0.5714285714285714,
+                "specificity": 0.9310344827586207,
+                "falsePositiveRate": 0.06896551724137934,
+                "falseNegativeRate": 0.5555555555555556,
+                "accuracy": 0.7446808510638298,
+                "n": 47,
+                "positives": 18,
+                "negatives": 29,
+                "precision95": [
+                  0.4902,
+                  0.9433
+                ],
+                "recall95": [
+                  0.2456,
+                  0.6628
+                ],
+                "uncertain": 37,
+                "uncertainMalicious": 10,
+                "falseReassurance": 0,
+                "benignLow": 0
+              }
+            }
+          },
+          "scored": 44,
+          "brier": 0.26471035560427064,
+          "ece": 0.30561958515339777,
+          "harmful": {},
+          "latencyMs": {
+            "collect": {
+              "p50": 0.4,
+              "p95": 1.336
+            },
+            "modelAndDecision": {
+              "p50": 0.588,
+              "p95": 5.252
+            }
+          }
+        }
+      }
+    ],
+    "shipped": {
+      "test": {
+        "tp": 41,
+        "tn": 95,
+        "fp": 0,
+        "fn": 187,
+        "precision": 1,
+        "recall": 0.17982456140350878,
+        "f1": 0.3048327137546468,
+        "specificity": 1,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 0.8201754385964912,
+        "accuracy": 0.42105263157894735,
+        "n": 323,
+        "positives": 228,
+        "negatives": 95,
+        "precision95": [
+          0.9143,
+          1
+        ],
+        "recall95": [
+          0.1354,
+          0.2348
+        ],
+        "uncertain": 282,
+        "uncertainMalicious": 187,
+        "falseReassurance": 0,
+        "benignLow": 0
+      },
+      "external": {
+        "tp": 8,
+        "tn": 27,
+        "fp": 2,
+        "fn": 10,
+        "precision": 0.8,
+        "recall": 0.4444444444444444,
+        "f1": 0.5714285714285714,
+        "specificity": 0.9310344827586207,
+        "falsePositiveRate": 0.06896551724137934,
+        "falseNegativeRate": 0.5555555555555556,
+        "accuracy": 0.7446808510638298,
+        "n": 47,
+        "positives": 18,
+        "negatives": 29,
+        "precision95": [
+          0.4902,
+          0.9433
+        ],
+        "recall95": [
+          0.2456,
+          0.6628
+        ],
+        "uncertain": 37,
+        "uncertainMalicious": 10,
+        "falseReassurance": 0,
+        "benignLow": 0
+      }
+    }
+  },
+  "additionalLanguages": {
+    "hi": {
+      "before": {
+        "n": 157,
+        "high": 5,
+        "uncertain": 32,
+        "falseReassurance": 120
+      },
+      "limited": {
+        "n": 157,
+        "high": 1,
+        "uncertain": 156,
+        "falseReassurance": 0
+      },
+      "semanticTransferResearch": {
+        "n": 157,
+        "high": 69,
+        "uncertain": 88,
+        "falseReassurance": 0
+      }
+    },
+    "de": {
+      "before": {
+        "n": 575,
+        "high": 20,
+        "uncertain": 49,
+        "falseReassurance": 506
+      },
+      "limited": {
+        "n": 575,
+        "high": 4,
+        "uncertain": 571,
+        "falseReassurance": 0
+      },
+      "semanticTransferResearch": {
+        "n": 575,
+        "high": 153,
+        "uncertain": 420,
+        "falseReassurance": 2
+      }
+    },
+    "ar": {
+      "before": {
+        "n": 55,
+        "high": 1,
+        "uncertain": 6,
+        "falseReassurance": 48
+      },
+      "limited": {
+        "n": 55,
+        "high": 0,
+        "uncertain": 55,
+        "falseReassurance": 0
+      },
+      "semanticTransferResearch": {
+        "n": 55,
+        "high": 11,
+        "uncertain": 44,
+        "falseReassurance": 0
+      }
+    }
+  }
+}

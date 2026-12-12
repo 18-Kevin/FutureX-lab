@@ -28,28 +28,18 @@ const mainStatus = document.querySelector('#mainStatus');
 const siteResult = document.querySelector('#siteResult');
 const policyResults = document.querySelector('#policyResults');
 const policyList = document.querySelector('#policyList');
-const sitePrompt = document.querySelector('#sitePrompt');
 const siteSelection = document.querySelector('#siteSelection');
 const notifyToggle = document.querySelector('#notifyToggle');
 const tokenStatus = document.querySelector('#tokenStatus');
 const reauth = document.querySelector('#reauth');
+const backToLens = document.querySelector('#backToLens');
+let connectedToApi = false;
 const openExtensionPage = document.querySelector('#openExtensionPage');
 const privacyLink = document.querySelector('#privacyLink');
 
 let currentTab = null;
 let currentHost = '';
-let currentOrigin = '';
 let config = { ...DEFAULTS, sites: {} };
-
-function normaliseBase(value) {
-  const raw = String(value || '').trim().replace(/\/+$/, '');
-  if (!raw) throw new Error('Enter the FutureX Lab API address.');
-  const url = new URL(raw);
-  if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new Error('The API address must start with http:// or https://.');
-  }
-  return url.origin;
-}
 
 function hostOf(value) {
   try {
@@ -110,24 +100,25 @@ async function validateToken() {
   tokenStatus.textContent = result.error || 'token rejected';
   tokenDot.classList.remove('on');
   if (result.auth) {
-    setupPanel.hidden = false;
-    setStatus(setupStatus, 'The saved token is no longer valid. Local checks still work; create a new token to save reports.', true);
+    setStatus(mainStatus, 'The saved token is no longer valid. Local checks still work; create a new token to save reports.', true);
   }
   return false;
 }
 
-function showMain() {
+function showMain(connected = false) {
+  connectedToApi = connected;
   setupPanel.hidden = true;
+  reauth.textContent = connected ? 'Change token' : 'Connect account';
   mainPanel.hidden = false;
   apiBaseInput.value = config.apiBase;
   tokenInput.value = config.token;
   notifyToggle.checked = config.notify !== false;
   const site = config.sites[currentHost] || {};
-  sitePrompt.checked = Boolean(site.prompt);
   siteSelection.checked = site.selection !== false;
-  checkSite.disabled = !currentHost;
+  checkSite.disabled = !currentHost || !connected;
   checkLinkLocal.disabled = !currentHost;
   checkSelectionLocal.disabled = !currentHost;
+  siteSelection.disabled = !currentHost;
   updateSiteMode();
 }
 
@@ -137,21 +128,14 @@ function updateSiteMode() {
     return;
   }
   const site = config.sites[currentHost] || {};
-  siteMode.textContent = site.prompt ? 'prompt on' : site.selection === false ? 'selection off' : 'on demand';
+  siteMode.textContent = site.selection === false ? 'selection off' : 'on demand';
 }
 
 function resultCard(analysis) {
   if (!siteResult) return;
   siteResult.replaceChildren();
   if (!analysis) return;
-
-  const score = document.createElement('div');
-  score.className = 'score';
-  const value = document.createElement('b');
-  value.textContent = Number.isFinite(Number(analysis.score)) ? `${analysis.score}` : '—';
-  const unit = document.createElement('small');
-  unit.textContent = analysis.type === 'text' ? '/100 synthetic-style signal' : '/100 credibility signal';
-  score.append(value, unit);
+  delete siteResult.dataset.verdict;
 
   const verdict = document.createElement('h3');
   verdict.textContent = analysis.verdict || 'Analysis complete';
@@ -161,7 +145,7 @@ function resultCard(analysis) {
 
   const meta = document.createElement('p');
   meta.className = 'caveat';
-  meta.textContent = `${analysis.confidence || 'unknown'} confidence · ${analysis.scoreLabel || ''} · advisory only`;
+  meta.textContent = ['low', 'unknown'].includes(analysis.confidence || 'unknown') ? 'Limited evidence' : 'Advisory result';
 
   const caveat = document.createElement('p');
   caveat.className = 'caveat';
@@ -169,31 +153,40 @@ function resultCard(analysis) {
     analysis.caveat ||
     'Automated evidence is not proof. Review the full report in FutureX Lab before acting.';
 
-  siteResult.append(score, verdict, summary, meta, caveat);
-  if (analysis.type !== 'text') {
-    const link = document.createElement('button');
-    link.type = 'button';
-    link.className = 'small';
-    link.textContent = 'Open full report in FutureX Lab';
-    link.addEventListener('click', () => {
-      chrome.tabs.create({ url: `${config.apiBase}/dashboard` });
-    });
-    siteResult.appendChild(link);
+  const evidence = document.createElement('ul');
+  for (const signal of (analysis.signals || []).slice(0, 5)) {
+    const item = document.createElement('li');
+    item.textContent = [signal.title, signal.evidence || signal.detail].filter(Boolean).join(' — ');
+    evidence.append(item);
   }
+  siteResult.append(verdict, summary, evidence, meta, caveat);
+  const link = document.createElement('button');
+  link.type = 'button';
+  link.className = 'small';
+  link.textContent = 'Open saved report in FutureX Lab';
+  link.addEventListener('click', () => chrome.tabs.create({ url: `${config.apiBase}/dashboard` }));
+  siteResult.appendChild(link);
   siteResult.hidden = false;
 }
 
 function renderEngineResult(engineResult) {
   if (!siteResult) return;
   siteResult.replaceChildren();
+  siteResult.dataset.verdict = engineResult.verdict || 'uncertain';
 
   const score = document.createElement('div');
   score.className = 'score';
   const value = document.createElement('b');
-  value.textContent = Number.isFinite(Number(engineResult.score)) ? `${engineResult.score}` : '—';
+  value.textContent = Number.isFinite(engineResult.score) ? `${engineResult.score}` : '—';
   const unit = document.createElement('small');
-  unit.textContent = engineResult.kind === 'link' ? '/100 link-risk score' : '/100 scam-risk score';
+  unit.textContent = '/100 risk index';
   score.append(value, unit);
+  const scoring = document.createElement('details');
+  const scoringTitle = document.createElement('summary');
+  scoringTitle.textContent = 'About the risk index';
+  const scoreExplanation = document.createElement('p');
+  scoreExplanation.textContent = 'The index summarizes detected signals. It is not a probability.';
+  scoring.append(scoringTitle, score, scoreExplanation);
 
   const verdict = document.createElement('h3');
   verdict.textContent = engineResult.label || 'Check complete';
@@ -202,12 +195,9 @@ function renderEngineResult(engineResult) {
   summary.textContent = engineResult.summary || '';
 
   const list = document.createElement('ul');
-  list.style.margin = '6px 0 0';
-  list.style.paddingLeft = '16px';
+  list.className = 'result-evidence';
   for (const item of (engineResult.evidence || []).slice(0, 5)) {
     const li = document.createElement('li');
-    li.style.fontSize = '10px';
-    li.style.marginBottom = '4px';
     const strong = document.createElement('b');
     strong.textContent = `${item.title}: `;
     li.append(strong, document.createTextNode(item.detail || ''));
@@ -216,7 +206,8 @@ function renderEngineResult(engineResult) {
 
   const meta = document.createElement('p');
   meta.className = 'caveat';
-  meta.textContent = `${engineResult.confidence?.label || 'Unknown confidence'} · engine ${
+  const coverage = engineResult.verdict === 'uncertain' || engineResult.confidence?.level === 'low' ? 'Limited evidence' : 'Local check';
+  meta.textContent = `${coverage} · engine ${
     engineResult.meta?.engineVersion || globalThis.FutureXEngine?.version || '—'
   } · no network request`;
 
@@ -224,7 +215,7 @@ function renderEngineResult(engineResult) {
   caveat.className = 'caveat';
   caveat.textContent = engineResult.caveat || 'Automated evidence is not proof. Verify through an official channel.';
 
-  siteResult.append(score, verdict, summary, list, meta, caveat);
+  siteResult.append(verdict, summary, list, caveat, meta, scoring);
   siteResult.hidden = false;
 }
 
@@ -312,15 +303,17 @@ function scanPage() {
     } catch {
       continue;
     }
-    if (!/^https?:/i.test(href) || seen.has(href)) continue;
+    const url = new URL(href);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || seen.has(href)) continue;
     const text = (anchor.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-    if (!keywords.test(`${href} ${text}`.toLowerCase())) continue;
+    const descriptor = `${url.pathname} ${text}`;
+    if (!keywords.test(descriptor.toLowerCase())) continue;
     seen.add(href);
-    const kind = /cookie/i.test(`${href} ${text}`)
+    const kind = /cookie/i.test(descriptor)
       ? 'Cookie'
-      : /terms|conditions/i.test(`${href} ${text}`)
+      : /terms|conditions/i.test(descriptor)
         ? 'Terms'
-        : /privacy/i.test(`${href} ${text}`)
+        : /privacy/i.test(descriptor)
           ? 'Privacy'
           : 'Legal';
     found.push({ href, text: text || href, kind });
@@ -369,8 +362,8 @@ async function checkPolicies() {
         );
         if (!confirmed) return;
         analyze.disabled = true;
-        setStatus(mainStatus, 'Analysing policy credibility…');
-        const result = await send({ type: 'ANALYZE_POLICY_URL', url: entry.href });
+        setStatus(mainStatus, 'Finding clauses in the policy…');
+        const result = await send({ type: 'ANALYZE_POLICY_URL', url: entry.href, kind: entry.kind });
         analyze.disabled = false;
         if (!result.ok) {
           setStatus(mainStatus, result.error, true);
@@ -380,7 +373,8 @@ async function checkPolicies() {
         resultCard(result.data.analysis);
       });
 
-      item.append(link, analyze);
+      item.append(link);
+      if (['Privacy', 'Terms'].includes(entry.kind)) item.append(analyze);
       policyList.appendChild(item);
     }
     setStatus(mainStatus, `${found.length} link${found.length === 1 ? '' : 's'} found locally. Nothing has been sent.`);
@@ -395,39 +389,6 @@ async function checkPolicies() {
   }
 }
 
-async function toggleSitePrompt() {
-  if (!currentOrigin) {
-    sitePrompt.checked = false;
-    return;
-  }
-
-  if (!sitePrompt.checked) {
-    const site = { ...(config.sites[currentHost] || {}), prompt: false };
-    await saveSettings({ sites: { ...config.sites, [currentHost]: site } });
-    await send({ type: 'SET_SITE_PROMPT', origin: currentOrigin, enabled: false });
-    updateSiteMode();
-    return;
-  }
-
-  const granted = await chrome.permissions.request({ origins: [`${currentOrigin}/*`] });
-  if (!granted) {
-    sitePrompt.checked = false;
-    setStatus(mainStatus, 'Site access was not granted, so the prompt stays off.', true);
-    return;
-  }
-
-  const site = { ...(config.sites[currentHost] || {}), prompt: true, promptDismissed: false };
-  await saveSettings({ sites: { ...config.sites, [currentHost]: site } });
-  const result = await send({ type: 'SET_SITE_PROMPT', origin: currentOrigin, enabled: true });
-  if (!result.ok) {
-    sitePrompt.checked = false;
-    setStatus(mainStatus, result.error || 'The site prompt could not be enabled.', true);
-    return;
-  }
-  updateSiteMode();
-  setStatus(mainStatus, 'Policy prompt enabled for this site. Reload the page to see it.');
-}
-
 async function toggleSiteSelection() {
   const site = { ...(config.sites[currentHost] || {}), selection: siteSelection.checked };
   await saveSettings({ sites: { ...config.sites, [currentHost]: site } });
@@ -436,9 +397,10 @@ async function toggleSiteSelection() {
 
 saveTokenButton?.addEventListener('click', async () => {
   saveTokenButton.disabled = true;
+  backToLens.disabled = true;
   setStatus(setupStatus, 'Checking the API and token…');
   try {
-    const base = normaliseBase(apiBaseInput.value);
+    const base = globalThis.FutureXApiOrigin(apiBaseInput.value);
     const token = tokenInput.value.trim();
     if (!/^fx_ext_[A-Za-z0-9_-]{20,}$/.test(token)) {
       throw new Error('That does not look like a FutureX extension token.');
@@ -451,26 +413,28 @@ saveTokenButton?.addEventListener('click', async () => {
 
     await saveSettings({ apiBase: base, token });
     await loadSettings();
+    connectedToApi = false;
     const valid = await validateToken();
     if (!valid) {
       throw new Error('The token was rejected. Create a new token on the FutureX Lab website.');
     }
 
     setStatus(setupStatus, 'Connected. Choose a site action from the popup.');
-    showMain();
+    showMain(true);
   } catch (error) {
     setStatus(setupStatus, error.message, true);
   } finally {
     saveTokenButton.disabled = false;
+    backToLens.disabled = false;
   }
 });
 
 openWebsite?.addEventListener('click', async () => {
   try {
-    const base = normaliseBase(apiBaseInput.value);
+    const base = globalThis.FutureXApiOrigin(apiBaseInput.value);
     chrome.tabs.create({ url: `${base}/extension` });
   } catch {
-    chrome.tabs.create({ url: 'http://localhost:3000/extension' });
+    setStatus(setupStatus, 'Enter a valid HTTPS API address to open FutureX.', true);
   }
 });
 
@@ -478,7 +442,6 @@ checkSite?.addEventListener('click', checkWebsite);
 checkLinkLocal?.addEventListener('click', checkLinkOffline);
 checkSelectionLocal?.addEventListener('click', checkSelectionOffline);
 scanPolicies?.addEventListener('click', checkPolicies);
-sitePrompt?.addEventListener('change', toggleSitePrompt);
 siteSelection?.addEventListener('change', toggleSiteSelection);
 
 notifyToggle?.addEventListener('change', async () => {
@@ -490,17 +453,31 @@ reauth?.addEventListener('click', () => {
   mainPanel.hidden = true;
   setupPanel.hidden = false;
   tokenInput.value = '';
-  setStatus(setupStatus, 'Paste a new token to reconnect.');
+  setStatus(setupStatus, connectedToApi ? 'Paste a new token to reconnect.' : '');
+  tokenInput.focus();
+});
+
+backToLens?.addEventListener('click', () => {
+  showMain(connectedToApi);
+  reauth.focus();
 });
 
 openExtensionPage?.addEventListener('click', () => {
-  chrome.tabs.create({ url: `${config.apiBase}/extension` });
+  openConfiguredPage('/extension');
 });
 
 privacyLink?.addEventListener('click', (event) => {
   event.preventDefault();
-  chrome.tabs.create({ url: `${config.apiBase}/privacy` });
+  openConfiguredPage('/privacy');
 });
+
+function openConfiguredPage(path) {
+  try {
+    chrome.tabs.create({ url: globalThis.FutureXApiOrigin(config.apiBase) + path });
+  } catch (error) {
+    setStatus(mainStatus, error.message, true);
+  }
+}
 
 (async function boot() {
   await loadSettings();
@@ -510,7 +487,6 @@ privacyLink?.addEventListener('click', (event) => {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
   currentTab = tabs?.[0] || null;
   currentHost = hostOf(currentTab?.url || '');
-  currentOrigin = currentHost ? new URL(currentTab.url).origin : '';
   siteHost.textContent = currentHost || 'Unsupported page';
   siteHost.title = currentHost || '';
 
@@ -522,14 +498,7 @@ privacyLink?.addEventListener('click', (event) => {
     setStatus(mainStatus, 'Open a normal http(s) page to use the lens.', true);
   }
 
-  if (!config.token) {
-    setupPanel.hidden = false;
-    mainPanel.hidden = false;
-    checkSite.disabled = true;
-    setStatus(setupStatus, 'Local checks are ready. Add a token to save server reports.');
-    return;
-  }
-
-  const valid = await validateToken();
-  if (valid) showMain();
+  showMain();
+  connectedToApi = await validateToken();
+  if (setupPanel.hidden) showMain(connectedToApi);
 })();

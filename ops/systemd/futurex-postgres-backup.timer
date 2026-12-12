@@ -1,0 +1,10 @@
+[Unit]
+Description=Schedule daily encrypted FutureX PostgreSQL backups
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

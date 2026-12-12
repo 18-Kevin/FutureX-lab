@@ -6,6 +6,7 @@ Add-Type -AssemblyName System.Drawing
 $Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $BrandDir = Join-Path $Root 'backend/public/brand'
 $ExtensionDir = Join-Path $Root 'extension/icons'
+$DesktopDir = Join-Path $Root 'desktop/assets'
 New-Item -ItemType Directory -Force -Path $BrandDir, $ExtensionDir | Out-Null
 
 function New-FutureXIcon {
@@ -24,46 +25,38 @@ function New-FutureXIcon {
 
   $s = $canvas / 48.0
 
-  # Rounded dark tile.
-  $radius = 13 * $s
-  $rect = New-Object System.Drawing.RectangleF(0, 0, $canvas, $canvas)
-  $diameter = $radius * 2
+  # Rounded tile with a one-unit transparent inset.
+  $diameter = 22 * $s
+  $inner = $s
+  $corner = 25 * $s
   $shape = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $shape.AddArc(0, 0, $diameter, $diameter, 180, 90)
-  $shape.AddArc($canvas - $diameter, 0, $diameter, $diameter, 270, 90)
-  $shape.AddArc($canvas - $diameter, $canvas - $diameter, $diameter, $diameter, 0, 90)
-  $shape.AddArc(0, $canvas - $diameter, $diameter, $diameter, 90, 90)
+  $shape.AddArc($inner, $inner, $diameter, $diameter, 180, 90)
+  $shape.AddArc($corner, $inner, $diameter, $diameter, 270, 90)
+  $shape.AddArc($corner, $corner, $diameter, $diameter, 0, 90)
+  $shape.AddArc($inner, $corner, $diameter, $diameter, 90, 90)
   $shape.CloseFigure()
-  $ink = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#101512'))
+  $ink = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#132347'))
   $graphics.FillPath($ink, $shape)
 
-  # X strokes with round caps.
-  $lime = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml('#d9ff57'), (4.6 * $s))
-  $lime.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $lime.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $lime.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-  $bone = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml('#f2efe6'), (4.6 * $s))
-  $bone.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $bone.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-  $bone.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-
-  $top = @(
-    (New-Object System.Drawing.PointF((14 * $s), (14.5 * $s))),
-    (New-Object System.Drawing.PointF((24 * $s), (24 * $s))),
-    (New-Object System.Drawing.PointF((34 * $s), (14.5 * $s)))
+  $blue = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml('#8eaaff'), (3.5 * $s))
+  $white = New-Object System.Drawing.Pen([System.Drawing.ColorTranslator]::FromHtml('#f0f4ff'), (3.5 * $s))
+  foreach ($pen in $blue, $white) {
+    $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Square
+    $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Square
+  }
+  $stem = @(
+    (New-Object System.Drawing.PointF((10 * $s), (35 * $s))),
+    (New-Object System.Drawing.PointF((10 * $s), (13 * $s))),
+    (New-Object System.Drawing.PointF((23 * $s), (13 * $s)))
   )
-  $bottom = @(
-    (New-Object System.Drawing.PointF((14 * $s), (33.5 * $s))),
-    (New-Object System.Drawing.PointF((24 * $s), (24 * $s))),
-    (New-Object System.Drawing.PointF((34 * $s), (33.5 * $s)))
-  )
-  $graphics.DrawLines($lime, $top)
-  $graphics.DrawLines($bone, $bottom)
+  $graphics.DrawLines($white, $stem)
+  $graphics.DrawLine($white, (10 * $s), (23 * $s), (19 * $s), (23 * $s))
+  $graphics.DrawLine($white, (25 * $s), (14 * $s), (38 * $s), (35 * $s))
+  $graphics.DrawLine($blue, (25 * $s), (35 * $s), (38 * $s), (14 * $s))
 
-  # Ember centre.
-  $ember = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#e2522f'))
-  $dot = 3.1 * $s
-  $graphics.FillEllipse($ember, (24 * $s) - $dot, (24 * $s) - $dot, $dot * 2, $dot * 2)
+  $ember = New-Object System.Drawing.SolidBrush([System.Drawing.ColorTranslator]::FromHtml('#ffad77'))
+  $dot = 2.6 * $s
+  $graphics.FillEllipse($ember, (31.5 * $s) - $dot, (24.5 * $s) - $dot, $dot * 2, $dot * 2)
 
   $graphics.Dispose()
 
@@ -79,8 +72,8 @@ function New-FutureXIcon {
   $final.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
   $final.Dispose()
 
-  $lime.Dispose()
-  $bone.Dispose()
+  $blue.Dispose()
+  $white.Dispose()
   $ink.Dispose()
   $ember.Dispose()
   $shape.Dispose()
@@ -93,4 +86,7 @@ foreach ($size in 16, 32, 48, 128) {
   New-FutureXIcon -Size $size -Path (Join-Path $ExtensionDir "icon-$size.png")
 }
 
-Write-Output 'Generated brand and extension icons.'
+New-FutureXIcon -Size 512 -Path (Join-Path $DesktopDir 'icon.png')
+New-FutureXIcon -Size 32 -Path (Join-Path $DesktopDir 'tray.png')
+
+Write-Output 'Generated brand, extension and desktop icons.'

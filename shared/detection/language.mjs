@@ -26,8 +26,8 @@ export function normalizeText(raw) {
     .trim();
 }
 
-export function detectLanguage(raw) {
-  const text = normalizeText(raw);
+export function detectLanguage(raw, { normalized = false } = {}) {
+  const text = normalized ? raw : normalizeText(raw);
   if (!text) return 'unknown';
 
   let devanagari = 0;

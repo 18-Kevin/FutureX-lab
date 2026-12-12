@@ -1,0 +1,92 @@
+{
+  "engineVersion": "3.1.0",
+  "dataset": {
+    "record": 24934692,
+    "name": "Arabic SMS Spam Dataset",
+    "license": "CC BY 4.0",
+    "collectionYears": "2020–2023",
+    "sha256": "32cf9ca6f209c8c73e203424b3c51c91b785827af639c2a8f0537c5026b591d0",
+    "rows": 28429
+  },
+  "results": [
+    {
+      "language": "auto",
+      "detectedLanguageCounts": {
+        "ar": 28428,
+        "unknown": 1
+      },
+      "risky": {
+        "tp": 3324,
+        "fp": 25105,
+        "tn": 0,
+        "fn": 0,
+        "precision": 0.11692286045939006,
+        "recall": 1,
+        "f1": 0.20936604415330834,
+        "falsePositiveRate": 1,
+        "falseNegativeRate": 0
+      },
+      "highOnly": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 25105,
+        "fn": 3324,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1
+      },
+      "falseReassurance": 0,
+      "learnedCoverage": 0,
+      "abstention": {
+        "count": 28429,
+        "spam": 3324,
+        "rate": 1
+      },
+      "latencyMs": {
+        "p50": 0.09333599999990838,
+        "p95": 0.3154919999997219
+      }
+    },
+    {
+      "language": "ar",
+      "detectedLanguageCounts": {
+        "ar": 28429
+      },
+      "risky": {
+        "tp": 3324,
+        "fp": 25105,
+        "tn": 0,
+        "fn": 0,
+        "precision": 0.11692286045939006,
+        "recall": 1,
+        "f1": 0.20936604415330834,
+        "falsePositiveRate": 1,
+        "falseNegativeRate": 0
+      },
+      "highOnly": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 25105,
+        "fn": 3324,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "falsePositiveRate": 0,
+        "falseNegativeRate": 1
+      },
+      "falseReassurance": 0,
+      "learnedCoverage": 0,
+      "abstention": {
+        "count": 28429,
+        "spam": 3324,
+        "rate": 1
+      },
+      "latencyMs": {
+        "p50": 0.07964999999967404,
+        "p95": 0.2660599999999249
+      }
+    }
+  ]
+}

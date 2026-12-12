@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import dotenv from 'dotenv';
-import { isAdminUser, adminEmails } from './admin.mjs';
+import { isAdminUser } from './admin.mjs';
+import { maySendAccountEmail, resolveAccountEmailDelivery } from './accountEmailToken.mjs';
 
 dotenv.config();
 
@@ -50,7 +51,6 @@ export function normalizeUser(user) {
   user.updatedAt = user.updatedAt || user.createdAt;
   user.status = user.status === 'suspended' ? 'suspended' : 'active';
   if (user.role !== 'admin') user.role = 'user';
-  if (adminEmails().has(String(user.email || '').toLowerCase())) user.role = 'admin';
 
   const profile = user.profile && typeof user.profile === 'object' ? user.profile : {};
   user.profile = {
@@ -104,20 +104,19 @@ export function normalizeUser(user) {
 }
 
 export async function connectDB() {
+  if (process.env.NODE_ENV === 'production' &&
+      (!process.env.DATABASE_PATH || !path.isAbsolute(process.env.DATABASE_PATH) || !fs.existsSync(DB_PATH))) {
+    throw new Error('JSON production storage requires an existing database at an absolute DATABASE_PATH. Restore the database before starting.');
+  }
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   if (!fs.existsSync(DB_PATH)) {
-    fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_COLLECTIONS, null, 2), 'utf-8');
+    fs.writeFileSync(DB_PATH, JSON.stringify(DEFAULT_COLLECTIONS, null, 2), { mode: 0o600 });
   }
 
   const raw = fs.readFileSync(DB_PATH, 'utf-8');
-  let parsed = {};
-  try {
-    parsed = raw.trim() ? JSON.parse(raw) : {};
-  } catch {
-    const backup = `${DB_PATH}.corrupt-${Date.now()}`;
-    fs.copyFileSync(DB_PATH, backup);
-    console.error(`database.json could not be parsed. A backup was written to ${backup}`);
-    parsed = {};
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.users) || !Array.isArray(parsed.analyses)) {
+    throw new Error('Invalid JSON database. Restore a verified backup before restarting.');
   }
 
   db = parsed;
@@ -153,12 +152,8 @@ export function getDB() {
 function saveDB() {
   if (!db) return;
   const data = JSON.stringify(db, null, 2);
-  try {
-    fs.writeFileSync(TMP_PATH, data, 'utf-8');
-    fs.renameSync(TMP_PATH, DB_PATH);
-  } catch {
-    fs.writeFileSync(DB_PATH, data, 'utf-8');
-  }
+  fs.writeFileSync(TMP_PATH, data, { mode: 0o600 });
+  fs.renameSync(TMP_PATH, DB_PATH);
 }
 
 /* ------------------------------- users ---------------------------------- */
@@ -190,18 +185,25 @@ export function toPublicUser(user) {
 }
 
 export async function findUserByEmail(email) {
-  return getDB().users.find((user) => user.email === email);
+  return getDB().users.find((user) => user.email?.toLowerCase() === email.toLowerCase());
 }
 
-export async function createUser(user) {
+export async function createUser(user, verification) {
   const database = getDB();
+  if (database.users.some((entry) => entry.email?.toLowerCase() === user.email.toLowerCase())) return null;
   user._id = createId('usr');
   user.tokenVersion = 0;
   user.status = 'active';
-  if (adminEmails().has(String(user.email || '').toLowerCase())) user.role = 'admin';
   normalizeUser(user);
   database.users.push(user);
-  saveDB();
+  if (verification) database.email_verifications.push({ ...verification, userId: user._id });
+  try {
+    saveDB();
+  } catch (error) {
+    database.users.pop();
+    if (verification) database.email_verifications.pop();
+    throw error;
+  }
   return user;
 }
 
@@ -209,10 +211,13 @@ export async function findUserById(id) {
   return getDB().users.find((user) => user._id === id);
 }
 
-export async function updateUser(id, updates) {
+export async function updateUser(id, updates, { expected, invalidateSessions = false } = {}) {
   const database = getDB();
   const user = database.users.find((entry) => entry._id === id);
-  if (!user) return null;
+  if (!user || (expected && (user.passwordHash !== expected.passwordHash ||
+      (user.tokenVersion || 0) !== expected.tokenVersion || user.status === 'suspended'))) {
+    return null;
+  }
 
   const safeUpdates = { ...updates };
   delete safeUpdates._id;
@@ -222,20 +227,18 @@ export async function updateUser(id, updates) {
   }
 
   Object.assign(user, safeUpdates);
+  if (invalidateSessions) user.tokenVersion = (user.tokenVersion || 0) + 1;
   user.updatedAt = nowIso();
   normalizeUser(user);
   saveDB();
   return user;
 }
 
-export async function setUserVerified(id) {
-  return updateUser(id, { isVerified: true });
-}
-
-export async function recordLogin(id, context = null) {
+export async function recordLogin(id, context = null, expected = null) {
   const database = getDB();
   const user = database.users.find((entry) => entry._id === id);
-  if (!user) return null;
+  if (!user || user.status === 'suspended' ||
+      (expected && (user.passwordHash !== expected.passwordHash || user.tokenVersion !== expected.tokenVersion))) return null;
 
   normalizeUser(user);
   const previous = user.security?.lastLogin ? { ...user.security.lastLogin } : null;
@@ -258,18 +261,6 @@ export async function recordLogin(id, context = null) {
   });
   saveDB();
   return { user, previous };
-}
-
-export async function recordChat(id) {
-  const database = getDB();
-  const user = database.users.find((entry) => entry._id === id);
-  if (!user) return;
-
-  normalizeUser(user);
-  user.stats.chatCount += 1;
-  user.stats.lastChatAt = nowIso();
-  user.stats.lastSeenAt = nowIso();
-  saveDB();
 }
 
 export async function deleteUser(id) {
@@ -297,45 +288,37 @@ export async function deleteUser(id) {
   saveDB();
 }
 
-/* ----------------------------- verification ------------------------------ */
+/* ------------------------------ account email ---------------------------- */
 
-export async function findVerificationToken(token) {
-  const database = getDB();
-  const entry = database.email_verifications.find((item) => item.token === token);
-  if (!entry) return null;
-
-  if (entry.expiresAt && new Date(entry.expiresAt).getTime() < Date.now()) {
-    database.email_verifications = database.email_verifications.filter((item) => item.token !== token);
+function replaceAccountTokens(database, collection, userId, entries) {
+  const prior = database[collection];
+  database[collection] = [...prior.filter(entry => entry.userId !== userId), ...entries];
+  try {
     saveDB();
-    return null;
+  } catch (error) {
+    database[collection] = prior;
+    throw error;
   }
-  return entry;
 }
 
-export async function createVerificationToken(tokenData) {
+export async function createAccountToken(collection, attempt) {
   const database = getDB();
-  database.email_verifications = database.email_verifications.filter(
-    (item) => item.userId !== tokenData.userId
-  );
-  database.email_verifications.push(tokenData);
-  saveDB();
-  return tokenData;
+  const user = database.users.find(entry => entry._id === attempt.userId);
+  const entries = database[collection].filter(entry => entry.userId === attempt.userId);
+  if (!maySendAccountEmail(user, entries, collection)) return false;
+  replaceAccountTokens(database, collection, attempt.userId, [
+    ...entries.filter(entry => Date.parse(entry.expiresAt) > Date.now()),
+    attempt
+  ]);
+  return true;
 }
 
-export async function deleteVerificationToken(token) {
+export async function finishAccountTokenDelivery(collection, attempt, outcome) {
   const database = getDB();
-  const before = database.email_verifications.length;
-  database.email_verifications = database.email_verifications.filter((item) => item.token !== token);
-  if (database.email_verifications.length !== before) saveDB();
+  const entries = database[collection].filter(entry => entry.userId === attempt.userId);
+  const updated = resolveAccountEmailDelivery(entries, attempt, outcome);
+  if (updated !== entries) replaceAccountTokens(database, collection, attempt.userId, updated);
 }
-
-export async function deleteVerificationTokensForUser(userId) {
-  const database = getDB();
-  database.email_verifications = database.email_verifications.filter((item) => item.userId !== userId);
-  saveDB();
-}
-
-/* -------------------------------- resets -------------------------------- */
 
 export async function findResetToken(token) {
   const database = getDB();
@@ -352,23 +335,29 @@ export async function findResetToken(token) {
   return entry;
 }
 
-export async function createResetToken(tokenData) {
+export async function applyAccountToken(collection, token, updates) {
   const database = getDB();
-  database.password_reset_tokens = database.password_reset_tokens.filter(
-    (item) => item.userId !== tokenData.userId
-  );
-  database.password_reset_tokens.push(tokenData);
-  saveDB();
-  return tokenData;
-}
+  const entry = database[collection].find((item) => item.token === token);
+  if (!entry || !(Date.parse(entry.expiresAt) > Date.now())) return null;
 
-export async function deleteResetToken(token) {
-  const database = getDB();
-  const before = database.password_reset_tokens.length;
-  database.password_reset_tokens = database.password_reset_tokens.filter(
-    (item) => item.token !== token
-  );
-  if (database.password_reset_tokens.length !== before) saveDB();
+  const index = database.users.findIndex((user) => user._id === entry.userId);
+  if (index < 0) return null;
+  const user = structuredClone(database.users[index]);
+  const tokens = database[collection];
+  const previousUser = database.users[index];
+  Object.assign(user, updates, { updatedAt: nowIso() });
+  if (updates.passwordHash) user.tokenVersion += 1;
+
+  database.users[index] = user;
+  database[collection] = tokens.filter((item) => item.userId !== entry.userId);
+  try {
+    saveDB();
+  } catch (error) {
+    database.users[index] = previousUser;
+    database[collection] = tokens;
+    throw error;
+  }
+  return user;
 }
 
 /* ------------------------------- analyses ------------------------------- */

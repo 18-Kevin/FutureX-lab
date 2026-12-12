@@ -44,12 +44,10 @@ test('the renderer is sandboxed with a strict local CSP', () => {
   assert.ok(!/exposeInMainWorld\('futurex',\s*ipcRenderer/.test(preload));
 });
 
-test('clipboard and file access require explicit user actions', () => {
+test('clipboard access requires an explicit action and file analysis is absent', () => {
   const main = fs.readFileSync(path.join(ROOT, 'src', 'main.mjs'), 'utf8');
   assert.match(main, /globalShortcut\.register\('CommandOrControl\+Shift\+F'/);
   assert.ok(!/setInterval\([^)]*clipboard/i.test(main), 'clipboard must not be polled');
   assert.ok(!/readText\(\)/.test(main) || /resultForClipboard/.test(main));
-  assert.match(main, /dialog\.showOpenDialog/);
-  assert.match(main, /pickedFiles\.get/);
-  assert.ok(!/fs\.readFileSync\(payload\.path/.test(main), 'renderer must not supply arbitrary paths');
+  assert.doesNotMatch(main, /dialog\.showOpenDialog|files:pick|analysis:file/);
 });

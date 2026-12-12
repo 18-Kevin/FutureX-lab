@@ -1,135 +1,87 @@
-# Handover
+# FutureX Lab handover
 
-This is the short orientation for a new maintainer or coding agent. The
-authoritative, detailed record is [`DEVELOPMENT_STATUS.md`](DEVELOPMENT_STATUS.md).
-Read it before changing architecture or milestone scope.
+Continue the existing product on `codex/futurex-product` in
+`18-Kevin/FutureX-lab`. Fetch the remote branch, verify the working tree
+and follow the current status before changing traffic or storage.
+[Development status](DEVELOPMENT_STATUS.md) · [Progress log](CODEX_PROGRESS.md)
 
-## What the product is
+## Public Beta deployment
 
-FutureX Lab is a proprietary cybersecurity product with one shared detection
-engine used by:
+The owner authorized fresh production PostgreSQL. The saved Neon binding
+initialized an empty database on the old Render release. Use the reviewed
+deployment plan in [Public Beta release](BETA_RELEASE.md) for the new code.
+The legacy snapshot search is closed.
 
-- the Express web platform in `backend/`;
-- the Trust Lens Manifest V3 extension in `extension/`;
-- the Windows Electron app in `desktop/`.
+## Live state
 
-Every message or link scan returns exactly one verdict: **No significant risk
-detected**, **Uncertain** or **High risk**, with evidence, confidence caveat
-and protective actions. Deterministic rules and a calibrated model decide the
-verdict. An optional language model may only rewrite computed findings.
+- Full isolated preview: https://futurex-lab-staging.onrender.com/.
+  The last verified application commit is
+  `2ca1878a4c0d40e66f479084080cf77f5a3a3f18`, Render deploy
+  `dep-dcdfkhu1egvs73a9uhh0`. `GET /api/version` confirms the running
+  SHA. The service has auto-deploy disabled and uses disposable
+  synthetic data.
+- Vercel alias build fixed. Public production still serves its previous
+  release. Render production currently runs `d066353`. PR #6 is open.
+- Leave the public alias on its existing deployment until the candidate
+  passes the database, mail and origin checks.
 
-## Current state
+## Where to start
 
-Phase 1 (production web platform) and Phase 2 Milestones 1–6 are committed and
-pushed on `main`. Milestone 6 completed the infrastructure, recovery,
-performance, installer-verification and handover work.
+- `shared/detection/` contains FTE 3.1.1, a browser-safe offline engine. Keep
+  network enrichment in the backend and keep language-model output out of
+  verdicts. See the precision, recall, calibration and limitation records.
+  [Engine specification](FTE_TECHNICAL_SPEC.md) · [Benchmarks](DETECTION_BENCHMARK.md)
+- `backend/` owns authentication, policy and website retrieval, reports,
+  consent, email, databases and the private report assistant. The browser
+  separately runs built-in guidance without a provider.
+- `desktop/` and `extension/` bundle the same engine. Desktop
+  uses a sandboxed renderer with explicit clipboard and sync actions.
+  Trust Lens uses explicit browser permissions and optional server checks.
+- `render.yaml`, `DEPLOYMENT.md` and `RECOVERY.md` cover the same-origin
+  release, encrypted storage recovery and the backup schedule.
+  [Deployment guide](DEPLOYMENT.md) · [Recovery guide](RECOVERY.md)
 
-Deliverables:
-
-| Deliverable | Location |
-| --- | --- |
-| Web platform source | `backend/` |
-| Shared detection engine | `shared/detection/` |
-| Model training and benchmark | `ml/` |
-| Chrome/Edge packages | `dist/` after `npm run build:extension` |
-| Windows installer | `desktop/release/` after `npm run dist` |
-| Benchmark report | `ml/reports/scam-model-benchmark.md` |
-| Deployment guide | `DEPLOYMENT.md` |
-| Recovery guide | `RECOVERY.md` |
-| Licensing and IP audit | `compliance/LICENSING_AUDIT.md` |
-| Milestones and blockers | `DEVELOPMENT_STATUS.md` |
-
-## Resume commands
+## Re-run the checks
 
 ```sh
-# Backend
-cd backend
-npm install
-npm test                  # 52 tests: unit, integration, browser, performance, backup
-npm start                 # http://localhost:3000
-
-# Extension
-npm run build:extension   # writes dist/extension-chrome and dist/extension-edge
-
-# Desktop
-cd ../desktop
-npm install
-npm test                  # 19 tests, including a real Electron UI flow
-npm run dist              # NSIS x64 installer
-powershell -ExecutionPolicy Bypass -File scripts/verify-installer.ps1
+npm --prefix backend ci
+npm --prefix backend test
+npm --prefix backend run build:extension
+npm --prefix desktop ci
+npm --prefix desktop test
+npm --prefix backend run audit:licenses
 ```
 
-Node >= 20.11 is required. The development machine used Node 24.21.0.
-Electron 45.6.2, electron-builder 26.18.0 and esbuild 0.28.2 are pinned.
+Use a fresh local PostgreSQL test database with
+`FUTUREX_TEST_POSTGRES_URL` when running
+`npm --prefix backend run test:integration`. Production-mode account tests
+use a local email fixture. The scheduler files in `ops/systemd/` can be
+checked with `systemd-analyze verify`. The backup tests use temporary keys
+and synthetic dump content.
 
-## Architecture boundaries
+The hosted smoke needs the full SHA shown by the Render deployment.
 
-- `shared/detection/` is dependency-free ESM and must stay browser-safe. No
-  Node built-ins, filesystem, network or dynamic imports.
-- `backend/` owns accounts, persistence, consent, admin, email, Safe Browsing
-  and optional AI explanations.
-- `desktop/` bundles the shared engine plus bounded backend authenticity and
-  document services. The renderer is sandboxed; filesystem, clipboard and
-  network live in the main process behind narrow IPC methods.
-- `extension/` bundles the engine at build time. It has no remote code and no
-  third-party runtime dependencies.
-- Database records are stored as collection records. The JSON driver is for a
-  single instance on a persistent disk; PostgreSQL is the durable multi-instance
-  option.
+```sh
+CHROMIUM_PATH=/path/to/chromium node backend/scripts/check-staging-browser.mjs FULL_GIT_SHA
+```
 
-## Verified on the development machine
+## First release actions
 
-- Backend suite passes, including a real Chromium browser flow.
-- Desktop suite passes, including a real Electron window flow.
-- The NSIS installer builds, installs silently, launches, uninstalls and
-  preserves user data.
-- Extension packages build and the bundled engine runs offline.
-- The scam-model benchmark reproduces the recorded metrics.
-- Dependency licence audit passes.
-- `npm audit --omit=dev` is clean for production dependencies.
+1. Confirm durable Neon TLS and synthetic retention across a redeploy.
+   Verify recovery and record the rollback procedure before changing traffic.
+2. Stage the root-level Render build against isolated storage. Confirm
+   the canonical HTTPS origin and actual branded email delivery from the
+   approved sender. Re-run the origin preflight before any alias change.
+3. Configure the approved production database and off-host backups. Rehearse
+   restore and monitor completed archive age before enabling the schedule.
+4. Verify distribution on signed desktop builds and through the owner’s
+   browser store accounts. License, trademark, visibility and publishing
+   decisions require the owner and qualified review.
+5. Obtain independent contemporary benign and malicious controls before
+   expanding detection claims. Keep evaluation inputs and user data outside
+   the public repository.
 
-## Not verified — release blockers
-
-- Real SMTP delivery (no valid Gmail App Password was available).
-- Live PostgreSQL connection, migration and restore.
-- Live Google Safe Browsing calls (no API key).
-- Chrome Web Store and Edge Add-ons publication, signing and review.
-- Windows Authenticode signing (installer is unsigned and SmartScreen warns).
-- macOS and Linux desktop builds (no host available).
-- Legal review of the proprietary licence, terms and privacy copy.
-- Trademark clearance and owner sign-off on repository visibility.
-
-Do not describe these as completed. If a task requires a credential, owner
-account or legal judgement, stop and record it rather than simulating it.
-
-## Security rules
-
-- Never print, commit or expose `backend/.env`, `FUTURTEX KEYS.txt`, database
-  contents, tokens, SMTP passwords, API keys or private keys.
-- Do not read other applications' selected text or monitor the clipboard in the
-  background. Clipboard checks are explicit.
-- Do not send content to a third party without the applicable consent and
-  operator configuration.
-- Do not let a language model choose or override a verdict.
-- Do not claim synthetic-media, watermark or authorship detection without a
-  measured capability. Disabled capabilities must remain visible.
-- Do not change repository visibility. The owner must approve it; see
-  `compliance/PRIVATE_REPOSITORY_CHECKLIST.md`.
-
-## Release gates
-
-Before a public commercial launch:
-
-1. Owner approval of the proprietary terms and visibility decision.
-2. Legal review of `LICENSE`, `NOTICE`, Terms, Privacy, cookies and AI
-   disclaimer for the deployment jurisdiction.
-3. Trademark search and clearance.
-4. Configure and verify SMTP, PostgreSQL (if used), Safe Browsing and backups.
-5. Acquire an Authenticode certificate and sign the installer.
-6. Publish the extension through the operator's Chrome/Edge accounts.
-7. Re-run all tests and the benchmark; record results in
-   `DEVELOPMENT_STATUS.md`.
-
-The final engineering handover is complete when this file, `DEPLOYMENT.md`,
-`RECOVERY.md` and `DEVELOPMENT_STATUS.md` match the shipped code and the
-remaining blockers are explicitly owned.
+The old incremental bundle and original milestone commands are historical.
+Resume from the current remote branch. No production cutover, billing change,
+store publication or repository visibility change was performed in this pass.
+[Release blockers](RELEASE_BLOCKERS.md)

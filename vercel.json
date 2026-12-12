@@ -1,0 +1,38 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "deploy/vercel-redirect",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://futurex-lab-api.onrender.com/:path*",
+      "statusCode": 303,
+      "has": [
+        {
+          "type": "host",
+          "value": "^futurexlab\\.vercel\\.app$"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://futurex-lab-staging.onrender.com/:path*",
+      "statusCode": 303
+    }
+  ],
+  "headers": [
+    {
+      "source": "/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        }
+      ]
+    }
+  ]
+}

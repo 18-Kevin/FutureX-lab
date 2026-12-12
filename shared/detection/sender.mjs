@@ -135,7 +135,7 @@ function authResult(source, mechanism) {
  * Returns structured sender evidence. Missing headers are not treated as a
  * failure; they simply reduce confidence in the sender dimension.
  */
-export function analyzeSender(raw) {
+export function analyzeSender(raw, { legacyAuthCredit = false } = {}) {
   const fromHeader = extractHeader(raw, 'From');
   const replyToHeader = extractHeader(raw, 'Reply-To');
   const returnPathHeader = extractHeader(raw, 'Return-Path');
@@ -185,12 +185,12 @@ export function analyzeSender(raw) {
       id: 'sender-auth-pass',
       category: 'authentication',
       severity: 'info',
-      weight: -6,
-      titleKey: 'evidence.authPass',
-      detailKey: 'detail.authPass',
+      weight: legacyAuthCredit ? -6 : 0,
+      titleKey: legacyAuthCredit ? 'evidence.authPass' : 'evidence.authClaim',
+      detailKey: legacyAuthCredit ? 'detail.authPass' : 'detail.authClaim',
       detailVars: { mechanisms: passes.map(([name]) => name.toUpperCase()).join(', ') }
     });
-    score -= 6;
+    if (legacyAuthCredit) score -= 6;
   } else {
     notes.push('Sender authentication results were incomplete or absent.');
   }

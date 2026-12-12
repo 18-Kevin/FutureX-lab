@@ -1,12 +1,11 @@
 # FutureX Lab
 
 FutureX Lab is a cybersecurity product for everyday trust decisions. It checks
-suspicious messages and links, reviews policies and website credibility, and
-assesses content provenance with explicit limits. The same detection engine
+suspicious messages and links, reviews privacy policies and terms, and checks public website evidence. The same detection engine
 runs on the web, in the Trust Lens browser extension, and in the Windows
 desktop app.
 
-Every scan returns exactly one of three outcomes:
+Message and link scans return one of three outcomes:
 
 1. **No significant risk detected**
 2. **Uncertain**
@@ -14,7 +13,7 @@ Every scan returns exactly one of three outcomes:
 
 Each result includes the evidence behind it, protective actions, a confidence
 label and a caveat. Deterministic rules and the calibrated model decide the
-verdict; an optional language model may only explain computed evidence.
+verdict. X Lab AI explains account-owned reports and offers optional general security guidance.
 
 ## What is in this repository
 
@@ -43,44 +42,32 @@ verdict; an optional language model may only explain computed evidence.
 - Optional Google Safe Browsing enrichment only after explicit consent and only
   when an API key is configured. It can escalate risk, never lower a local
   verdict.
-- Supported message locales: English, Hindi, German and Arabic. Only the
-  English SMS model has a published benchmark; other languages use the shared
+- Supported message locales: English, Hindi, German and Arabic. English SMS and email models have published benchmarks; other languages use the shared
   rules and localised evidence without an accuracy claim.
 
-### Trust analyzers
-- Privacy policy, terms and platform practices: deterministic clause matching
-  with evidence and bounded confidence.
-- Website credibility: HTTPS, headers, domain age via RDAP, policy links,
-  contact paths, tracker scripts and page structure.
+### Policy and website evidence
 
-### Content authenticity
-- Text and documents: descriptive stylometry with explicit “not authorship”
-  wording.
-- Images: JPEG quantization tables, PNG pixel statistics, EXIF/PNG text
-  metadata and C2PA structural markers. C2PA signatures are **not** verified.
-- Video: container and encoder metadata only. Frame and audio analysis are
-  reported as disabled.
-- No synthetic-media classifier or watermark detector is bundled. Disabled
-  capabilities are shown in every response instead of being estimated.
+- Privacy policies and terms show matching clauses, excerpts and coverage.
+- Website assessment shows HTTPS, redirects, selected headers, registration records and possible policy or contact links from the fetched page.
+- The research audit retired style and file scores. An optional maintainer tool verifies embedded C2PA signatures and asset bindings against separately trusted certificates. [Audit and verification](PRODUCT_AUDIT.md)
 
 ### Accounts and privacy
 - Registration, email verification, password reset, HTTP-only JWT cookies,
   CSRF protection, rate limiting and Helmet.
 - Consent banner, optional first-party analytics, export and account deletion.
-- History for message, link and authenticity results.
+- History for current and archived assessments.
 - Admin overview with aggregate data only; no passwords, tokens, files or full
   inputs.
 - Extension and desktop clients use revocable Bearer app tokens stored as
   SHA-256 hashes on the server.
 
 ### Clients
-- **Web**: scanner, analyzers, authenticity workbench, dashboard and legal
+- **Web**: scanner, dedicated analyzers, dashboard and legal
   pages.
 - **Trust Lens** (`extension/`): offline link and selected-text checks with no
   token or network, local policy-link discovery, optional server website checks
   and per-site controls.
-- **Desktop** (`desktop/`): native Electron app with offline message, link,
-  writing-style and file checks, explicit clipboard capture, tray,
+- **Desktop** (`desktop/`): native Electron app with offline message, email and link checks, explicit clipboard capture, tray,
   notifications, encrypted token storage and optional history sync.
 
 ## Quick start
@@ -105,7 +92,7 @@ JWT_SECRET=replace-with-a-long-random-secret
 DB_DRIVER=json
 ```
 
-AI explanations are optional. Without a provider, analyzers and scanners still
+General AI guidance is optional. Without a provider, analyzers and scanners still
 work; only the “explain this result” action is unavailable.
 
 ## Desktop app
@@ -178,11 +165,11 @@ npm test
 
 - `tests/detection.test.mjs` — EN/HI/DE/AR fixtures, phishing links, sender
   spoofing, prompt injection, bounds, caveats and benchmark floor.
-- `tests/analyzers.test.mjs` — policy analyzers and bounded authenticity.
+- `tests/analyzers.test.mjs` — policy and website evidence checks.
 - `tests/integration.test.mjs` — live server: health, CSRF, auth, detection
   persistence, consent, history, extension tokens, admin and deletion.
 - `tests/browser.test.mjs` — Chromium/Edge flow for registration, dashboard,
-  scanner and the authenticity workbench.
+  scanner and dedicated analysis workspaces.
 - `tests/extension.test.mjs` — manifest hygiene, CSP and the bundled engine
   running offline.
 - `tests/performance.test.mjs` — repeated message and link scans stay
@@ -208,7 +195,7 @@ See [`backend/.env.example`](backend/.env.example). Important values:
 | `ANALYSIS_RETENTION_DAYS` | Analysis retention (default 365, minimum 30) |
 | `ADMIN_EMAILS` | Administrator addresses |
 | `GOOGLE_SAFE_BROWSING_KEY` | Enables consent-gated Safe Browsing lookups |
-| `GROQ_API_KEY` / `OLLAMA_URL` | Optional AI explanations |
+| `GROQ_API_KEY` / `OLLAMA_URL` | Optional general guidance in X Lab AI |
 | `EMAIL_*`, `SMTP_*` | Transactional email |
 
 Never commit `.env`, `FUTURTEX KEYS.txt` or a populated database.
@@ -219,8 +206,8 @@ Never commit `.env`, `FUTURTEX KEYS.txt` or a populated database.
 | --- | --- | --- |
 | `POST` | `/api/analyze/message` | Message scam scan (auth) |
 | `POST` | `/api/analyze/link` | Link scan (auth) |
-| `POST` | `/api/analyze/privacy`, `/terms`, `/platform`, `/website` | Trust analyzers (auth) |
-| `POST` | `/api/analyze/text`, `/document`, `/image`, `/video` | Authenticity assessment (auth) |
+| `POST` | `/api/analyze/privacy`, `/terms`, `/website` | Policy and website findings (auth) |
+| `POST` | `/api/analyze/text`, `/document`, `/image`, `/video`, `/platform` | Retired routes return HTTP 410 for authenticated clients |
 | `POST` | `/api/auth/register`, `/login`, `/logout` | Account session |
 | `GET` | `/api/auth/me` | Current user |
 | `GET` | `/api/history`, `/api/history/:id` | Saved analyses |
@@ -272,8 +259,6 @@ pages need qualified review before a commercial launch.
 ## Known limitations
 
 - The model benchmark is English SMS only.
-- Image/video checks are metadata and structural checks, not synthetic-media
-  detection; C2PA signatures are not verified.
 - PostgreSQL has code-level coverage but has not been tested against a live
   server on this machine.
 - SMTP delivery is unverified until a valid App Password is configured.
