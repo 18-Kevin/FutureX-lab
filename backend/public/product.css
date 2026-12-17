@@ -29,7 +29,9 @@
 .product-tools summary::-webkit-details-marker,.score-detail summary::-webkit-details-marker { display: none; }
 .nav-caret { width: 6px; height: 6px; margin: -3px 0 0 3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .product-tools[open] .nav-caret { transform: rotate(225deg); margin-top: 3px; }
-.product-menu { position: absolute; top: calc(100% + 11px); left: -17px; min-width: 255px; display: grid; padding: 8px; background: #fff; border: 1px solid var(--product-line); border-radius: 14px; box-shadow: 0 20px 50px #16244924; }
+.product-menu { position: absolute; top: calc(100% + 11px); left: var(--menu-left, -17px); min-width: 255px; display: grid; padding: 8px; background: #fff; border: 1px solid var(--product-line); border-radius: 14px; box-shadow: 0 20px 50px #16244924; transform-origin: var(--menu-origin, 32px) top; }
+.product-tools[open] .product-menu { animation: menu-open 180ms cubic-bezier(.2,.8,.25,1) both; }
+@keyframes menu-open { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
 .product-menu a { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 11px; border-radius: 8px; }
 .product-menu a .ui-icon:last-child:not(:first-child) { width: 14px; }
 .product-menu a.mobile-product-link { display: none; }
@@ -58,6 +60,12 @@
 .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .signal-figure { position: relative; margin: 0; isolation: isolate; overflow: hidden; min-width: 0; width: 100%; min-height: 360px; aspect-ratio: 1.23; border-radius: 22px; background: #111d36; color: #dce6ff; box-shadow: 0 19px 46px #1f355122; }
 .signal-figure > img { width: 100%; height: 100%; position: absolute; inset: 0; display: block; object-fit: cover; }
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-magnetic] > a { transform: translate(var(--magnet-x, 0), var(--magnet-y, 0)); transition: transform 220ms cubic-bezier(.2,.8,.25,1), background-color 180ms; }
+  [data-magnetic] > a:focus-visible { transform: none; }
+  [data-velocity-tilt] > img { transition: transform 280ms cubic-bezier(.2,.8,.25,1); }
+  [data-velocity-tilt][data-tilting] > img { transform: perspective(620px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) scale(1.045); transition-duration: 115ms; }
+}
 .signal-figure::after { position: absolute; inset: 13px; border: 1px solid #a7bdf331; border-radius: 13px; content: ''; pointer-events: none; }
 .signal-figure figcaption { position: absolute; left: 30px; bottom: 25px; padding: 4px 8px; border-radius: 4px; background: #111d36bd; font: .72rem var(--mono); }
 .prism-cross { position: absolute; right: 30px; top: 28px; width: 15px; height: 15px; background: linear-gradient(currentColor,currentColor) center/1px 100% no-repeat,linear-gradient(currentColor,currentColor) center/100% 1px no-repeat; color: #cad8ff; }
@@ -67,10 +75,16 @@
 .case-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 15px; color: #495b7d; font-size: .75rem; font-weight: 710; }
 .case-top span:first-child { display: flex; align-items: center; gap: 7px; }
 .case-top .ui-icon { width: 15px; height: 15px; }
-.case-tabs { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 4px; margin-bottom: 12px; border: 1px solid #dce5f3; border-radius: 10px; background: #ecf1fb; }
-.case-tabs button { display: flex; justify-content: center; align-items: center; min-height: 42px; min-width: 0; gap: 6px; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent; color: #40536f; font-size: clamp(.72rem, 1.8vw, .85rem); font-weight: 750; cursor: pointer; }
+.case-tabs { position: relative; display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 4px; margin-bottom: 12px; border: 1px solid #dce5f3; border-radius: 10px; background: #ecf1fb; }
+.case-tabs button { position: relative; display: flex; justify-content: center; align-items: center; min-height: 42px; min-width: 0; gap: 6px; padding: 6px 4px; border: 0; border-radius: 7px; background: transparent; color: #40536f; font-size: clamp(.72rem, 1.8vw, .85rem); font-weight: 750; cursor: pointer; }
 .case-tabs button .ui-icon { width: 15px; height: 15px; }
 .case-tabs button[aria-pressed="true"] { color: #1b43b6; background: #fff; box-shadow: 0 1px 5px #1f35511c; }
+.case-tabs[data-glide] button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.case-tabs[data-glide]::before { content: ''; position: absolute; inset: 4px auto 4px 0; width: var(--pill-width); border-radius: 7px; background: #fff; box-shadow: 0 1px 5px #1f35511c; pointer-events: none; transform: translateX(var(--pill-x)); transition: transform 240ms cubic-bezier(.2,.8,.25,1), width 240ms; }
+
+.btn[aria-busy="true"] { position: relative; overflow: hidden; }
+.btn[aria-busy="true"]::after { content: ''; position: absolute; inset: auto auto 0 0; width: 42%; height: 3px; border-radius: 4px; background: currentColor; opacity: .72; animation: button-progress 950ms ease-in-out infinite alternate; }
+@keyframes button-progress { to { transform: translateX(138%); } }
 .case-card { padding: clamp(14px, 3vw, 24px); border: 1px solid #e0e7f2; border-radius: 12px; background: #fff; }
 .case-source { color: #495b7d; font: .71rem/1.5 var(--mono); }
 .case-card > p { margin: 13px 0 20px; max-width: 50ch; min-height: 3em; font-size: clamp(.94rem, 1.4vw, 1.11rem); font-weight: 660; }
@@ -251,7 +265,7 @@
   .product-nav { grid-template-columns: auto minmax(0,1fr) auto; gap: 5px; }
   .product-links { justify-content: center; }
   .product-links > a { display: none; }
-  .product-menu { left: 50%; transform: translateX(-50%); }
+  .product-menu { left: var(--menu-left, 50%); translate: var(--menu-translate, -50%); }
   .product-menu a.mobile-product-link { display: grid; }
   .product-account { padding-inline: 8px; gap: 5px; }
   .hero-layout,.story-layout,.section-intro,.account-page,.catalog-grid { grid-template-columns: 1fr; }
@@ -279,6 +293,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .product *,.product *::before,.product *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .btn[aria-busy="true"]::after { animation: none; }
 }
 @media (max-width: 680px) { .xlab-assistant { bottom: var(--cookie-offset, 13px); } }
 

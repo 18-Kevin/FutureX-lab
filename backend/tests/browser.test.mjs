@@ -310,6 +310,173 @@ test(
 );
 
 test(
+  'browser: homepage interactions follow pointer, keyboard and reduced motion preferences',
+  { skip: !executablePath },
+  async () => {
+    const page = await context.newPage();
+    try {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.goto(BASE);
+      await page.getByRole('button', { name: 'Cookie settings' }).first().click();
+      const analytics = page.getByRole('checkbox', { name: 'Optional analytics' });
+      const thumb = () => analytics.evaluate(input => getComputedStyle(input.nextElementSibling, '::after').scale);
+      const bounds = await analytics.boundingBox();
+      await page.mouse.move(bounds.x + 8, bounds.y + 8);
+      await page.mouse.down();
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#consentAnalytics + span'), '::after').scale !== 'none');
+      await page.mouse.up();
+      assert.equal(await analytics.isChecked(), true);
+      await page.keyboard.press('Escape');
+
+      const magnet = page.locator('[data-magnetic]');
+      await magnet.scrollIntoViewIfNeeded();
+      const button = await magnet.boundingBox();
+      await page.mouse.move(button.x + button.width * .8, button.y + button.height * .65);
+      assert.notEqual(await magnet.evaluate(el => el.style.getPropertyValue('--magnet-x')), '');
+      const tilt = page.locator('[data-velocity-tilt]');
+      const illustration = await tilt.boundingBox();
+      await page.mouse.move(illustration.x + 24, illustration.y + 26);
+      await page.mouse.move(illustration.x + 90, illustration.y + 52);
+      assert.notEqual(await tilt.getAttribute('data-tilting'), null);
+
+      const tabs = page.locator('.case-tabs');
+      const position = () => tabs.evaluate(el => parseInt(el.style.getPropertyValue('--pill-x'), 10));
+      const first = await position();
+      await page.getByRole('button', { name: 'Fine print' }).press('Enter');
+      assert.ok(await position() > first);
+      await page.locator('#case-terms').waitFor();
+
+      await page.setViewportSize({ width: 320, height: 750 });
+      const tools = page.locator('.product-tools summary');
+      await tools.press('Enter');
+      const menu = page.locator('.product-menu');
+      await page.waitForFunction(() => document.querySelector('.product-menu').style.getPropertyValue('--menu-origin'));
+      await menu.locator('a').first().focus();
+      const popup = await menu.boundingBox();
+      assert.ok(popup.x >= 0 && popup.x + popup.width <= 320);
+      await page.keyboard.press('Escape');
+      assert.ok(await tools.evaluate(el => el === document.activeElement));
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(await tabs.evaluate(el => getComputedStyle(el, '::before').transitionDuration), '0s');
+      await page.getByRole('button', { name: 'Cookie settings' }).first().click();
+      assert.equal(await thumb(), 'none');
+      assert.equal(await analytics.isChecked(), false, 'cancelled consent changes stay unsaved');
+    } finally {
+      await page.close();
+    }
+  }
+);
+
+test('browser: dashboard loading, rating and hold-to-clear controls', { skip: !executablePath }, async () => {
+  const isolated = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
+  try {
+    const page = await isolated.newPage();
+    await page.goto(BASE);
+    await page.click('[data-consent="essential"]');
+    const status = await page.evaluate(async () => (await fetch('/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Interaction Tester', email: 'interaction@test.local', password: 'BrowserPass2', acceptTerms: true })
+    })).status);
+    assert.equal(status, 201);
+
+    let finishScan;
+    const scanPending = new Promise(resolve => { finishScan = resolve; });
+    await page.route('**/api/analyze/message', async route => { await scanPending; await route.continue(); });
+    await page.goto(BASE + '/tools/message');
+    await page.click('#loadScamDemo');
+    const scanButton = page.locator('#scanMessageButton');
+    await scanButton.click();
+    await page.locator('#scanMessageButton[aria-busy="true"]').waitFor();
+    assert.ok(await scanButton.isDisabled());
+    assert.equal(await scanButton.evaluate(el => getComputedStyle(el, '::after').animationName), 'button-progress');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await scanButton.evaluate(el => getComputedStyle(el, '::after').animationName), 'none');
+    finishScan();
+    await page.locator('#scanResults:not([hidden])').waitFor();
+    assert.equal(await scanButton.getAttribute('aria-busy'), null);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+    let finishHistory;
+    const historyPending = new Promise(resolve => { finishHistory = resolve; });
+    await page.route('**/api/history?**', async route => { await historyPending; await route.continue(); });
+    await page.goto(BASE + '/dashboard', { waitUntil: 'domcontentloaded' });
+    await page.locator('.history-skeleton').first().waitFor();
+    assert.equal(await page.locator('#historyList').getAttribute('aria-busy'), 'true');
+    finishHistory();
+    await page.locator('#historyList[aria-busy="false"] .history-item:not(.history-skeleton)').first().waitFor();
+    assert.equal(await page.locator('.history-skeleton').count(), 0);
+    const search = page.locator('#historySearch');
+    const idleWidth = (await search.boundingBox()).width;
+    await search.focus();
+    await page.waitForFunction(width => document.querySelector('#historySearch').offsetWidth > width + 15, idleWidth);
+
+    const heart = page.getByRole('button', { name: 'Give a 5 out of 5 rating' });
+    const rating = page.locator('#feedbackRating');
+    await heart.press('Enter');
+    assert.equal(await rating.inputValue(), '5');
+    assert.equal(await heart.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.heart-fill').evaluate(el => getComputedStyle(el).animationName), 'heart-liquid');
+    await rating.selectOption('4');
+    assert.equal(await heart.getAttribute('aria-pressed'), 'false');
+
+    let deletes = 0;
+    page.on('request', request => {
+      if (request.method() === 'DELETE' && new URL(request.url()).pathname === '/api/history') deletes++;
+    });
+    const clear = page.locator('#clearHistory');
+    const hold = page.getByRole('button', { name: 'Clear saved reports' });
+    await clear.click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'historyCancel');
+    await hold.click();
+    assert.equal(deletes, 0, 'a short click cannot delete history');
+    await page.keyboard.press('Escape');
+    assert.ok(await clear.evaluate(el => el === document.activeElement));
+
+    await clear.click();
+    const target = await hold.boundingBox();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+    await page.mouse.down();
+    await page.locator('#historyHold[data-armed]').waitFor();
+    assert.equal(deletes, 0, 'holding does not delete until release');
+    await page.mouse.move(target.x - 5, target.y - 5);
+    await page.mouse.up();
+    assert.equal(deletes, 0, 'moving outside cancels the hold');
+    assert.equal(await hold.getAttribute('data-armed'), null);
+
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+    await page.mouse.down();
+    await page.locator('#historyHold[data-armed]').waitFor();
+    const deleted = page.waitForResponse(response => response.request().method() === 'DELETE' && new URL(response.url()).pathname === '/api/history');
+    await page.mouse.up();
+    assert.ok((await deleted).ok());
+    assert.equal(deletes, 1);
+    await page.locator('#historyList .empty').waitFor();
+
+    await clear.click();
+    const keyboardDelete = page.waitForResponse(response => response.request().method() === 'DELETE' && new URL(response.url()).pathname === '/api/history');
+    await hold.press('Enter');
+    assert.ok((await keyboardDelete).ok());
+    assert.equal(deletes, 2);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const touch = await isolated.newCDPSession(page);
+    await clear.tap();
+    const touchBounds = await hold.boundingBox();
+    const center = { x: touchBounds.x + touchBounds.width / 2, y: touchBounds.y + touchBounds.height / 2 };
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
+    await page.locator('#historyHold[data-armed]').waitFor();
+    const touchDelete = page.waitForResponse(response => response.request().method() === 'DELETE' && new URL(response.url()).pathname === '/api/history');
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.ok((await touchDelete).ok());
+    assert.equal(deletes, 3);
+    await touch.detach();
+  } finally {
+    await isolated.close();
+  }
+});
+
+test(
   'browser: homepage reveals content on scroll and respects reduced motion',
   { skip: !executablePath },
   async () => {
