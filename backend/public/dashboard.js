@@ -20,12 +20,17 @@
     statRecent: $('#statRecent'),
     statEmail: $('#statEmail'),
     historyList: $('#historyList'),
+    historySkeleton: $('#historySkeleton'),
     historyFilter: $('#historyFilter'),
     historySearch: $('#historySearch'),
     historyPrev: $('#historyPrev'),
     historyNext: $('#historyNext'),
     historyPageLabel: $('#historyPageLabel'),
     clearHistory: $('#clearHistory'),
+    historyConfirm: $('#historyConfirm'),
+    historyConfirmForm: $('#historyConfirmForm'),
+    historyCancel: $('#historyCancel'),
+    historyHold: $('#historyHold'),
     activityList: $('#activityList'),
     notificationList: $('#notificationList'),
     onboardingPanel: $('#onboardingPanel'),
@@ -33,6 +38,7 @@
     feedbackForm: $('#feedbackForm'),
     feedbackCategory: $('#feedbackCategory'),
     feedbackRating: $('#feedbackRating'),
+    feedbackHeart: $('#feedbackHeart'),
     feedbackMessage: $('#feedbackMessage'),
     feedbackReport: $('#feedbackReport'),
     feedbackConsent: $('#feedbackConsent'),
@@ -109,6 +115,7 @@
   let historyTotal = 0;
   let historyType = 'all';
   let historyQuery = '';
+  let historyRequest;
   let toastTimer = null;
 
   async function api(path, options = {}) {
@@ -485,28 +492,40 @@
   }
 
   async function loadHistory() {
-    els.historyList.innerHTML = '<div class="loading">Loading history…</div>';
+    historyRequest?.abort();
+    const request = new AbortController();
+    historyRequest = request;
+    els.historyList.setAttribute('aria-busy', 'true');
+    els.historyList.replaceChildren(els.historySkeleton.content.cloneNode(true));
+    els.historyPrev.disabled = true;
+    els.historyNext.disabled = true;
     const query = new URLSearchParams({
       type: historyType,
       q: historyQuery,
       limit: String(historyLimit),
       offset: String(historyOffset)
     });
-    const result = await api(`/api/history?${query}`);
-
-    if (!result.ok) {
+    try {
+      const result = await api(`/api/history?${query}`, { signal: request.signal });
+      if (request.signal.aborted) return;
       if (result.status === 401) return showGate();
-      els.historyList.replaceChildren();
+      if (!result.ok) throw new Error(result.data.error || 'History could not be loaded.');
+      historyTotal = result.data.total || 0;
+      renderHistory(result.data.items || []);
+      renderPager();
+      els.historyList.setAttribute('data-ready', '');
+    } catch (failure) {
+      if (request.signal.aborted) return;
       const error = document.createElement('div');
       error.className = 'empty';
-      error.textContent = result.data.error || 'History could not be loaded.';
-      els.historyList.appendChild(error);
-      return;
+      error.textContent = failure instanceof TypeError ? 'Could not load history. Check your connection and try again.' : failure.message;
+      els.historyList.replaceChildren(error);
+    } finally {
+      if (historyRequest === request) {
+        historyRequest = undefined;
+        els.historyList.setAttribute('aria-busy', 'false');
+      }
     }
-
-    historyTotal = result.data.total || 0;
-    renderHistory(result.data.items || []);
-    renderPager();
   }
 
   async function loadStats() {
@@ -676,16 +695,72 @@
     loadHistory();
   });
 
-  els.clearHistory?.addEventListener('click', async () => {
-    if (!confirm('Delete every saved analysis? Your profile and account stay intact.')) return;
-    const result = await api('/api/history', { method: 'DELETE' });
-    if (!result.ok) {
-      toast(result.data.error || 'History could not be cleared.');
-      return;
+  els.clearHistory?.addEventListener('click', () => els.historyConfirm.showModal());
+  els.historyCancel?.addEventListener('click', () => els.historyConfirm.close());
+
+  const holdDuration = 1000;
+  let confirmationPress;
+  function cancelHistoryHold() {
+    if (!confirmationPress) return;
+    clearTimeout(confirmationPress.timer);
+    confirmationPress = undefined;
+    delete els.historyHold.dataset.holding;
+    delete els.historyHold.dataset.armed;
+  }
+
+  function withinHoldButton(event) {
+    const rect = els.historyHold.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right &&
+      event.clientY >= rect.top && event.clientY <= rect.bottom;
+  }
+
+  els.historyHold?.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || confirmationPress) return;
+    els.historyHold.setPointerCapture(event.pointerId);
+    els.historyHold.style.setProperty('--hold-duration', `${holdDuration}ms`);
+    els.historyHold.dataset.holding = '';
+    confirmationPress = {
+      id: event.pointerId,
+      started: performance.now(),
+      timer: setTimeout(() => { els.historyHold.dataset.armed = ''; }, holdDuration)
+    };
+  });
+  els.historyHold?.addEventListener('pointermove', event => {
+    if (confirmationPress?.id === event.pointerId && !withinHoldButton(event)) cancelHistoryHold();
+  });
+  els.historyHold?.addEventListener('pointerup', event => {
+    if (confirmationPress?.id !== event.pointerId) return;
+    const confirmed = performance.now() - confirmationPress.started >= holdDuration && withinHoldButton(event);
+    cancelHistoryHold();
+    if (confirmed) els.historyConfirmForm.requestSubmit();
+  });
+  for (const event of ['pointercancel', 'lostpointercapture', 'blur']) {
+    els.historyHold?.addEventListener(event, cancelHistoryHold);
+  }
+  els.historyHold?.addEventListener('contextmenu', event => event.preventDefault());
+  els.historyHold?.addEventListener('click', event => {
+    if (event.detail === 0) els.historyConfirmForm.requestSubmit();
+  });
+  els.historyConfirm?.addEventListener('close', cancelHistoryHold);
+
+  els.historyConfirmForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!els.historyConfirm.open || els.clearHistory.disabled) return;
+    els.historyConfirm.close();
+    els.clearHistory.disabled = true;
+    try {
+      const result = await api('/api/history', { method: 'DELETE' });
+      if (result.status === 401) return showGate();
+      if (!result.ok) throw new Error(result.data.error || 'History could not be cleared.');
+      historyOffset = 0;
+      toast(result.data.message || 'History cleared.');
+      await Promise.all([loadHistory(), loadStats()]);
+    } catch (error) {
+      toast(error instanceof TypeError ? 'Could not connect. Reload your history before trying again.' : error.message);
+    } finally {
+      els.clearHistory.disabled = false;
+      if (document.activeElement === document.body) els.clearHistory.focus();
     }
-    historyOffset = 0;
-    toast(result.data.message || 'History cleared.');
-    await Promise.all([loadHistory(), loadStats()]);
   });
 
   els.profileForm?.addEventListener('submit', async (event) => {
@@ -873,6 +948,15 @@
     if (!hasReport && els.feedbackConsent) els.feedbackConsent.checked = false;
   });
 
+  function syncFeedbackHeart() {
+    els.feedbackHeart?.setAttribute('aria-pressed', String(els.feedbackRating?.value === '5'));
+  }
+  els.feedbackRating?.addEventListener('change', syncFeedbackHeart);
+  els.feedbackHeart?.addEventListener('click', () => {
+    els.feedbackRating.value = els.feedbackRating.value === '5' ? '' : '5';
+    syncFeedbackHeart();
+  });
+
   els.feedbackForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (els.feedbackError) {
@@ -903,6 +987,7 @@
 
     if (els.feedbackSubmit) {
       els.feedbackSubmit.disabled = true;
+      els.feedbackSubmit.setAttribute('aria-busy', 'true');
       els.feedbackSubmit.textContent = 'Sending…';
     }
 
@@ -924,6 +1009,7 @@
       }
 
       els.feedbackForm.reset();
+      syncFeedbackHeart();
       if (els.feedbackConsent) els.feedbackConsent.checked = false;
       if (els.feedbackStatus) {
         els.feedbackStatus.textContent = result.data.attachedReport
@@ -953,6 +1039,7 @@
     } finally {
       if (els.feedbackSubmit) {
         els.feedbackSubmit.disabled = false;
+        els.feedbackSubmit.removeAttribute('aria-busy');
         els.feedbackSubmit.textContent = 'Send feedback';
       }
     }

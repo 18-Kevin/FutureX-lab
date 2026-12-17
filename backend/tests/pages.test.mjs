@@ -39,7 +39,7 @@ test('every registered page exists with the shared shell and no placeholder char
     const html = read(file);
     assert.ok(html.includes('<!doctype html>'), `${file} has a doctype`);
     assert.ok(html.includes('FutureX'), `${file} is branded`);
-    assert.ok(html.includes('/brand.css?v=3'), `${file} loads the brand stylesheet`);
+    assert.ok(html.includes('/brand.css?v=4'), `${file} loads the brand stylesheet`);
     assert.ok(!html.includes('\uFFFD'), `${file} has no replacement characters`);
     assert.ok(!/href="\/?undefined"/.test(html), `${file} has no undefined links`);
   }
@@ -49,7 +49,7 @@ test('shared scripts and styles are versioned consistently', () => {
   for (const file of PAGES) {
     const html = read(file);
     if (html.includes('account.css')) {
-      assert.ok(html.includes('/account.css?v=7'), `${file} uses the current account stylesheet`);
+      assert.ok(html.includes('/account.css?v=8'), `${file} uses the current account stylesheet`);
     }
   }
   for (const file of [...PAGES, 'index.html']) {

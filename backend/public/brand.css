@@ -1153,6 +1153,11 @@ input[type="color"] {
   outline-offset: 3px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .switch span::after { transition: transform 220ms var(--ease), scale 140ms var(--ease); }
+  .switch input:active + span::after { scale: 1.18 .78; }
+}
+
 /* -------------------------------- footer -------------------------------- */
 
 .site-footer {

@@ -9,9 +9,9 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
-  <link rel="stylesheet" href="/brand.css?v=3" />
-  <link rel="stylesheet" href="/account.css?v=7" />
-  <link rel="stylesheet" href="/product.css?v=4" />
+  <link rel="stylesheet" href="/brand.css?v=4" />
+  <link rel="stylesheet" href="/account.css?v=8" />
+  <link rel="stylesheet" href="/product.css?v=5" />
 </head>
 <body class="account-surface dashboard-surface">
   <a class="skip-link" href="#dashApp">Skip to your account</a>
@@ -106,7 +106,10 @@
           <div class="panel-head">
             <h2 id="historyHeading">Analysis history</h2>
             <div class="history-tools">
-              <input id="historySearch" type="search" placeholder="Search title or verdict" aria-label="Search analysis history" />
+              <div class="history-search">
+                <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg?v=2#search"/></svg>
+                <input id="historySearch" type="search" placeholder="Search reports" aria-label="Search analysis history" />
+              </div>
               <select id="historyFilter" aria-label="Filter history by type">
                 <option value="all">All types</option>
                 <option value="message">Message scan</option>
@@ -120,7 +123,11 @@
               <a class="btn btn-small" id="historyExport" href="/api/history/export.csv">Export index</a>
             </div>
           </div>
-          <div id="historyList" aria-live="polite"><div class="loading">Loading history…</div></div>
+          <div id="historyList" aria-live="polite" aria-busy="true"></div>
+          <template id="historySkeleton">
+            <div class="history-item history-skeleton" aria-hidden="true"><span></span><div><span></span><span></span></div><span></span></div>
+            <div class="history-item history-skeleton" aria-hidden="true"><span></span><div><span></span><span></span></div><span></span></div>
+          </template>
           <div class="pager">
             <button class="btn btn-small" id="historyPrev" type="button" disabled>Previous</button>
             <span id="historyPageLabel">Page 1</span>
@@ -238,16 +245,21 @@
                   <option value="other">Something else</option>
                 </select>
               </label>
-              <label>Rating (optional)
-                <select id="feedbackRating">
-                  <option value="">No rating</option>
-                  <option value="5">5 · Excellent</option>
-                  <option value="4">4 · Good</option>
-                  <option value="3">3 · Mixed</option>
-                  <option value="2">2 · Poor</option>
-                  <option value="1">1 · Very poor</option>
-                </select>
-              </label>
+              <div class="feedback-rating">
+                <label>Rating (optional)
+                  <select id="feedbackRating">
+                    <option value="">No rating</option>
+                    <option value="5">5 · Excellent</option>
+                    <option value="4">4 · Good</option>
+                    <option value="3">3 · Mixed</option>
+                    <option value="2">2 · Poor</option>
+                    <option value="1">1 · Very poor</option>
+                  </select>
+                </label>
+                <button class="btn feedback-heart" id="feedbackHeart" type="button" aria-label="Give a 5 out of 5 rating" aria-pressed="false" title="Give a 5 out of 5 rating">
+                  <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg?v=2#heart"/><use class="heart-fill" href="/brand/interface.svg?v=2#heart"/></svg>
+                </button>
+              </div>
               <label class="full">What happened?<textarea id="feedbackMessage" rows="4" maxlength="1200" placeholder="What did you expect, what happened, and which page or tool was involved?"></textarea></label>
               <label class="full">Attach one of your saved reports (optional)
                 <select id="feedbackReport"><option value="">Do not attach a report</option></select>
@@ -286,6 +298,20 @@
     </div>
   </main>
 
+  <dialog class="history-confirm" id="historyConfirm" aria-labelledby="historyConfirmTitle" aria-describedby="historyConfirmDescription">
+    <div class="dialog-head"><h2 id="historyConfirmTitle">Clear all saved reports?</h2></div>
+    <form class="dialog-body" id="historyConfirmForm" method="dialog">
+      <p id="historyConfirmDescription">This permanently removes every saved analysis. Your profile and account stay intact.</p>
+      <p class="panel-note">Hold the clear button for one second or activate it with the keyboard.</p>
+      <div class="form-actions">
+        <button class="btn" id="historyCancel" type="button" autofocus>Cancel</button>
+        <button class="btn btn-danger hold-confirm" id="historyHold" type="button" aria-label="Clear saved reports">
+          <span aria-hidden="true">Hold to clear</span><span aria-hidden="true">Release to clear</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="detailDialog" aria-labelledby="detailTitle">
     <div class="dialog-head">
       <div>
@@ -317,7 +343,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="/site.js?v=6"></script>
-  <script src="/product.js?v=4"></script>
-  <script src="/dashboard.js?v=8"></script>
+  <script src="/product.js?v=5"></script>
+  <script src="/dashboard.js?v=9"></script>
 </body>
 </html>

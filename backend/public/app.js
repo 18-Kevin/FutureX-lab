@@ -181,6 +181,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     const original = button?.innerHTML;
     if (button) {
       button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
       button.innerHTML = 'Analyzing <span>…</span>';
     }
 
@@ -206,6 +207,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     } finally {
       if (button) {
         button.disabled = false;
+        button.removeAttribute('aria-busy');
         button.innerHTML = original;
       }
     }
@@ -413,6 +415,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
     const original = button?.innerHTML;
     if (button) {
       button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
       button.innerHTML = 'Assessing <span>…</span>';
     }
     setScanBusy(true, mode === 'link' ? 'Checking the address, domain and URL structure…' : 'Checking language, links and sender signals…');
@@ -450,6 +453,7 @@ Nothing in these terms limits your mandatory consumer rights. If any provision i
       setScanBusy(false);
       if (button) {
         button.disabled = false;
+        button.removeAttribute('aria-busy');
         button.innerHTML = original;
       }
     }
