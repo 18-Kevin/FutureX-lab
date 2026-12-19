@@ -40,6 +40,9 @@ test('every registered page exists with the shared shell and no placeholder char
     assert.ok(html.includes('<!doctype html>'), `${file} has a doctype`);
     assert.ok(html.includes('FutureX'), `${file} is branded`);
     assert.ok(html.includes('/brand.css?v=4'), `${file} loads the brand stylesheet`);
+    assert.ok(html.includes('/glass.css?v=1'), `${file} loads glass surfaces`);
+    assert.ok(html.includes('/optics.js?v=1'), `${file} loads the optical enhancement`);
+    assert.match(html, /appearance\.js\?v=1[\s\S]*<body/, `${file} resolves its theme before paint`);
     assert.ok(!html.includes('\uFFFD'), `${file} has no replacement characters`);
     assert.ok(!/href="\/?undefined"/.test(html), `${file} has no undefined links`);
   }
@@ -55,7 +58,7 @@ test('shared scripts and styles are versioned consistently', () => {
   for (const file of [...PAGES, 'index.html']) {
     const html = read(file);
     if (html.includes('site.js')) {
-      assert.ok(html.includes('/site.js?v=6'), `${file} uses the current shared script`);
+      assert.ok(html.includes('/site.js?v=7'), `${file} uses the current shared script`);
     }
   }
 });
@@ -63,7 +66,7 @@ test('shared scripts and styles are versioned consistently', () => {
 test('CSRF-protected POST pages load the shared site script', () => {
   for (const file of ['verify.html', 'reset.html']) {
     const html = read(file);
-    assert.ok(html.includes('/site.js?v=6'), `${file} must bootstrap CSRF before posting`);
+    assert.ok(html.includes('/site.js?v=7'), `${file} must bootstrap CSRF before posting`);
   }
 });
 

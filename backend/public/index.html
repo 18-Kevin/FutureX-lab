@@ -3,13 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f5f1">
+  <meta name="theme-color" content="#eaf4ff">
+  <script src="/appearance.js?v=1"></script>
   <meta name="description" content="FutureX Lab helps you inspect the evidence behind messages, websites and the terms you agree to.">
   <title>Digital trust tools · FutureX Lab Public Beta</title>
   <link rel="icon" href="/brand/logo-mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/brand.css?v=4">
 
   <link rel="stylesheet" href="/product.css?v=5">
+  <link rel="stylesheet" href="/glass.css?v=1">
+  <script defer src="/optics.js?v=1"></script>
+  <script defer src="/spectrum.js?v=1"></script>
 </head>
 <body class="product landing">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -29,17 +33,16 @@
 </header>
 <main id="main">
   <section class="product-hero product-slide" aria-labelledby="hero-title" id="top">
+    <canvas class="spectrum" aria-hidden="true"></canvas>
     <div class="product-wrap hero-layout">
       <div class="hero-story">
-        <p class="section-label"><span></span> FutureX Lab Public Beta</p>
+        <p class="section-label"><span></span> FutureX Lab <b>Public Beta</b></p>
         <h1 id="hero-title">See the risk <em>before you act.</em></h1>
-        <p>Check a suspicious message, link or policy. FutureX Lab shows what raised concern and what you can verify next.</p>
-        <div class="story-actions"><span data-magnetic><a class="product-button primary" href="#tools">Explore the tools <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></span><a class="text-button" href="#method">How it works <span aria-hidden="true">↓</span></a></div>
+        <p>Check suspicious messages, links and policies. See what looks risky and what to verify next.</p>
+        <div class="story-actions"><span data-magnetic><a class="product-button primary" href="#tools">Explore the tools <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></span><a class="text-button" href="#method">How it works <svg class="ui-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/brand/interface.svg#arrow"/></svg></a></div>
       </div>
-      <figure class="signal-figure" data-velocity-tilt>
-        <img src="/brand/signal-prism.webp" alt="An optical prism separating a beam into three visible signals" width="1200" height="800" fetchpriority="high">
-        <span class="prism-cross" aria-hidden="true"></span>
-        <figcaption>Optical prism illustration</figcaption>
+      <figure class="signal-figure" data-velocity-tilt aria-hidden="true">
+        <img src="/brand/signal-prism.webp" width="1200" height="800" alt="">
       </figure>
     </div>
   </section>
@@ -93,6 +96,6 @@
     <nav aria-label="Footer navigation"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/licenses">Licences</a><a href="/contact">Contact</a><button type="button" data-cookie-settings>Cookie settings</button></nav>
     <small>© 2026 FutureX Lab. All rights reserved.</small>
   </div>
-</footer><script src="/site.js?v=6"></script><script src="/product.js?v=5"></script>
+</footer><script src="/site.js?v=7"></script><script src="/product.js?v=5"></script>
 </body>
 </html>

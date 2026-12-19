@@ -689,3 +689,39 @@ test('browser: account pages require confirmation from the API before showing su
     await isolated.close();
   }
 });
+
+test('browser: glass illustration, touch theme choice and optional preference storage', { skip: !executablePath }, async () => {
+  const isolated = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, colorScheme: 'dark', reducedMotion: 'reduce'
+  });
+  try {
+    const page = await isolated.newPage();
+    const errors = collectErrors(page);
+    const theme = () => page.locator('html').getAttribute('data-theme');
+    const saved = () => page.evaluate(() => localStorage.getItem('fx_theme_v1'));
+    await page.goto(BASE);
+    await page.locator('.signal-figure.rendered canvas').waitFor();
+    assert.equal(await theme(), 'dark');
+    assert.ok(await page.locator('.spectrum').evaluate(el => el.width > 0 && el.height > 0));
+    await page.getByRole('button', { name: 'Switch to light mode' }).tap();
+    assert.equal(await theme(), 'light');
+    assert.equal(await saved(), null, 'the switch works before storage consent');
+    await page.locator('[data-consent="custom"]').tap();
+    await page.getByRole('checkbox', { name: 'Interface preferences' }).tap();
+    await page.locator('[data-consent-save]').tap();
+    assert.equal(await saved(), 'light');
+    await page.goto(BASE + '/privacy');
+    assert.equal(await theme(), 'light', 'the other header shares the saved appearance');
+    await page.getByRole('button', { name: 'Cookie settings' }).first().tap();
+    await page.locator('[data-consent-reject]').tap();
+    assert.equal(await saved(), null, 'revocation clears the saved choice');
+    await page.goto(BASE + '/sign-in');
+    assert.equal(await theme(), 'dark', 'the device preference applies again');
+    await page.locator('.theme-switch').press('Enter');
+    assert.equal(await theme(), 'light');
+    assert.equal(await saved(), null);
+    assert.deepEqual(errors, []);
+  } finally {
+    await isolated.close();
+  }
+});
