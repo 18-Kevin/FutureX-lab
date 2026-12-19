@@ -201,7 +201,7 @@
             <label class="switch"><input id="consentAnalytics" type="checkbox" aria-label="Optional analytics" ${current.analytics ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
-            <div><h3>Preferences</h3><p>Remembers interface choices such as reduced effects and your preferred analyzer. Stored locally; not used for advertising.</p></div>
+            <div><h3>Preferences</h3><p>Remember your light or dark theme on this device. Your choice stays in this browser.</p></div>
             <label class="switch"><input id="consentPreferences" type="checkbox" aria-label="Interface preferences" ${current.preferences ? 'checked' : ''} /><span></span></label>
           </div>
           <div class="consent-group">
@@ -338,6 +338,7 @@
         };
         try { localStorage.setItem(CONSENT_KEY, JSON.stringify(consent)); } catch { /* in-memory preference */ }
         applyConsentCookie();
+        document.dispatchEvent(new CustomEvent('fx:consent', { detail: { ...consent } }));
         closeBanner();
       } else if (data.authenticated && consent) {
         await fetch('/api/consent', {

@@ -69,15 +69,18 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f2efe6" />
+  <meta name="theme-color" content="#eaf4ff" />
+  <script src="/appearance.js?v=1"></script>
   <meta name="description" content="${description}" />
   <title>${title} &middot; FutureX Lab</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png" />
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
   <link rel="stylesheet" href="/brand.css?v=4" />
-  <link rel="stylesheet" href="/account.css?v=6" />
+  <link rel="stylesheet" href="/account.css?v=8" />
   ${styles}
+  <link rel="stylesheet" href="/glass.css?v=1">
+  <script defer src="/optics.js?v=1"></script>
 </head>
 <body id="top"${bodyClass ? ` class="${bodyClass}"` : ''}>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -111,7 +114,7 @@ function shell({ slug, title, description, body, scripts = '', styles = '', body
 ${body}
   </main>
 ${footer}
-  <script src="/site.js?v=5"></script>
+  <script src="/site.js?v=7"></script>
   ${scripts}
 </body>
 </html>
@@ -365,6 +368,7 @@ const cookies = legalDoc({
           <tr><td><code>fx_analytics</code></td><td>cookie</td><td>Records whether optional analytics consent is currently granted, so the server can reject events without consent.</td><td>180 days</td><td>Essential marker</td></tr>
           <tr><td><code>fx_consent_v1</code></td><td>localStorage</td><td>Your cookie and storage choices, including the consent version.</td><td>Until cleared</td><td>Essential</td></tr>
           <tr><td><code>fx_cursor_v1</code></td><td>localStorage</td><td>Whether you enabled the optional custom pointer effect.</td><td>Until cleared</td><td>Preference</td></tr>
+          <tr><td><code>fx_theme_v1</code></td><td>localStorage</td><td>Your light or dark theme, if you allow interface preferences.</td><td>Until cleared or preferences are disabled</td><td>Preference</td></tr>
           <tr><td>Extension settings</td><td>chrome.storage</td><td>Extension token, per-site controls, notification preference. Never browsing history.</td><td>Until removed or token revoked</td><td>Extension</td></tr>
         </tbody>
       </table>
