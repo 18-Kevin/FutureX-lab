@@ -702,9 +702,24 @@ test('browser: glass illustration, touch theme choice and optional preference st
     await page.goto(BASE);
     await page.locator('.signal-figure.rendered canvas').waitFor();
     assert.equal(await theme(), 'dark');
-    assert.ok(await page.locator('.spectrum').evaluate(el => el.width > 0 && el.height > 0));
+    const checkGlass = async dark => {
+      await page.waitForFunction(expectedDark => {
+        const sky = document.querySelector('.spectrum');
+        const lens = document.querySelector('.signal-figure canvas');
+        if (!lens || Math.abs(sky.width - sky.clientWidth) > 1) return false;
+        const red = sky.getContext('2d').getImageData(2, 2, 1, 1).data[0];
+        const shield = lens.getContext('2d').getImageData(lens.width / 2, lens.height / 2, 1, 1);
+        return (red < 100) === expectedDark && shield.data[3] === 255;
+      }, dark, { timeout: 12000 });
+    };
+    await checkGlass(true);
     await page.getByRole('button', { name: 'Switch to light mode' }).tap();
     assert.equal(await theme(), 'light');
+    await checkGlass(false);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await checkGlass(false);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await checkGlass(false);
     assert.equal(await saved(), null, 'the switch works before storage consent');
     await page.locator('[data-consent="custom"]').tap();
     await page.getByRole('checkbox', { name: 'Interface preferences' }).tap();
