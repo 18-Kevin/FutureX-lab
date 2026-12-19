@@ -1,6 +1,6 @@
 // A CPU renderer for the homepage glasswork. No remote textures or animation loop.
 // Load this file as a same-origin worker where possible, with the same 2D math
-// on the main thread for browsers without transferable OffscreenCanvas support.
+// on the main thread for browsers without OffscreenCanvas support.
 (() => {
   'use strict';
 
@@ -203,7 +203,7 @@
     front.width = fw;
     front.height = fh;
     bg = backdrop.getContext('2d', { willReadFrequently: true });
-    ctx = front.getContext('2d');
+    ctx = front.getContext('2d', { willReadFrequently: true });
     const cx = fw * .49;
     const cy = fh * .485;
     const size = Math.min(660, fw / 1.55, fh / 1.27);
@@ -224,8 +224,13 @@
       const sky = surface();
       const lens = surface();
       render(data, sky, lens);
-      const layers = [sky.transferToImageBitmap(), lens.transferToImageBitmap()];
-      self.postMessage(layers, layers);
+      // Transfer owned RGBA buffers. A GPU-backed ImageBitmap can go blank
+      // if a mobile compositor loses its worker surface during a resize.
+      const layers = [
+        bg.getImageData(0, 0, sky.width, sky.height),
+        ctx.getImageData(0, 0, lens.width, lens.height)
+      ];
+      self.postMessage(layers, layers.map(layer => layer.data.buffer));
     };
     return;
   }
@@ -234,10 +239,12 @@
   const figure = document.querySelector('.signal-figure');
   if (!canvas || !figure) return;
   const lens = surface();
-  if (!canvas.getContext('2d') || !lens.getContext('2d')) return;
+  const backdrop = canvas.getContext('2d', { willReadFrequently: true });
+  const foreground = lens.getContext('2d', { willReadFrequently: true });
+  if (!backdrop || !foreground) return;
   const url = document.currentScript.src;
   let worker, timer, lastSize;
-  let canUseWorker = Boolean(window.Worker && window.OffscreenCanvas && OffscreenCanvas.prototype.transferToImageBitmap);
+  let canUseWorker = Boolean(window.Worker && window.OffscreenCanvas);
   const fallback = () => figure.classList.remove('pending');
   figure.classList.add('pending');
   setTimeout(fallback, 2400);
@@ -275,23 +282,27 @@
     };
     if (!canUseWorker) return local();
     try {
-      worker = new Worker(url);
-      worker.onmessage = ({ data }) => {
-        worker.terminate();
-        [canvas, lens].forEach((layer, index) => {
-          const bitmap = data[index];
-          layer.width = bitmap.width;
-          layer.height = bitmap.height;
-          layer.getContext('2d').drawImage(bitmap, 0, 0);
-          bitmap.close();
-        });
-        ready();
+      const job = new Worker(url);
+      worker = job;
+      job.onmessage = ({ data: [background, shield] }) => {
+        if (job !== worker) return;
+        job.terminate();
+        worker = null;
+        try {
+          canvas.width = background.width;
+          canvas.height = background.height;
+          lens.width = shield.width;
+          lens.height = shield.height;
+          backdrop.putImageData(background, 0, 0);
+          foreground.putImageData(shield, 0, 0);
+          ready();
+        } catch { local(); }
       };
-      worker.onerror = event => {
+      job.onerror = job.onmessageerror = event => {
         event.preventDefault();
-        local();
+        if (job === worker) local();
       };
-      worker.postMessage(scene);
+      job.postMessage(scene);
     } catch { local(); }
   }
 
@@ -304,6 +315,12 @@
     observer.observe(canvas);
     observer.observe(figure);
   } else window.addEventListener('resize', schedule);
+  function redraw() {
+    lastSize = undefined;
+    schedule();
+  }
+  canvas.addEventListener('contextrestored', redraw);
+  lens.addEventListener('contextrestored', redraw);
   document.addEventListener('fx:theme', paint);
   if (document.fonts && document.fonts.status === 'loading') {
     Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 120))]).then(paint);
